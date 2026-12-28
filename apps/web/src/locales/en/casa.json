@@ -1,0 +1,321 @@
+{
+  "loading": "Loading home…",
+  "haDown": "Home Assistant is not responding. Showing the last known state.",
+  "fmt": {
+    "percent": "{{value}}%",
+    "eur": "€{{value}}"
+  },
+  "weather": {
+    "conditions": {
+      "clear-night": "Clear",
+      "sunny": "Sunny",
+      "cloudy": "Cloudy",
+      "partlycloudy": "Partly cloudy",
+      "rainy": "Rain",
+      "pouring": "Heavy rain",
+      "snowy": "Snow",
+      "snowy-rainy": "Sleet",
+      "fog": "Fog",
+      "hail": "Hail",
+      "lightning": "Thunderstorm",
+      "lightning-rainy": "Thunderstorm",
+      "windy": "Windy",
+      "windy-variant": "Windy",
+      "exceptional": "Exceptional"
+    }
+  },
+  "summary": {
+    "lights_one": "{{count}} light",
+    "lights_other": "{{count}} lights",
+    "blinds_one": "{{count}} blind",
+    "blinds_other": "{{count}} blinds",
+    "cameras_one": "camera",
+    "cameras_other": "{{count}} cameras",
+    "heating": "heating",
+    "garage": "garage",
+    "garageTitle": "Garage",
+    "climate": "Climate",
+    "appliances": "Appliances",
+    "allOff": "all off",
+    "lightsOn_one": "{{count}} light on",
+    "lightsOn_other": "{{count}} lights on"
+  },
+  "actions": {
+    "fail": {
+      "on": "Could not turn on {{name}}",
+      "off": "Could not turn off {{name}}",
+      "brightness": "Could not change the brightness of {{name}}",
+      "color": "Could not change the color of {{name}}",
+      "stop": "Could not stop {{name}}",
+      "position": "Could not move {{name}}",
+      "temperature": "Could not change the temperature of {{name}}",
+      "mode": "Could not change the mode of {{name}}",
+      "fan": "Could not change the fan of {{name}}",
+      "swing": "Could not change the louvres of {{name}}",
+      "volume": "Could not change the volume of {{name}}",
+      "activate": "Could not activate {{name}}",
+      "openGarage": "Could not open {{name}}",
+      "raise": "Could not raise {{name}}",
+      "closeGarage": "Could not close {{name}}",
+      "lower": "Could not lower {{name}}",
+      "change": "Could not change {{name}}"
+    },
+    "lightsOffFail": "Could not turn off the lights in {{what}}",
+    "genericFail": "Could not complete the action"
+  },
+  "empty": {
+    "title": "No home connected yet",
+    "adminNote": "Once connected, you will see your rooms, energy and cameras here.",
+    "connect": "Connect Home Assistant in Settings › Connections",
+    "askAdmin": "Ask the administrator to connect Home Assistant."
+  },
+  "presence": {
+    "atHome": "{{name}} · at home",
+    "away": "{{name}} · away",
+    "unknown": "{{name}} · no location",
+    "alerts": "Alerts",
+    "alertsActive_one": "{{count}} active alert",
+    "alertsActive_other": "{{count}} active alerts"
+  },
+  "quick": {
+    "aria": "Quick actions",
+    "failMove": "Could not move {{label}}",
+    "lightsOffNone": "Turn off lights (none on)",
+    "lightsOffAria_one": "Turn off lights ({{count}} on)",
+    "lightsOffAria_other": "Turn off lights ({{count}} on)",
+    "failLightsOff": "Could not turn off the lights",
+    "turnOff": "Turn off",
+    "failToggle": "Could not change {{label}}",
+    "failActivate": "Could not activate {{label}}"
+  },
+  "tile": {
+    "ariaLit_one": "{{name}}, {{count}} light on",
+    "ariaLit_other": "{{name}}, {{count}} lights on",
+    "allOff": "All off"
+  },
+  "dialog": {
+    "turnOffAll": "Turn off all",
+    "close": "Close",
+    "lights": "Lights",
+    "ofTotal": "{{n}} of {{total}}",
+    "blinds": "Blinds",
+    "allClosed": "all closed",
+    "blindsOpen_one": "{{count}} open",
+    "blindsOpen_other": "{{count}} open",
+    "garage": "Garage",
+    "nothing": "There are no devices to control here.",
+    "climate": "Climate",
+    "media": "Media",
+    "appliances": "Appliances",
+    "scene": "Scene"
+  },
+  "appliance": {
+    "ariaOn": "{{name}}: on",
+    "ariaOff": "{{name}}: off"
+  },
+  "blind": {
+    "unavailable": "Unavailable",
+    "raising": "Raising…",
+    "lowering": "Lowering…",
+    "closed": "Closed",
+    "open": "Open",
+    "openPct": "Open · {{pct}}%",
+    "raise": "Raise",
+    "stop": "Stop",
+    "lower": "Lower",
+    "raiseAria": "Raise {{name}}",
+    "stopAria": "Stop {{name}}",
+    "lowerAria": "Lower {{name}}",
+    "position": "Position of {{name}}",
+    "lowerBit": "Lower {{name}} a little",
+    "raiseBit": "Raise {{name}} a little"
+  },
+  "climate": {
+    "modes": {
+      "off": "Off",
+      "heat": "Heat",
+      "cool": "Cool",
+      "dry": "Dry",
+      "fan_only": "Fan",
+      "auto": "Auto",
+      "heat_cool": "Auto"
+    },
+    "unavailable": "Unavailable",
+    "stateTarget": "{{mode}} · target {{temp}}",
+    "fan": {
+      "auto": "Auto",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "quiet": "Quiet",
+      "turbo": "Turbo",
+      "medium_low": "Medium-low",
+      "medium_high": "Medium-high"
+    },
+    "currentAria": "Current temperature {{temp}}",
+    "target": "Target",
+    "targetAria": "Target temperature of {{name}}",
+    "lowerTemp": "Lower temperature of {{name}}",
+    "raiseTemp": "Raise temperature of {{name}}",
+    "modeAria": "Mode of {{name}}",
+    "buttons": {
+      "cool": "Cool",
+      "heat": "Heat",
+      "off": "Off"
+    },
+    "more": "More",
+    "otherModes": "Other modes of {{name}}",
+    "fanLabel": "Fan",
+    "swingLabel": "Louvres"
+  },
+  "garage": {
+    "state": {
+      "closed": "closed",
+      "open": "open",
+      "opening": "Opening…",
+      "closing": "Closing…",
+      "unavailable": "offline"
+    },
+    "slideOpen": "Open {{title}}: slide to the end or press Enter",
+    "slideClose": "Close {{title}}: slide to the end or press Enter"
+  },
+  "light": {
+    "ariaOn": "{{name}}: on",
+    "ariaOff": "{{name}}: off",
+    "ariaOnZone": "{{name}} ({{zone}}): on",
+    "ariaOffZone": "{{name}} ({{zone}}): off",
+    "brightness": "Brightness of {{name}}",
+    "color": "Color of {{name}}",
+    "colors": {
+      "warmWhite": "Warm white",
+      "yellow": "Yellow",
+      "orange": "Orange",
+      "green": "Green",
+      "blue": "Blue",
+      "violet": "Violet"
+    }
+  },
+  "media": {
+    "state": {
+      "off": "Off",
+      "on": "On",
+      "idle": "On",
+      "playing": "Playing",
+      "paused": "Paused",
+      "standby": "Standby"
+    },
+    "unavailable": "Unavailable",
+    "turnOn": "Turn on {{name}}",
+    "turnOff": "Turn off {{name}}"
+  },
+  "scene": {
+    "label": "Scene",
+    "activateAria": "Activate {{name}}",
+    "activate": "Activate"
+  },
+  "switch": {
+    "unavailable": "Unavailable"
+  },
+  "cameras": {
+    "title": "Cameras",
+    "security": "Security",
+    "viewBig": "View {{name}} larger",
+    "motion": "Motion",
+    "detection": {
+      "person": "Person detected",
+      "vehicle": "Vehicle detected",
+      "line": "Line crossing",
+      "intrusion": "Zone intrusion",
+      "tamper": "Camera tampering"
+    },
+    "filterAria": "Filter cameras",
+    "filter": {
+      "todas": "All",
+      "exterior": "Outdoor",
+      "interior": "Indoor"
+    },
+    "motionDetected": "Motion detected",
+    "live": "Live",
+    "liveToggleAria": "Toggle live video on cameras",
+    "mute": "Mute audio",
+    "unmute": "Unmute audio",
+    "snapshot": "Take snapshot",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen",
+    "recordings": {
+      "title": "SD recordings",
+      "backToLive": "Back to live",
+      "empty": "No recordings found on the SD card."
+    },
+    "history": {
+      "title": "Detection history",
+      "localNote": "saved locally (7d)",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "prev": "Previous",
+      "next": "Next",
+      "filterCamera": "Filter by camera",
+      "filterDate": "Filter by date",
+      "clearDate": "Clear date",
+      "filterKind": "Filter by event type",
+      "allKinds": "All",
+      "empty": "No events recorded yet.",
+      "downloadClip": "Download MP4",
+      "delete": "Delete event",
+      "clearAll": "Clear history",
+      "clearAllTitle": "Clear detection history?",
+      "clearAllConfirm": "{{count}} events and their local files (snapshots and MP4 clips) will be permanently deleted."
+    },
+    "talkStart": "Talk through camera",
+    "talkStop": "Stop talking",
+    "ir": {
+      "auto": "Night vision: Auto",
+      "day": "Night vision: Day mode (color)",
+      "night": "Night vision: Night mode (IR)"
+    },
+    "ptz": {
+      "left": "Pan left",
+      "right": "Pan right",
+      "up": "Tilt up",
+      "down": "Tilt down",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
+    },
+    "refreshes": "Refreshes every 2 seconds",
+    "close": "Close",
+    "imageAlt": "Image from {{name}}",
+    "previous": "Previous cameras",
+    "next": "Next cameras",
+    "page": "Page {{n}}"
+  },
+  "types": {
+    "luces": "Lights",
+    "persianas": "Blinds",
+    "clima": "Climate",
+    "seguridad": "Security"
+  },
+  "byType": {
+    "lightsOn_one": "{{count}} light on",
+    "lightsOn_other": "{{count}} lights on",
+    "theHouse": "the house",
+    "turnOffAll": "Turn off all",
+    "ofTotal": "{{n}} of {{total}}",
+    "blindsOpen": "{{n}} of {{total}} open",
+    "raiseAll": "Raise all",
+    "lowerAll": "Lower all",
+    "blinds_one": "{{count}} blind",
+    "blinds_other": "{{count}} blinds",
+    "units_one": "{{count}} unit",
+    "units_other": "{{count}} units",
+    "sensor": {
+      "motion": "Motion",
+      "open": "Open",
+      "active": "Active"
+    },
+    "now": "Now",
+    "nothingDetected": "Nothing detecting right now",
+    "noCameras": "There are no cameras in this group.",
+    "connectToSee": "Connect Home Assistant to see {{what}} here.",
+    "goHome": "Go to Home"
+  }
+}

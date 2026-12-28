@@ -1,0 +1,258 @@
+{
+  "loading": "Cargando ajustes de alertas…",
+  "tabs": {
+    "aria": "Secciones de alertas",
+    "avisos": "Qué avisar",
+    "notificaciones": "Canales y silencio"
+  },
+  "intro": {
+    "avisos": "Cuándo se genera una alerta (umbrales de CPU, RAM, disco, contenedores y excepciones).",
+    "notificaciones": "Por dónde te llegan las alertas al móvil (Telegram, ntfy) y horario de silencio."
+  },
+  "save": {
+    "saving": "Guardando…",
+    "saved": "Guardado",
+    "error": "Error al guardar: {{message}}",
+    "checkData": "Comprueba los datos"
+  },
+  "test": {
+    "ntfyCasaOk": "¡Notificación de prueba enviada al canal de Hogar!",
+    "ntfyServerOk": "¡Notificación de prueba enviada al canal general!",
+    "telegramCasaOk": "¡Notificación de prueba enviada al chat de Hogar!",
+    "telegramServerOk": "¡Notificación de prueba enviada al chat general!",
+    "failed": "Fallo al enviar: {{message}}",
+    "checkNtfy": "Revisa la URL y el canal",
+    "checkTelegram": "Revisa el token y chat ID"
+  },
+  "levels": {
+    "vital": "Vital",
+    "estandar": "Estándar",
+    "silenciado": "Silenciado"
+  },
+  "minLevel": {
+    "critico": "Solo Críticos (fuga de agua, fuego, fallo de disco)",
+    "graveNtfy": "Graves y Críticos (recomendado: contenedores caídos, discos llenos)",
+    "graveTelegram": "Graves y Críticos (recomendado: contenedores, discos llenos)",
+    "aviso": "Advertencias, Graves y Críticos (incluye baterías bajas)",
+    "info": "Todas las alertas (incluye actualizaciones)"
+  },
+  "grace": {
+    "title": "Tiempos de Gracia y Umbrales Anti-Falsas Alarmas",
+    "hint": "Evita notificaciones molestas si un contenedor se reinicia brevemente por actualización o un disco oscila temporalmente.",
+    "container": {
+      "title": "Retardo para Contenedor Caído",
+      "hint": "Minutos que debe permanecer detenido un contenedor antes de enviar la alerta push al móvil.",
+      "unit": "minutos (recomendado: 2)"
+    },
+    "spike": {
+      "title": "Persistencia para Picos de CPU / RAM",
+      "hint": "Minutos continuados de saturación antes de alarmar (ignora picos breves al descomprimir o transcodificar).",
+      "unit": "minutos (recomendado: 3)"
+    },
+    "disk": {
+      "title": "Umbrales de Espacio en Disco",
+      "hint": "Porcentajes de ocupación para emitir Advertencia Grave y Alarma Crítica.",
+      "warning": "Aviso Grave (%)",
+      "critical": "Alarma Crítica (%)"
+    },
+    "battery": {
+      "title": "Umbrales de Batería de Sensores",
+      "hint": "Nivel de batería restante para alertar de sustitución en sensores de Casa.",
+      "low": "Batería Baja (%)",
+      "critical": "Batería Crítica (%)"
+    },
+    "resources": {
+      "title": "Memoria y procesador del servidor",
+      "hint": "Uso sostenido a partir del cual se avisa (con el tiempo de gracia de picos).",
+      "ram": "RAM (%)",
+      "cpu": "CPU (%)"
+    }
+  },
+  "exceptions": {
+    "title": "Excepciones de Prioridad (Por Elemento)",
+    "count_one": "{{count}} excepción",
+    "count_other": "{{count}} excepciones",
+    "hint": "Por defecto todo tiene nivel estándar. Marca contenedores o sensores como <b>⭐ Vitales</b> para máxima prioridad inmediata o <b>🔇 Silenciados</b> para no recibir push.",
+    "mountPoint": "Punto de montaje",
+    "physicalDisk": "Disco físico",
+    "guide": {
+      "title": "Instrucciones: ¿Cómo funcionan los niveles y prioridades personalizadas?",
+      "vital": {
+        "title": "⭐ Vital / Crítico",
+        "text": "Escala a <b>Alarma Crítica</b> inmediata. <b>Se salta el tiempo de gracia</b> y <b>suena incluso durante las horas de silencio</b>. Ideal para: <i>Home Assistant, Vaultwarden, cerraduras o disco de datos</i>."
+      },
+      "standard": {
+        "title": "🔹 Estándar (Por defecto)",
+        "text": "Comportamiento normal del sistema. Respeta los tiempos de gracia de 2 min y no suena de noche si activas horas de silencio."
+      },
+      "muted": {
+        "title": "🔇 Silenciado",
+        "text": "Aparece en rojo en el panel web de Vigiarr para que estés informado, pero <b>nunca envía notificaciones al móvil</b>. Ideal para: <i>qBittorrent, scrapers o discos temporales</i>."
+      }
+    },
+    "tabs": {
+      "docker": "Docker ({{n}})",
+      "casa": "Casa ({{n}})",
+      "server": "Servidor / Discos ({{n}})"
+    },
+    "search": "Buscar elemento…",
+    "emptyContainers": "No se encontraron contenedores.",
+    "emptyDevices": "No se encontraron dispositivos en Casa.",
+    "emptyDisks": "No se encontraron discos ni puntos de montaje."
+  },
+  "ntfy": {
+    "title": "ntfy (Notificaciones Push en Móvil y Escritorio)",
+    "hint": "Servicio de notificaciones 100% privado y de código abierto. Compatible con la app oficial de ntfy para Android e iOS.",
+    "url": {
+      "label": "Servidor ntfy (URL)",
+      "placeholder": "https://ntfy.sh o http://localhost:8089",
+      "hint": "Usa tu propio contenedor en Docker o el servidor público <code>https://ntfy.sh</code>."
+    },
+    "topic": {
+      "label": "Tema / Canal General o Servidor (Topic)",
+      "hint": "Canal para incidencias de Docker, RAID, SMART y avisos del sistema."
+    },
+    "casaTopic": {
+      "label": "Canal dedicado para el Hogar (Opcional)",
+      "hint": "Si lo rellenas, los avisos de Seguridad y Hogar irán a este canal separado (ideal para tu familia)."
+    },
+    "token": {
+      "label": "Token de autenticación (Opcional)",
+      "placeholder": "tk_... (si tu servidor exige credenciales)"
+    },
+    "minLevel": "Nivel mínimo de alerta para enviar a ntfy",
+    "minLevelAria": "Nivel mínimo ntfy",
+    "guide": {
+      "title": "¿Cómo recibir notificaciones con ntfy en tu móvil o navegador?",
+      "install": "<b>Instala la app</b>: Descarga <i>ntfy</i> en tu móvil (<play>Google Play</play>, <fdroid>F-Droid</fdroid> o <appstore>App Store</appstore>) o abre <web>ntfy.sh</web> en tu ordenador.",
+      "subscribe": "<b>Suscríbete al canal</b>: En la app pulsa en el botón <b>+</b> y escribe el mismo <b>Tema / Canal (Topic)</b> que hayas configurado (ej. <c>vigiarr-servidor</c> o el canal de hogar).",
+      "server": "<b>Servidor (URL)</b>: Si usas tu propio contenedor ntfy en Docker, añade tu servidor propio en los ajustes de la app (<c>http://IP-SERVIDOR:8089</c>). Si usas la nube pública gratuita, deja <c>https://ntfy.sh</c>.",
+      "check": "<b>Comprobación</b>: Pulsa en los botones de prueba abajo. Tu móvil vibrará al instante con la alerta y botones directos hacia Vigiarr."
+    },
+    "testServer": "Probar canal de Servidor",
+    "testCasa": "Probar canal de Hogar"
+  },
+  "telegram": {
+    "title": "Telegram (Bot de Notificaciones)",
+    "hint": "Recibe avisos directos en tu chat privado o grupo de Telegram mediante tu propio bot personal.",
+    "token": {
+      "label": "Token del Bot",
+      "hint": "Obtén el token creando un bot con <code>@BotFather</code> en Telegram."
+    },
+    "chatId": {
+      "label": "Chat ID General o Servidor",
+      "placeholder": "987654321 o -100...",
+      "hint": "Tu ID de usuario personal o canal de administración."
+    },
+    "casaChatId": {
+      "label": "Chat ID dedicado para el Hogar (Opcional)",
+      "placeholder": "Ej. -1001234567890 (Grupo familiar)",
+      "hint": "Si lo indicas, las alertas del Hogar (fugas, humo, intrusión) se desviarán a este chat o grupo familiar."
+    },
+    "minLevel": "Nivel mínimo de alerta para enviar a Telegram",
+    "minLevelAria": "Nivel mínimo telegram",
+    "guide": {
+      "title": "¿Cómo crear tu bot de Telegram y obtener tu Chat ID?",
+      "create": "<b>Crear el Bot</b>: En Telegram busca el usuario oficial <botfather>@BotFather</botfather>, pulsa <b>Iniciar</b> y envía el comando <c>/newbot</c>. Dale un nombre y un usuario que termine en <c>bot</c>. Te responderá con el <b>Token del Bot</b>.",
+      "start": "<b>Iniciar conversación (Obligatorio)</b>: Abre el chat de tu nuevo bot y pulsa <b>Iniciar</b> (o envíale <c>/start</c>). Los bots de Telegram no pueden escribir a nadie que no les haya hablado primero.",
+      "chatId": "<b>Obtener tu Chat ID</b>: Habla con <userinfo>@userinfobot</userinfo> en Telegram, pulsa <b>Iniciar</b> y copia el número de tu <c>Id</c>. Si quieres enviar alertas a un grupo familiar, añade al bot al grupo y usa el ID del grupo (empieza por <c>-100...</c>).",
+      "check": "<b>Comprobación</b>: Pega el Token y Chat ID arriba y pulsa en los botones de prueba para recibir un aviso de prueba con botones directos."
+    },
+    "testServer": "Probar chat de Servidor",
+    "testCasa": "Probar chat de Hogar"
+  },
+  "quiet": {
+    "title": "Horas de Silencio (Modo No Molestar)",
+    "hint": "Pausa las notificaciones no críticas durante las horas de descanso.",
+    "from": "Desde",
+    "to": "Hasta",
+    "bypass": "Las alertas críticas (fuga de agua, fuego, humo, RAID caído) siempre suenan incluso en horas de silencio."
+  },
+  "resolution": {
+    "title": "Notificar resolución de incidencias",
+    "hint": "Envía un aviso verde de confirmación a tus canales activos cuando un contenedor se recupera, un sensor vuelve a la normalidad o una alerta se despeja."
+  },
+  "categories": {
+    "title": "Qué se envía",
+    "hint": "Elige qué tipos de incidentes deben generar una notificación push o mensaje en tus canales.",
+    "seguridadCasa": {
+      "title": "Seguridad del Hogar",
+      "hint": "Fugas de agua, detección de humo o fuego, gas, intrusión/aperturas y caídas del puente Home Assistant."
+    },
+    "mantenimientoCasa": {
+      "title": "Mantenimiento Doméstico",
+      "hint": "Baterías bajas de sensores Zigbee / Z-Wave y dispositivos inaccesibles o desconectados."
+    },
+    "docker": {
+      "title": "Contenedores Docker",
+      "hint": "Contenedores detenidos imprevistamente, bucles de reinicio (crash loop) y fallos de healthcheck."
+    },
+    "servidor": {
+      "title": "Servidor e Infraestructura",
+      "hint": "Degeneración de RAID, fallos SMART en discos duros, disco lleno y picos críticos de memoria."
+    },
+    "actualizaciones": {
+      "title": "Actualizaciones de Software",
+      "hint": "Avisos informativos de nuevas versiones de imágenes Docker disponibles y volúmenes huérfanos."
+    },
+    "multimedia": {
+      "title": "Media y Descargas",
+      "hint": "Archivos huérfanos en bibliotecas. Los de Cleanuparr y las descargas fallidas se eligen en el bloque de abajo."
+    }
+  },
+  "media": {
+    "aria": "Avisos de Cleanuparr y descargas",
+    "title": "Cleanuparr y descargas",
+    "connected": "Cleanuparr conectado",
+    "disconnected": "Cleanuparr sin conectar: solo vale «Descarga fallida»",
+    "hint": "Vigiarr avisa por sus canales, con el nivel de siempre, sin crear reglas. Si Cleanuparr ya manda sus propios avisos (Telegram, ntfy…) recibirás dos: deja aquí solo los que no se repitan. Todos enlazan a Media.",
+    "levelAria": "Nivel de {{title}}",
+    "switchAria": "Avisar de: {{title}}",
+    "rows": {
+      "removed": {
+        "title": "Descargas eliminadas",
+        "example": "«Cleanuparr ha eliminado 2 descargas: contienen archivos bloqueados»"
+      },
+      "cleaned": {
+        "title": "Descargas limpiadas",
+        "example": "«Cleanuparr ha limpiado 3 descargas: alcanzaron el tiempo máximo de siembra»"
+      },
+      "strikes": {
+        "title": "Strikes",
+        "example": "«Cleanuparr ha dado 4 strikes (descargas atascadas)»"
+      },
+      "failed": {
+        "title": "Descarga fallida",
+        "example": "Radarr o Sonarr descartan una descarga, con título · «Descarga fallida: Dune (2021) · por Cleanuparr»"
+      },
+      "unhealthy": {
+        "title": "Cliente o Arr sin respuesta",
+        "example": "«Radarr no responde: connection refused»; avisa también al recuperarse"
+      },
+      "job": {
+        "title": "Trabajo de Cleanuparr fallido",
+        "example": "«El limpiador de cola de Cleanuparr ha fallado 2 veces»"
+      },
+      "orphans": {
+        "title": "Archivos huérfanos",
+        "example": "Descargas sin tarea o archivos sueltos en disco"
+      }
+    }
+  },
+  "dailySummary": {
+    "title": "Resumen diario automático",
+    "hint": "Envía cada día por Telegram y/o ntfy un resumen compacto del estado de la casa, energía, servidor, Docker y servicios.",
+    "time": "Hora de envío",
+    "sendNow": "Enviar resumen ahora",
+    "sending": "Enviando…",
+    "sentOk": "Resumen enviado ({{channels}})",
+    "sentError": "No se pudo enviar (revisa que Telegram o ntfy estén activos)",
+    "sections": {
+      "includeEnergy": "Energía solar",
+      "includeServer": "Servidor y SMART",
+      "includeDocker": "Docker",
+      "includeCameras": "Cámaras (24 h)",
+      "includeUptime": "Servicios externos"
+    }
+  }
+}

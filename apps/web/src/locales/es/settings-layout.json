@@ -1,0 +1,23 @@
+{
+  "title": "Ajustes",
+  "sectionsAria": "Secciones de ajustes",
+  "installedAt": "Instalada: {{date}}",
+  "builtAt": "Compilada: {{date}}",
+  "notFound": {
+    "title": "No encontrado",
+    "note": "Esta página no existe."
+  },
+  "tabs": {
+    "conexiones": "Conexiones",
+    "multimedia": "Media",
+    "casa": "Casa",
+    "automatizaciones": "Automatizaciones",
+    "alertas": "Alertas",
+    "avisos": "Avisos",
+    "notificaciones": "Notificaciones",
+    "usuarios": "Usuarios",
+    "apariencia": "Apariencia",
+    "servidor": "Servidor",
+    "cuenta": "Mi cuenta"
+  }
+}

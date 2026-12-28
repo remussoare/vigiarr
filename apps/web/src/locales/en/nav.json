@@ -1,0 +1,64 @@
+{
+  "items": {
+    "home": "Home",
+    "media": "Media",
+    "server": "Server",
+    "docker": "Docker",
+    "alerts": "Alerts",
+    "energy": "Energy",
+    "lights": "Lights",
+    "blinds": "Blinds",
+    "climate": "Climate",
+    "security": "Security",
+    "detections": "Detections",
+    "more": "More",
+    "settings": "Settings"
+  },
+  "children": {
+    "server": {
+      "summary": "Overview",
+      "disks": "Disks & RAID",
+      "monitors": "Monitors"
+    },
+    "docker": {
+      "containers": "Containers",
+      "projects": "Projects",
+      "deploys": "Deploys",
+      "space": "Space",
+      "networks": "Networks"
+    },
+    "settings": {
+      "connections": "Connections",
+      "media": "Media",
+      "home": "Home",
+      "automations": "Automations",
+      "alerts": "Alerts",
+      "notifications": "Notifications",
+      "users": "Users",
+      "appearance": "Appearance",
+      "server": "Server"
+    }
+  },
+  "group": {
+    "home": "Smart home"
+  },
+  "activity": "Activity",
+  "menu": "Menu",
+  "mainMenu": "Main menu",
+  "mobileNav": "Mobile navigation",
+  "expandMenu": "Expand menu",
+  "collapseMenu": "Collapse menu",
+  "myAccount": "My account",
+  "tagline": "My home",
+  "commandPalette": {
+    "aria": "Jump to any section",
+    "placeholder": "Search page, container or action…",
+    "empty": "No results."
+  },
+  "greeting": {
+    "night": "Good night",
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
+  }
+}

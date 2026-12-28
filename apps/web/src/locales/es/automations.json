@@ -1,0 +1,988 @@
+{
+  "action": {
+    "alert": {
+      "detail": "Detalle",
+      "level": "Gravedad",
+      "levels": {
+        "aviso": "Aviso",
+        "critico": "Crítico",
+        "grave": "Grave",
+        "info": "Info"
+      },
+      "title": "Título"
+    },
+    "buttons": {
+      "add": "Añadir botón",
+      "down": "Bajar botón",
+      "expire": "Los botones caducan a los",
+      "link": "Enlace",
+      "linkPlaceholder": "https://… (vacío: enlace de Vigiarr)",
+      "next": "Botón siguiente",
+      "nextPlaceholder": "Cerrar puerta",
+      "nothing": "Nada, solo quitar los botones",
+      "onPress": "Al pulsar",
+      "openLink": "Abrir un enlace",
+      "remove": "Quitar botón",
+      "text": "Texto",
+      "textPlaceholder": "Abrir puerta",
+      "then": "Después de pulsar, cambiar a otro botón",
+      "thenHint": "Si el aparato es un interruptor que abre y cierra, elige otra vez «Activar». Si tiene abrir y cerrar (persiana, portón), elige «Cerrar».",
+      "title": "Botones",
+      "up": "Subir botón"
+    },
+    "cameraMotion": {
+      "camera": "Cámara ONVIF",
+      "chooseCamera": "Elegir cámara…",
+      "disable": "Desactivar avisos",
+      "enable": "Activar avisos",
+      "scope": "Cámaras",
+      "scopes": {
+        "all": "Todas las cámaras",
+        "camera": "Una cámara concreta",
+        "indoor": "Cámaras de interior",
+        "outdoor": "Cámaras de exterior"
+      },
+      "state": "Avisos de movimiento"
+    },
+    "device": {
+      "asBefore": "Como estaba",
+      "brightness": "Brillo",
+      "fan": "Ventilador",
+      "mode": "Modo",
+      "position": "Posición",
+      "positionHint": "0 = cerrada",
+      "preset": "Preajuste",
+      "swing": "Oscilación",
+      "temperature": "Temperatura",
+      "what": "Qué hacer"
+    },
+    "docker": {
+      "choose": "Elegir contenedor…",
+      "container": "Contenedor",
+      "fallen": "El que se ha caído"
+    },
+    "hints": {
+      "cameraMotion": "Activa o pausa los avisos y notificaciones de movimiento (las detecciones se siguen guardando en el historial).",
+      "cleanup": "Esta acción ya no funciona: Cleanuparr no ofrece ninguna orden para limpiar desde fuera. Al ejecutarse la regla dará error; quítala.",
+      "lightsOff": "Apaga todas las luces encendidas de la casa.",
+      "pause": "Pausa todas las descargas en curso.",
+      "resume": "Reanuda todas las descargas pausadas."
+    },
+    "image": {
+      "camera": "Cámara…",
+      "cameraLabel": "Cámara",
+      "label": "Imagen",
+      "none": "Sin imagen",
+      "poster": "Póster de la película o serie",
+      "posterHint": "Póster: solo con disparadores de Media"
+    },
+    "insert": "Insertar {{variable}}",
+    "insertVariable": "Insertar variable",
+    "message": "Mensaje",
+    "ntfy": {
+      "click": "Al pulsar abrir",
+      "icon": "Icono (URL)",
+      "markdown": "Formato markdown",
+      "priorities": {
+        "default": "Normal",
+        "high": "Alta",
+        "low": "Baja",
+        "min": "Mínima",
+        "urgent": "Urgente"
+      },
+      "priority": "Prioridad",
+      "tags": "Etiquetas",
+      "tagsPlaceholder": "warning, tada (máx. 5)",
+      "title": "Título (opcional)",
+      "topicAlerts": "Tema de Avisos",
+      "topicHome": "Tema de Casa"
+    },
+    "sendTo": "Enviar a",
+    "telegram": {
+      "chatAlerts": "Chat de Avisos",
+      "chatHome": "Chat de Casa",
+      "silent": "Sin sonido"
+    },
+    "wait": {
+      "hours_one": "{{count}} hora",
+      "hours_other": "{{count}} horas",
+      "none": "Sin espera"
+    },
+    "waitAlerts": "Esperar entre avisos",
+    "waitMessages": "Esperar entre mensajes"
+  },
+  "card": {
+    "kind": {
+      "action": "acción",
+      "condition": "condición",
+      "trigger": "disparador"
+    },
+    "moreActions": "Más acciones de {{kind}}: {{title}}"
+  },
+  "catalog": {
+    "action": {
+      "activate": "Activar",
+      "close": "Cerrar",
+      "fan": "Cambiar ventilador",
+      "mode": "Cambiar modo",
+      "off": "Apagar",
+      "on": "Encender",
+      "open": "Abrir",
+      "position": "Posición",
+      "preset": "Cambiar preajuste",
+      "stop": "Parar",
+      "swing": "Cambiar oscilación",
+      "temperature": "Cambiar temperatura",
+      "toggle": "Alternar"
+    },
+    "any": "Cualquiera",
+    "binary": {
+      "carbon_monoxide": {
+        "off": "Sin monóxido",
+        "on": "Monóxido"
+      },
+      "cold": {
+        "off": "Normal",
+        "on": "Frío"
+      },
+      "default": {
+        "off": "Desactivado",
+        "on": "Activado"
+      },
+      "door": {
+        "off": "Cerrada",
+        "on": "Abierta"
+      },
+      "garage_door": {
+        "off": "Cerrada",
+        "on": "Abierta"
+      },
+      "gas": {
+        "off": "Sin gas",
+        "on": "Gas"
+      },
+      "heat": {
+        "off": "Normal",
+        "on": "Caliente"
+      },
+      "moisture": {
+        "off": "Seco",
+        "on": "Fuga"
+      },
+      "motion": {
+        "off": "Sin movimiento",
+        "on": "Movimiento"
+      },
+      "occupancy": {
+        "off": "Sin presencia",
+        "on": "Presencia"
+      },
+      "opening": {
+        "off": "Cerrada",
+        "on": "Abierta"
+      },
+      "presence": {
+        "off": "Sin presencia",
+        "on": "Presencia"
+      },
+      "problem": {
+        "off": "Sin problema",
+        "on": "Problema"
+      },
+      "safety": {
+        "off": "Seguro",
+        "on": "Inseguro"
+      },
+      "smoke": {
+        "off": "Sin humo",
+        "on": "Humo"
+      },
+      "tamper": {
+        "off": "Normal",
+        "on": "Manipulado"
+      },
+      "window": {
+        "off": "Cerrada",
+        "on": "Abierta"
+      }
+    },
+    "climate": {
+      "activity": "Actividad",
+      "auto": "Automático",
+      "away": "Ausente",
+      "boost": "Turbo",
+      "both": "Ambas",
+      "comfort": "Confort",
+      "eco": "Eco",
+      "high": "Alta",
+      "home": "En casa",
+      "horizontal": "Horizontal",
+      "low": "Baja",
+      "medium": "Media",
+      "middle": "Media",
+      "mute": "Silencio",
+      "none": "Ninguno",
+      "off": "Apagada",
+      "on": "Activada",
+      "quiet": "Silencioso",
+      "sleep": "Dormir",
+      "swing": "Oscilar",
+      "top": "Máxima",
+      "turbo": "Turbo",
+      "vertical": "Vertical"
+    },
+    "group": {
+      "noRoom": "Sin habitación",
+      "people": "Personas"
+    },
+    "hvac": {
+      "auto": "Automático",
+      "cool": "Frío",
+      "dry": "Seco",
+      "fan_only": "Ventilador",
+      "heat": "Calor",
+      "heat_cool": "Calor y frío",
+      "off": "Apagado"
+    },
+    "kind": {
+      "appliance": "Enchufe",
+      "blind": "Persiana",
+      "camera": "Cámara",
+      "climate": "Clima",
+      "garage": "Garaje",
+      "light": "Luz",
+      "media": "Media",
+      "person": "Persona",
+      "scene": "Escena",
+      "sensor": "Sensor",
+      "weather": "Tiempo"
+    },
+    "sensor": {
+      "carbon_monoxide": "Sensor de monóxido",
+      "cold": "Sensor de frío",
+      "door": "Sensor de puerta",
+      "garage_door": "Sensor de garaje",
+      "gas": "Sensor de gas",
+      "heat": "Sensor de calor",
+      "moisture": "Sensor de fugas",
+      "motion": "Sensor de movimiento",
+      "occupancy": "Sensor de presencia",
+      "opening": "Sensor de apertura",
+      "presence": "Sensor de presencia",
+      "problem": "Sensor de problemas",
+      "safety": "Sensor de seguridad",
+      "smoke": "Sensor de humo",
+      "tamper": "Sensor de manipulación",
+      "window": "Sensor de ventana"
+    },
+    "state": {
+      "closed": "Cerrada",
+      "closing": "Cerrándose",
+      "home": "En casa",
+      "idle": "Inactivo",
+      "not_home": "Fuera",
+      "off": "Apagada",
+      "on": "Encendida",
+      "open": "Abierta",
+      "opening": "Abriéndose",
+      "paused": "En pausa",
+      "playing": "Reproduciendo",
+      "unavailable": "Sin conexión",
+      "unknown": "Desconocido"
+    },
+    "stateWord": {
+      "off": "apagada",
+      "off_masculine": "apagado",
+      "on": "encendida",
+      "on_masculine": "encendido"
+    }
+  },
+  "common": {
+    "above": "Por encima de",
+    "below": "Por debajo de",
+    "days": "Días",
+    "device": "Dispositivo",
+    "optional": "opcional",
+    "sensor": "Sensor",
+    "state": "Estado",
+    "when": "Cuándo"
+  },
+  "condition": {
+    "device": {
+      "is": "Está en",
+      "isNot": "No está en",
+      "label": "Condición"
+    },
+    "disk": {
+      "atLeast": "Al menos al",
+      "below": "Por debajo del",
+      "label": "Disco más lleno",
+      "percent": "Porcentaje"
+    },
+    "presence": {
+      "away": "No hay nadie en casa",
+      "home": "Hay alguien en casa",
+      "label": "Presencia"
+    },
+    "sun": {
+      "day": "De día",
+      "night": "De noche"
+    },
+    "timeRange": {
+      "from": "Desde",
+      "to": "Hasta"
+    }
+  },
+  "editor": {
+    "active": "Activa",
+    "backToList": "Volver a Automatizaciones",
+    "cancel": "Cancelar",
+    "copyName": "{{name}} (copia)",
+    "delete": {
+      "confirm": "Eliminar regla",
+      "message": "Se eliminará «{{name}}».",
+      "title": "¿Eliminar automatización?"
+    },
+    "deleted": "Automatización eliminada",
+    "description": "Descripción",
+    "descriptionPlaceholder": "Añade una descripción",
+    "discard": {
+      "confirm": "Descartar",
+      "message": "Lo que has cambiado en esta automatización no se guardará.",
+      "title": "¿Descartar los cambios?"
+    },
+    "if": {
+      "add": "Añadir condición",
+      "hint": "opcional, se tienen que cumplir todas",
+      "title": "Y si"
+    },
+    "loading": "Cargando…",
+    "menu": {
+      "backToEditor": "Volver al editor",
+      "delete": "Eliminar",
+      "down": "Bajar",
+      "duplicate": "Duplicar",
+      "editYaml": "Editar en YAML",
+      "up": "Subir"
+    },
+    "moreActions": "Más acciones de la automatización",
+    "name": "Nombre",
+    "namePlaceholder": "Nombre de la automatización",
+    "newName": "Nueva automatización",
+    "noActionToTest": "La regla no tiene ninguna acción que probar.",
+    "notFound": "Esta automatización ya no existe.",
+    "reason": {
+      "code": "No se ha podido guardar ({{code}}).",
+      "forbidden": "Solo el administrador puede guardar automatizaciones.",
+      "generic": "No se ha podido guardar.",
+      "invalidRule": "La regla no es válida. Revisa los campos.",
+      "network": "No se puede conectar con el servidor. Comprueba la conexión."
+    },
+    "save": "Guardar",
+    "saved": "«{{name}}» guardada",
+    "savedPaused": "«{{name}}» guardada (en pausa)",
+    "saving": "Guardando…",
+    "test": "Probar",
+    "testConfirm": {
+      "confirm": "Probar",
+      "message": "La prueba ejecuta las acciones ahora: {{actions}}.",
+      "title": "¿Probar de verdad?"
+    },
+    "testResults": "Resultado de la prueba",
+    "testTitle": "Ejecuta ahora las acciones con datos de ejemplo",
+    "testing": "Probando…",
+    "then": {
+      "add": "Añadir acción",
+      "hint": "en este orden",
+      "title": "Entonces"
+    },
+    "when": {
+      "add": "Añadir disparador",
+      "hint": "salta con cualquiera de estos",
+      "title": "Cuando"
+    },
+    "yamlError": {
+      "invalidField": "Error en {{path}}: {{message}}",
+      "notObject": "El contenido YAML debe ser un objeto válido.",
+      "rule": "regla",
+      "syntax": "Error de sintaxis YAML: {{message}}",
+      "syntaxHint": "Comprueba los espacios e indentación"
+    },
+    "yamlInvalid": "YAML no válido",
+    "yamlNote": "Editando en YAML: el nombre, la descripción y si está activa son parte del texto."
+  },
+  "fields": {
+    "weekdays": {
+      "full": {
+        "1": "Lunes",
+        "2": "Martes",
+        "3": "Miércoles",
+        "4": "Jueves",
+        "5": "Viernes",
+        "6": "Sábado",
+        "7": "Domingo"
+      },
+      "hint": "Sin elegir ninguno, salta todos los días",
+      "short": {
+        "1": "Lun",
+        "2": "Mar",
+        "3": "Mié",
+        "4": "Jue",
+        "5": "Vie",
+        "6": "Sáb",
+        "7": "Dom"
+      }
+    }
+  },
+  "list": {
+    "activateNamed": "Activar {{name}}",
+    "ago": {
+      "days": "Hace {{n}} d",
+      "hours": "Hace {{n}} h",
+      "minutes": "Hace {{n}} min",
+      "moment": "Hace un momento",
+      "never": "Nunca"
+    },
+    "ai": {
+      "discard": "Descartar",
+      "discardAll": "Descartar todas",
+      "discardNamed": "Descartar {{name}}",
+      "edit": "Editar",
+      "generate": "Generar",
+      "ideas": "Ideas",
+      "notConnected": "Sin IA conectada · <conn>conéctala en Conexiones</conn>",
+      "pausedReview": "Queda en pausa: revísala y actívala tú.",
+      "pausedUntilFixed": "Queda en pausa hasta corregir: {{problems}}",
+      "promptLabel": "Qué quieres automatizar",
+      "promptPlaceholder": "Escribe qué quieres automatizar… p. ej. «si no hay nadie y se abre una ventana, avísame»",
+      "reviewFirst": "Revisar antes",
+      "saveActive": "Guardar y activar",
+      "saveAll": "Guardar todas",
+      "savePaused": "Guardar en pausa",
+      "timeout": "La IA ha tardado más de {{seconds}} s en responder. Es probable que el proveedor no conteste: vuelve a intentarlo o prueba otro modelo en Ajustes › Conexiones.",
+      "title": "Crear con IA"
+    },
+    "aiCreated": "Creada con IA",
+    "categories": {
+      "casa": "Casa",
+      "docker": "Docker",
+      "hibrido": "Otras",
+      "media": "Media",
+      "seguridad": "Seguridad",
+      "servidor": "Servidor",
+      "todas": "Todas"
+    },
+    "category": "Categoría",
+    "close": "Cerrar",
+    "delete": {
+      "confirm": "Eliminar regla",
+      "message": "Se eliminará «{{name}}».",
+      "title": "¿Eliminar automatización?"
+    },
+    "deleteNamed": "Eliminar {{name}}",
+    "deleteRule": "Eliminar regla",
+    "deleted": "Automatización eliminada",
+    "editNamed": "Editar {{name}}",
+    "editRule": "Editar regla",
+    "empty": "Aún no hay automatizaciones. Empieza con una plantilla, la IA o «Nueva regla».",
+    "lastTime": "Última vez: {{when}}",
+    "newRule": "Nueva regla",
+    "noMatch": "Ninguna regla coincide con el filtro.",
+    "paused": "En pausa",
+    "rules": "Reglas",
+    "savedActive": "«{{name}}» guardada y activa",
+    "savedMany_one": "{{count}} regla guardada",
+    "savedMany_other": "{{count}} reglas guardadas",
+    "savedPaused": "«{{name}}» guardada (en pausa)",
+    "search": "Buscar…",
+    "searchRule": "Buscar regla",
+    "subtitle": "Cuando pasa algo en casa, el servidor o Media, Vigiarr actúa o te avisa.",
+    "templates": "Plantillas",
+    "templatesNote": "Cada plantilla crea una regla nueva que puedes ajustar antes de guardar.",
+    "times_one": "{{count}} vez",
+    "times_other": "{{count}} veces",
+    "title": "Automatizaciones",
+    "toggled": {
+      "off": "«{{name}}» en pausa",
+      "on": "«{{name}}» activada"
+    },
+    "use": "Usar"
+  },
+  "model": {
+    "action": {
+      "alert": "Aviso en Vigiarr",
+      "camera_motion": "Movimiento en cámaras",
+      "cleanup_run": "Limpiar con Cleanuparr",
+      "device": "Hacer algo con un dispositivo",
+      "docker_restart": "Reiniciar un contenedor",
+      "docker_start": "Arrancar un contenedor",
+      "docker_stop": "Parar un contenedor",
+      "lights_off": "Apagar todas las luces",
+      "media_pause_torrents": "Pausar las descargas",
+      "media_resume_torrents": "Reanudar las descargas",
+      "ntfy": "Mandar por ntfy",
+      "telegram": "Mandar un Telegram"
+    },
+    "condition": {
+      "device_state": "Un dispositivo está en un estado",
+      "disk_percent": "El disco más lleno está por encima de un %",
+      "numeric_state": "Un sensor está por encima o por debajo de un valor",
+      "presence": "Hay alguien en casa",
+      "sun": "Es de día o de noche",
+      "time_range": "Franja horaria"
+    },
+    "extras": {
+      "buttons_one": "{{count}} botón",
+      "buttons_other": "{{count}} botones",
+      "cameraPhoto": "foto de la cámara",
+      "poster": "el póster"
+    },
+    "noDetail": "Sin detalle",
+    "noMessage": "Sin mensaje",
+    "quote": "«{{text}}»",
+    "subtitle": {
+      "cleanupDead": "Ya no funciona: quítala",
+      "device": "Dispositivo",
+      "deviceAction": "Acción de dispositivo",
+      "downloads": "Descargas",
+      "interval": "Intervalo",
+      "media": "Media",
+      "presence": "Presencia",
+      "security": "Seguridad",
+      "sensor": "Sensor",
+      "server": "Servidor",
+      "sun": "Sol",
+      "time": "Hora",
+      "timeRange": "Franja horaria"
+    },
+    "target": {
+      "chatAlerts": "chat de Avisos",
+      "chatHome": "chat de Casa",
+      "topicAlerts": "tema de Avisos",
+      "topicHome": "tema de Casa"
+    },
+    "trigger": {
+      "away": {
+        "label": "Actividad con la casa vacía"
+      },
+      "cu_cleaned": {
+        "hint": "tiempo máximo de siembra o ratio alcanzado",
+        "label": "Cleanuparr limpia descargas ya sembradas"
+      },
+      "cu_job": {
+        "hint": "limpiador de cola, bloqueador de malware…",
+        "label": "Un trabajo de Cleanuparr falla"
+      },
+      "cu_removed": {
+        "hint": "archivo bloqueado, atascada, sin progreso…",
+        "label": "Cleanuparr elimina descargas"
+      },
+      "cu_strikes": {
+        "hint": "descargas atascadas, lentas o con importación fallida",
+        "label": "Cleanuparr da strikes"
+      },
+      "cu_unhealthy": {
+        "hint": "Transmission, Sonarr, Radarr… con su nombre",
+        "label": "Un cliente de descargas o un Arr no responde"
+      },
+      "disk": {
+        "label": "Un disco supera un %"
+      },
+      "down": {
+        "label": "Un contenedor se cae"
+      },
+      "download_failed": {
+        "hint": "Radarr o Sonarr la descartan, también cuando la quita Cleanuparr",
+        "label": "Radarr o Sonarr descartan una descarga"
+      },
+      "gone": {
+        "label": "Se va alguien de casa"
+      },
+      "home": {
+        "label": "Llega alguien a casa"
+      },
+      "interval": {
+        "label": "Cada cierto tiempo"
+      },
+      "left": {
+        "label": "Se va el último de casa"
+      },
+      "media": {
+        "label": "Llega una película o serie"
+      },
+      "numeric": {
+        "label": "Un sensor pasa de un valor"
+      },
+      "state": {
+        "label": "Un dispositivo cambia de estado"
+      },
+      "sun": {
+        "label": "Salida o puesta de sol"
+      },
+      "time": {
+        "label": "A una hora"
+      }
+    },
+    "triggerGroup": {
+      "cleanuparr": "Cleanuparr",
+      "media": "Media"
+    },
+    "vars": {
+      "away": {
+        "device": "sensores activos"
+      },
+      "cu_cleaned": {
+        "count": "cuántas",
+        "reason": "motivo"
+      },
+      "cu_job": {
+        "count": "cuántas veces",
+        "job": "trabajo"
+      },
+      "cu_removed": {
+        "count": "cuántas",
+        "reason": "motivo"
+      },
+      "cu_strikes": {
+        "count": "cuántos",
+        "kind": "de qué tipo"
+      },
+      "cu_unhealthy": {
+        "device": "nombre",
+        "error": "error",
+        "kind": "tipo (Transmission, Radarr…)"
+      },
+      "disk": {
+        "mount": "disco",
+        "percent": "% de uso",
+        "threshold": "umbral"
+      },
+      "down": {
+        "container": "contenedor",
+        "state": "estado"
+      },
+      "download_failed": {
+        "by": "«Cleanuparr» si la quitó él",
+        "origin": "Radarr o Sonarr",
+        "reason": "motivo",
+        "title": "título"
+      },
+      "global": {
+        "date": "fecha",
+        "ruleName": "nombre de la regla",
+        "time": "hora",
+        "weekday": "día de la semana"
+      },
+      "gone": {
+        "device": "quién se va"
+      },
+      "home": {
+        "device": "quién llega"
+      },
+      "media": {
+        "link": "enlace a su ficha",
+        "rating": "nota",
+        "source": "de dónde",
+        "synopsis": "sinopsis (recortada)",
+        "title": "título",
+        "type": "película o serie",
+        "year": "año"
+      },
+      "numeric": {
+        "device": "sensor",
+        "entityId": "entity_id",
+        "unit": "unidad",
+        "value": "valor"
+      },
+      "state": {
+        "device": "nombre del dispositivo",
+        "entityId": "entity_id",
+        "previousState": "estado anterior",
+        "room": "habitación",
+        "state": "estado nuevo",
+        "zone": "zona"
+      }
+    }
+  },
+  "picker": {
+    "choose": "Elegir dispositivo",
+    "devices": "Dispositivos",
+    "noMatch": "Ningún dispositivo coincide.",
+    "notInHome": "No está en la casa de Vigiarr",
+    "search": "Buscar dispositivo",
+    "typeToSearch": "Escribe para buscar"
+  },
+  "ruleText": {
+    "action": {
+      "aDevice": "un dispositivo",
+      "atTemp": "a {{value}} °C",
+      "brightnessTo": "al {{value}} %",
+      "cameraMotionScope": {
+        "all": "todas las cámaras",
+        "indoor": "las cámaras de interior",
+        "missingCamera": "una cámara (falta elegirla)",
+        "outdoor": "las cámaras de exterior"
+      },
+      "fallenContainer": "el contenedor caído",
+      "missingDevice": "(falta elegir el dispositivo)",
+      "positionTo": "al {{value}} %",
+      "sentence": {
+        "alert": "avisa {{title}}{{extras}}",
+        "alertPlain": "avisa",
+        "brightness": "enciende {{who}}{{value}}{{miss}}",
+        "cameraMotionOff": "desactiva avisos de movimiento en {{target}}",
+        "cameraMotionOn": "activa avisos de movimiento en {{target}}",
+        "casaIncomplete": "acción de casa (incompleta)",
+        "cleanupRun": "limpia con Cleanuparr (ya no funciona: quítalo)",
+        "dockerRestart": "reinicia {{target}}",
+        "dockerStart": "arranca {{target}}",
+        "dockerStop": "para {{target}}",
+        "lightsOff": "apaga todas las luces",
+        "ntfy": "manda por ntfy{{extras}}",
+        "pauseDownloads": "pausa las descargas",
+        "put": "pone {{who}}{{rest}}{{miss}}",
+        "resumeDownloads": "reanuda las descargas",
+        "setting": "pone {{what}} de {{who}}{{value}}{{miss}}",
+        "telegram": "manda un Telegram{{silent}}{{extras}}",
+        "verb": {
+          "activate": "activa",
+          "close": "cierra",
+          "open": "abre",
+          "stop": "para",
+          "toggle": "alterna",
+          "turn_off": "apaga",
+          "turn_on": "enciende"
+        }
+      },
+      "silent": "sin sonido",
+      "title": {
+        "alert": "Avisar {{title}}{{extras}}",
+        "alertPlain": "Avisar",
+        "brightness": "Encender {{who}}{{value}}{{miss}}",
+        "cameraMotionOff": "Desactivar movimiento en {{target}}",
+        "cameraMotionOn": "Activar movimiento en {{target}}",
+        "casaIncomplete": "Acción de casa (incompleta)",
+        "cleanupRun": "Limpiar con Cleanuparr (ya no funciona)",
+        "dockerRestart": "Reiniciar {{target}}",
+        "dockerStart": "Arrancar {{target}}",
+        "dockerStop": "Parar {{target}}",
+        "lightsOff": "Apagar todas las luces",
+        "ntfy": "Mandar por ntfy{{extras}}",
+        "pauseDownloads": "Pausar las descargas",
+        "put": "Poner {{who}}{{rest}}{{miss}}",
+        "resumeDownloads": "Reanudar las descargas",
+        "setting": "Poner {{what}} de {{who}}{{value}}{{miss}}",
+        "telegram": "Mandar un Telegram{{silent}}{{extras}}",
+        "verb": {
+          "activate": "Activar",
+          "close": "Cerrar",
+          "open": "Abrir",
+          "stop": "Parar",
+          "toggle": "Alternar",
+          "turn_off": "Apagar",
+          "turn_on": "Encender"
+        }
+      },
+      "toTemp": "a {{value}} °C",
+      "toValue": "en {{value}}",
+      "what": {
+        "fan": "el ventilador",
+        "preset": "el preajuste",
+        "swing": "la oscilación"
+      }
+    },
+    "condition": {
+      "day": "es de día",
+      "deviceIs": "{{who}} está {{state}}",
+      "deviceIsNot": "{{who}} no está {{state}}",
+      "diskAtLeast": "el disco más lleno está al {{value}} %",
+      "diskBelow": "el disco más lleno está por debajo del {{value}} %",
+      "night": "es de noche",
+      "nobodyHome": "no hay nadie en casa",
+      "numeric": {
+        "above": "{{who}} está por encima de {{above}}",
+        "below": "{{who}} está por debajo de {{below}}",
+        "between": "{{who}} está entre {{above}} y {{below}}",
+        "none": "{{who}} (falta el valor)"
+      },
+      "someoneHome": "hay alguien en casa",
+      "timeRange": "es entre las {{after}} y las {{before}}{{days}}",
+      "timeRangeTitle": "entre las {{after}} y las {{before}}{{days}}"
+    },
+    "extras": {
+      "aCamera": "una cámara",
+      "button": "el botón {{label}}",
+      "buttons": "los botones {{list}} y {{last}}",
+      "photo": "foto de {{camera}}",
+      "poster": "el póster",
+      "with": "con {{parts}}"
+    },
+    "list": {
+      "and": "{{list}} y {{last}}"
+    },
+    "quote": "«{{text}}»",
+    "rule": {
+      "and": " y ",
+      "ifConditions": ", y si {{list}}",
+      "missingTrigger": "Falta el disparador",
+      "noActions": "no hace nada",
+      "or": " o ",
+      "when": "Cuando {{text}}"
+    },
+    "state": {
+      "auto": "automático",
+      "closed": "cerrado",
+      "closing": "cerrándose",
+      "cool": "frío",
+      "heat": "calor",
+      "home": "en casa",
+      "idle": "inactivo",
+      "not_home": "fuera",
+      "off": "apagado",
+      "on": "encendido",
+      "open": "abierto",
+      "opening": "abriéndose",
+      "paused": "en pausa",
+      "playing": "reproduciendo",
+      "unavailable": "sin conexión"
+    },
+    "trigger": {
+      "aContainer": "un contenedor",
+      "aDisk": "un disco",
+      "at": "a las {{at}}{{days}}",
+      "atMissing": "a una hora (falta elegirla)",
+      "awayAny": "hay movimiento o se abre algo con la casa vacía",
+      "awayDevice": "{{who}} se activa con la casa vacía",
+      "containerDown": "{{name}} se cae por un error",
+      "disk": "{{mount}} supera el {{threshold}} %",
+      "every": "cada {{interval}}",
+      "everyMissing": "cada cierto tiempo (falta el intervalo)",
+      "forAtLeast": "durante al menos {{minutes}} min",
+      "homeAny": "llega alguien a casa",
+      "homeWho": "llega {{who}} a casa",
+      "lastLeft": "se va el último de casa",
+      "leftAny": "se va alguien de casa",
+      "leftWho": "{{who}} se va de casa",
+      "media": {
+        "cuCleaned": "Cleanuparr limpia descargas ya sembradas",
+        "cuJob": "un trabajo de Cleanuparr falla",
+        "cuRemoved": "Cleanuparr elimina descargas",
+        "cuStrikes": "Cleanuparr da strikes",
+        "cuUnhealthy": "un cliente de descargas o un Arr no responde",
+        "failedAny": "Radarr o Sonarr descartan una descarga",
+        "failedRadarr": "Radarr descarta una descarga",
+        "failedSonarr": "Sonarr descarta una descarga",
+        "movie": "una película",
+        "movieOrSeries": "una película o serie",
+        "new": "llega {{what}} nueva{{where}}",
+        "series": "una serie",
+        "where": "a {{source}}"
+      },
+      "numeric": {
+        "above": "{{who}} pasa de {{above}}{{for}}",
+        "below": "{{who}} baja de {{below}}{{for}}",
+        "between": "{{who}} queda entre {{above}} y {{below}}{{for}}",
+        "for": "durante {{minutes}} min",
+        "none": "{{who}} pasa de un valor (falta elegirlo)"
+      },
+      "state": {
+        "any": "{{who}} cambia de estado{{for}}",
+        "fromTo": "{{who}} pasa de {{from}} a {{to}}{{for}}",
+        "leaves": "{{who}} deja de estar {{from}}{{for}}",
+        "to": "{{who}} pasa a {{to}}{{for}}"
+      },
+      "sunAfter": "{{min}} min después de {{what}}",
+      "sunAt": "a {{what}}",
+      "sunBefore": "{{min}} min antes de {{what}}",
+      "sunrise": "la salida del sol",
+      "sunset": "la puesta de sol",
+      "unknownDevice": "un dispositivo (falta elegirlo)",
+      "unknownSensor": "un sensor (falta elegirlo)",
+      "verb": {
+        "closed": "se cierra",
+        "off": "se apaga",
+        "on": "se enciende",
+        "onOrOpen": "se enciende o se abre",
+        "open": "se abre",
+        "other": "pasa a {{state}}",
+        "sentence": "{{who}} {{verb}}"
+      }
+    },
+    "weekdays": {
+      "day": {
+        "1": "lunes",
+        "2": "martes",
+        "3": "miércoles",
+        "4": "jueves",
+        "5": "viernes",
+        "6": "sábado",
+        "7": "domingo"
+      },
+      "list": "los {{list}}",
+      "plural": {
+        "1": "lunes",
+        "2": "martes",
+        "3": "miércoles",
+        "4": "jueves",
+        "5": "viernes",
+        "6": "sábados",
+        "7": "domingos"
+      },
+      "range": "de {{from}} a {{to}}",
+      "weekend": "los fines de semana"
+    }
+  },
+  "sensorPicker": {
+    "choose": "Elegir sensor…",
+    "none": "Ningún sensor coincide",
+    "search": "Buscar sensor…",
+    "searchAria": "Buscar {{label}}"
+  },
+  "trigger": {
+    "away": {
+      "anySensor": "Cualquier sensor",
+      "onlySensor": "Solo este sensor (opcional)"
+    },
+    "container": "Contenedor",
+    "disk": {
+      "mount": "Disco (opcional)",
+      "threshold": "Umbral"
+    },
+    "forAtLeast": "Durante al menos",
+    "from": "De",
+    "interval": {
+      "every": "Cada",
+      "hours": "horas",
+      "minutes": "minutos",
+      "seconds": "segundos",
+      "unit": "Unidad"
+    },
+    "media": {
+      "all": "Películas y series",
+      "movies": "Películas",
+      "radarrOrSonarr": "Radarr o Sonarr",
+      "series": "Series",
+      "what": "Qué",
+      "where": "Dónde"
+    },
+    "messageData": "Datos para los mensajes:",
+    "person": "Persona",
+    "sun": {
+      "offset": "Desfase",
+      "offsetHint": "negativo = antes",
+      "sunrise": "Salida del sol",
+      "sunset": "Puesta de sol"
+    },
+    "time": {
+      "at": "Hora"
+    },
+    "to": "A",
+    "type": "Tipo"
+  },
+  "ui": {
+    "stepper": {
+      "decrease": "Bajar {{label}}",
+      "increase": "Subir {{label}}"
+    }
+  }
+}

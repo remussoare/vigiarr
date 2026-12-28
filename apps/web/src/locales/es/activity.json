@@ -1,0 +1,70 @@
+{
+  "title": "Actividad",
+  "close": "Cerrar actividad",
+  "loading": "Cargando…",
+  "nothingRunning": "Sin nada en marcha.",
+  "configureTasks": "Configurar las tareas en Ajustes → Servidor",
+  "runningBadge_one": "{{count}} en curso",
+  "runningBadge_other": "{{count}} en curso",
+  "sections": {
+    "running": "En curso",
+    "scheduled": "Programadas",
+    "history": "Historial"
+  },
+  "ago": {
+    "minutes": "hace {{n}} min",
+    "hours": "hace {{n}} h",
+    "days_one": "hace {{count}} día",
+    "days_other": "hace {{count}} días"
+  },
+  "by": {
+    "scheduled": "programado",
+    "you": "lo has lanzado tú",
+    "other": "lo lanzó {{name}}"
+  },
+  "output": {
+    "show": "Ver la salida",
+    "hide": "Ocultar la salida"
+  },
+  "status": {
+    "passed": "Éxito",
+    "failed": "Fallo",
+    "noResult": "Sin resultado"
+  },
+  "filter": {
+    "aria": "Filtrar historial",
+    "all": "Todos",
+    "passed": "Éxitos",
+    "failed": "Fallos",
+    "scheduled": "Automáticas"
+  },
+  "history": {
+    "buttonLine": "Botón «{{button}}» · {{channel}} · regla «{{rule}}»",
+    "freed": "{{size}} liberados",
+    "countOf": "{{shown}} de {{total}}",
+    "noResults": "Sin resultados con este filtro.",
+    "empty": "Todavía no hay actividad.",
+    "more": "Ver más"
+  },
+  "scheduled": {
+    "inactive": "desactivada",
+    "last": "última:",
+    "never": "sin lanzamientos",
+    "next": "próxima: {{when}}"
+  },
+  "when": {
+    "today": "hoy {{time}}",
+    "tomorrow": "mañana {{time}}",
+    "weekday": "{{day}} {{time}}",
+    "date": "{{d}}/{{m}} {{time}}"
+  },
+  "weekdays": {
+    "0": "domingo",
+    "1": "lunes",
+    "2": "martes",
+    "3": "miércoles",
+    "4": "jueves",
+    "5": "viernes",
+    "6": "sábado"
+  }
+}

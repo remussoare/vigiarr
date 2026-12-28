@@ -1,0 +1,421 @@
+{
+  "tabs": {
+    "aria": "Docker sections",
+    "containers": "Containers",
+    "projects": "Projects",
+    "deploys": "Deploys",
+    "space": "Space",
+    "networks": "Networks"
+  },
+  "notFound": {
+    "title": "Not found",
+    "note": "This page does not exist."
+  },
+  "terminal": {
+    "title": "Terminal · {{state}}",
+    "state": {
+      "connecting": "connecting",
+      "connected": "connected",
+      "closed": "closed"
+    },
+    "reconnect": "Reconnect",
+    "note": "Opens with bash (or sh if it has no bash) inside the container. Every session is logged.",
+    "close": {
+      "notRunning": "The container does not exist or is not running.",
+      "sessionClosed": "The session has been closed.",
+      "dockerCut": "Docker cut the connection.",
+      "cannotOpen": "Could not open it (the terminal only works from home or Tailscale).",
+      "closed": "The session has been closed."
+    }
+  },
+  "errors": {
+    "self_protected": "This cannot be done to Vigiarr itself",
+    "protected": "Internal panel container",
+    "busy": "Another operation is in progress",
+    "no_backup": "There is no previous version saved (or it is more than 14 days old)",
+    "docker_unavailable": "Docker is not responding",
+    "leftover_old": "A “-vigiarr-old” container is left over from a previous update: delete it first",
+    "has_dependents": "Other containers use its network or volumes; update it with docker compose",
+    "conflict": "Docker does not allow it right now (in use)",
+    "docker_error": "Docker returned an error",
+    "not_found": "That container no longer exists",
+    "offline": "Offline: icons cannot be downloaded",
+    "icon_fetch": "The icon could not be downloaded",
+    "icon_type": "The file does not look like an image",
+    "icon_size": "The icon is too large",
+    "icon_url": "The icon URL is not valid",
+    "icon_slug": "The icon name is not valid",
+    "restore_incomplete": "The update left a container half done: see Docker › Space › Leftovers",
+    "not_allowed": "That action is no longer available for this leftover",
+    "unknown": "Error: {{code}}"
+  },
+  "state": {
+    "restarting": "Restarting",
+    "paused": "Paused",
+    "dead": "Dead",
+    "exitedUnexpected": "Stopped unexpectedly",
+    "exited": "Stopped",
+    "created": "Created",
+    "unhealthy": "Unhealthy",
+    "starting": "Not checked yet",
+    "running": "Running"
+  },
+  "ago": {
+    "min": "{{count}} min",
+    "hours": "{{count}} h",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days"
+  },
+  "life": {
+    "exit": "code {{code}}",
+    "exitOom": "code {{code}} · out of memory"
+  },
+  "update": {
+    "current": "Current",
+    "published": "Published",
+    "installedAt": "Installed: {{date}}"
+  },
+  "icon": {
+    "open": "Open {{name}}",
+    "openTitle": "Open {{url}}",
+    "update": "Update",
+    "updateTitle": "New version: click to update",
+    "updateTitleTo": "New version ({{version}}): click to update",
+    "available": "New version available",
+    "availableTo": "New version available ({{version}})"
+  },
+  "restarts": {
+    "recent_one": "{{count}} restart in 24 h · {{days7}} in 7 days",
+    "recent_other": "{{count}} restarts in 24 h · {{days7}} in 7 days",
+    "total_one": "{{count}} restart",
+    "total_other": "{{count}} restarts",
+    "lastCrash": "Last on failure: {{when}}"
+  },
+  "ring": {
+    "cpu": "CPU",
+    "ram": "RAM"
+  },
+  "noData": "no data",
+  "quick": {
+    "self": "This is Vigiarr",
+    "resume": "Resume",
+    "restart": "Restart",
+    "stop": "Stop",
+    "start": "Start",
+    "stopTitle": "Stop {{name}}?"
+  },
+  "delete": {
+    "aria": "Delete {{name}}",
+    "title": "Delete {{name}}",
+    "note": "The container is stopped and deleted. Named volumes are never touched.",
+    "typeName": "Type the name to confirm",
+    "volumes": "Also delete its anonymous volumes",
+    "cancel": "Cancel",
+    "confirm": "Delete"
+  },
+  "menu": {
+    "aria": "Actions for {{name}}",
+    "more": "More actions",
+    "viewPage": "View container page",
+    "openWeb": "Open the service website",
+    "logs": "Logs",
+    "terminal": "Terminal",
+    "restart": "Restart",
+    "stop": "Stop",
+    "start": "Start",
+    "stopTitle": "Stop {{name}}?",
+    "resume": "Resume",
+    "pause": "Pause",
+    "forceStop": "Force stop",
+    "forceTitle": "Force {{name}} to stop?",
+    "forceMessage": "It is cut off without waiting for it to shut down properly.",
+    "addToList": "Add to the list",
+    "show": "Show",
+    "hide": "Hide",
+    "delete": "Delete…"
+  },
+  "alerts": {
+    "title": "Container alerts",
+    "none": "✓ No alerts",
+    "severe_one": "{{count}} severe",
+    "severe_other": "{{count}} severe",
+    "hide": "Hide",
+    "showAll": "Show all ({{count}})",
+    "more": "+{{count}} more: {{names}}",
+    "stopped": "{{name}}: stopped",
+    "restarting": "{{name}}: restarting",
+    "notChecked": "{{name}}: not checked yet",
+    "unhealthy": "{{name}}: unhealthy",
+    "restartsTotal_one": "{{count}} restart in total",
+    "restartsTotal_other": "{{count}} restarts in total",
+    "notConfirmed": "has not confirmed its health yet",
+    "failsHealth": "fails its health check"
+  },
+  "iconPicker": {
+    "title": "Find icon",
+    "close": "Close",
+    "placeholder": "Service name (e.g. jellyfin)",
+    "noResults": "No results for “{{query}}”.",
+    "hint": "Type to search the available icons.",
+    "useImage": "Use the image’s own",
+    "searching": "Searching…",
+    "downloading": "Downloading…",
+    "failed": "The icon could not be downloaded"
+  },
+  "detail": {
+    "back": "← Containers",
+    "loading": "Loading…",
+    "noDate": "no date",
+    "openWeb": "Open website",
+    "more": "More",
+    "notFound": {
+      "title": "This container cannot be found",
+      "note": "It may have been deleted or renamed."
+    },
+    "dockerDown": {
+      "title": "Docker is not responding",
+      "note": "It will retry when you reload."
+    },
+    "compose": {
+      "managed": "Managed by Compose: {{project}}",
+      "label": "Compose:"
+    },
+    "sha": {
+      "copy": "Copy {{digest}}",
+      "copied": "copied"
+    },
+    "updates": {
+      "title": "Updates",
+      "newVersion": "New version",
+      "upToDate": "Up to date",
+      "unchecked": "Not checked",
+      "checked": "checked {{ago}}",
+      "checking": "Checking…",
+      "checkNow": "Check now",
+      "update": "Update",
+      "updateTo": "Update to {{version}}",
+      "rollback": "Go back to the previous version",
+      "note": "The <b>sha</b> (config digest) of your image is compared with the published one: it is what Docker itself uses to identify it. The date is when the image was <b>built</b>; the registry does not publish when the tag was uploaded."
+    },
+    "selfUpdate": {
+      "errors": {
+        "busy": "A Vigiarr update is already in progress",
+        "no_backup": "There is no previous version saved on the server",
+        "not_found": "The image or the container cannot be found",
+        "docker_error": "Docker returned an error"
+      },
+      "title": "Update Vigiarr?",
+      "message": "The panel is going to restart and will be unavailable for a while (usually less than a minute). You can follow it in the activity centre.",
+      "rollbackTitle": "Go back to the previous version of Vigiarr?",
+      "rollbackMessage": "The saved previous image is redeployed on the server and the panel restarts.",
+      "restartTitle": "Restart Vigiarr?",
+      "restartMessage": "The panel is going to restart and will be unavailable for a few seconds. It will reconnect automatically.",
+      "restart": "Restart Vigiarr",
+      "restarting": "Restarting Vigiarr…",
+      "restarted": "Restarted · all ok",
+      "updating": "Updating Vigiarr…",
+      "update": "Update Vigiarr",
+      "updateTo": "Update Vigiarr to {{version}}",
+      "done": "Updated · all ok",
+      "doneTo": "Updated to {{version}} · all ok",
+      "timeout": "Vigiarr has not responded after 10 min. Check the server over SSH (docker ps) and the update log; if needed, go back to the previous version."
+    },
+    "policy": {
+      "no": "No",
+      "always": "Always",
+      "unlessStopped": "Always unless stopped manually",
+      "onFailure": "On failure",
+      "onFailureMax_one": "On failure (max. {{count}} retry)",
+      "onFailureMax_other": "On failure (max. {{count}} retries)"
+    },
+    "tabs": {
+      "aria": "Container tabs",
+      "summary": "Summary",
+      "logs": "Logs",
+      "files": "Files",
+      "terminal": "Terminal",
+      "config": "Configuration",
+      "edit": "Edit"
+    },
+    "files": {
+      "mounts": "Mounted volumes",
+      "noMountsTitle": "This container has no mounted volumes",
+      "noMountsNote": "Only mounted directories (bind mounts or Docker volumes) can be browsed.",
+      "stoppedTitle": "Container stopped",
+      "stoppedNote": "Start the container to browse and edit files inside its volumes.",
+      "refresh": "Refresh folder",
+      "newFile": "New file",
+      "newFolder": "New folder",
+      "fileNamePlaceholder": "config.yaml",
+      "folderNamePlaceholder": "subfolder",
+      "create": "Create",
+      "created": "Created",
+      "emptyDir": "Empty folder",
+      "pickFile": "Select a file on the left to view or edit it.",
+      "tooLarge": "File exceeds the 512 KB text editor limit.",
+      "readError": "Could not read file ({{code}}).",
+      "binaryFile": "Binary file ({{size}}): cannot be edited as text.",
+      "unsaved": "Unsaved",
+      "save": "Save",
+      "saved": "File saved",
+      "delete": "Delete file",
+      "confirmDelete": "Confirm delete",
+      "deleted": "File deleted",
+      "cancel": "Cancel"
+    },
+    "logs": {
+      "title": "Logs · {{state}}",
+      "state": {
+        "live": "live",
+        "reconnecting": "disconnected · Reconnecting…",
+        "connecting": "connecting…"
+      },
+      "searchAria": "Search the logs",
+      "searchPlaceholder": "Search…",
+      "onlyErrors": "Errors only",
+      "timestamps": "Timestamps",
+      "follow": "Follow",
+      "download": "Download"
+    },
+    "inspect": {
+      "title": "Raw inspection (JSON)",
+      "copy": "Copy",
+      "copied": "Copied",
+      "error": "The inspection could not be loaded."
+    },
+    "config": {
+      "sheet": "Details",
+      "image": "Image:",
+      "restart": "Restart:",
+      "ports": "Ports:",
+      "networks": "Networks:",
+      "volumes": "Volumes:",
+      "readOnly": "(read-only)",
+      "variables": "Variables"
+    },
+    "history": {
+      "aria": "History",
+      "title": "CPU and RAM",
+      "cpuMax": "CPU (max. {{value}} %)",
+      "ramMax": "RAM (max. {{value}})",
+      "h24": "24 h",
+      "d7": "7 days",
+      "empty": "No data yet: Vigiarr stores a sample every 5 min.",
+      "chartAria": "CPU and RAM history"
+    },
+    "rollbackTitle": "Go back to the previous version of {{name}}?",
+    "rollbackMessage": "The container is redeployed with the previous image saved in the backup.",
+    "overview": {
+      "ramOf": "{{used}} of {{total}}",
+      "network": "Network",
+      "ports": "Ports",
+      "restarts": "Restarts",
+      "restartsSummary": "{{h24}} in 24 h · {{d7}} in 7 days",
+      "lastCrash": "Last on failure: {{when}} ({{ago}} ago)",
+      "state": "State",
+      "alertsAria": "Container alerts",
+      "alerts": "Alerts",
+      "links": "Links",
+      "noLink": "No link (it does not publish ports)",
+      "image": "Image",
+      "restartPolicy": "Restart policy"
+    },
+    "edit": {
+      "linksNote": "They open when you click the icon. The first is the main one; add more if the service has more than one address.",
+      "link": "Link {{n}}",
+      "up": "Move up",
+      "remove": "Remove",
+      "addLink": "+ Add link",
+      "icon": "Icon",
+      "iconUrl": "Icon URL",
+      "search": "Search",
+      "iconNote": "Automatic from the image, pick one from the gallery or paste a URL. When saved it is downloaded and kept in the panel.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "more": "More options",
+      "unmarkImportant": "Unmark as important",
+      "markImportant": "Mark as important",
+      "showInList": "Show in the list",
+      "hideFromList": "Hide from the list"
+    },
+    "terminalTab": {
+      "intro": "Opens a console inside <b>{{name}}</b>. What you do there changes the container directly.",
+      "note": "Only works from home or Tailscale and is logged.",
+      "open": "Open terminal"
+    },
+    "rename": {
+      "exists": "A container with that name already exists",
+      "invalid": "The name contains invalid characters",
+      "compose": "This container is managed by Docker Compose and cannot be renamed here",
+      "error": "Error renaming the container",
+      "empty": "The name cannot be empty",
+      "newName": "New container name",
+      "confirm": "Confirm rename",
+      "saveHint": "Save (Enter)",
+      "cancel": "Cancel rename",
+      "cancelHint": "Cancel (Escape)",
+      "hint": "Double-click to rename",
+      "button": "Rename container"
+    }
+  },
+  "list": {
+    "views": {
+      "aria": "View",
+      "tiles": "Tiles",
+      "cards": "Cards",
+      "rows": "Rows"
+    },
+    "updateTitle": "Update {{name}} to the latest version?",
+    "updateConfirm": "Update",
+    "moment": "One moment…",
+    "hidden": "Hidden",
+    "hiddenTitle": "Hidden: only you can see it as administrator",
+    "new": "new",
+    "newVersion": "New version: {{version}}",
+    "cols": {
+      "container": "Container",
+      "stack": "Stack",
+      "ports": "Ports",
+      "network": "Network"
+    },
+    "filters": {
+      "title": "Filters",
+      "problemsTitle": "{{count}} with problems",
+      "group": "Group by stack",
+      "onlyProblems": "Only with problems",
+      "onlyStopped": "Only stopped",
+      "onlyUpdates": "Only with a new version",
+      "showHidden": "Show hidden",
+      "checking": "Checking…",
+      "checkUpdates": "Check for updates"
+    },
+    "updatesFound_one": "{{count}} container with a new version",
+    "updatesFound_other": "{{count}} containers with a new version",
+    "allUpToDate": "All up to date",
+    "loadError": {
+      "title": "Could not load the container list",
+      "note": "It will retry on its own in a few seconds."
+    },
+    "dockerUnavailable": "Docker not available",
+    "restartStackTitle": "Restart all containers in the stack “{{stack}}”?",
+    "restart": "Restart",
+    "restarting": "Restarting…",
+    "summary": {
+      "total_one": "{{count}} container",
+      "total_other": "{{count}} containers",
+      "running": "{{count}} running",
+      "problems": "{{count}} with problems",
+      "hidden_one": "{{count}} hidden",
+      "hidden_other": "{{count}} hidden"
+    },
+    "search": "Search container",
+    "searchPlaceholder": "Search container…",
+    "newContainers_one": "{{count}} new container: {{names}}",
+    "newContainers_other": "{{count}} new containers: {{names}}",
+    "addAll": "Add all",
+    "noStack": "no stack",
+    "restartStack": "Restart stack",
+    "empty": "No containers match these filters."
+  }
+}

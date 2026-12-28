@@ -1,0 +1,40 @@
+{
+ "pv1W": 0,
+ "pv2W": 0,
+ "pvW": 0,
+ "batSoc": 58,
+ "batW": 2770,
+ "gridW": 0,
+ "loadW": 2590,
+ "evW": null,
+ "invW": 180,
+ "estimated": true,
+ "flows": {
+  "pvToInv": 0,
+  "batToInv": 2770,
+  "invToBat": 0,
+  "gridToInv": 0,
+  "invToGrid": 0,
+  "invToHome": 2590,
+  "invToEv": 0
+ },
+ "active": {
+  "pvToInv": false,
+  "batToInv": true,
+  "invToBat": false,
+  "gridToInv": false,
+  "invToGrid": false,
+  "invToHome": true,
+  "invToEv": false
+ },
+ "consumers": [
+  {
+   "id": "sensor.luz_comedor_w",
+   "name": "Luz del comedor",
+   "zone": "Cocina",
+   "w": 23
+  }
+ ],
+ "restW": 2567,
+ "at": 1760650000000
+}

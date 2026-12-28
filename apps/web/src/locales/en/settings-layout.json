@@ -1,0 +1,23 @@
+{
+  "title": "Settings",
+  "sectionsAria": "Settings sections",
+  "installedAt": "Installed: {{date}}",
+  "builtAt": "Built: {{date}}",
+  "notFound": {
+    "title": "Not found",
+    "note": "This page does not exist."
+  },
+  "tabs": {
+    "conexiones": "Connections",
+    "multimedia": "Media",
+    "casa": "Home",
+    "automatizaciones": "Automations",
+    "alertas": "Alerts",
+    "avisos": "Alerts",
+    "notificaciones": "Notifications",
+    "usuarios": "Users",
+    "apariencia": "Appearance",
+    "servidor": "Server",
+    "cuenta": "My account"
+  }
+}

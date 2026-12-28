@@ -1,0 +1,93 @@
+{
+  "save": "Guardar",
+  "saved": "Guardado",
+  "error": "Error: {{code}}",
+  "days": {
+    "0": "domingo",
+    "1": "lunes",
+    "2": "martes",
+    "3": "miércoles",
+    "4": "jueves",
+    "5": "viernes",
+    "6": "sábado"
+  },
+  "schedule": {
+    "title": "Mantenimiento de discos",
+    "optDaily": "Cada día",
+    "optWeekly": "Cada semana",
+    "optMonthly": "Cada mes",
+    "optOff": "Desactivado",
+    "optOffF": "Desactivada",
+    "smartShort": {
+      "title": "Test corto",
+      "sub": "todos los discos · 1–2 min"
+    },
+    "smartLong": {
+      "title": "Test largo",
+      "sub": "varias horas; el disco sigue funcionando"
+    },
+    "raid": {
+      "title": "Comprobación del RAID",
+      "sub": "Ubuntu ya la hace cada mes",
+      "aria": "Comprobar RAID"
+    },
+    "when": {
+      "title": "Cuándo",
+      "sub": "mejor de madrugada",
+      "day": "Día",
+      "hour": "Hora"
+    }
+  },
+  "link": {
+    "title": "Enlaces «Abrir»",
+    "host": "IP o nombre del servidor en casa",
+    "hint": "Se usa para que los puertos y el icono de cada contenedor abran el servicio. Si lo dejas vacío, se usa la dirección con la que abres el panel.",
+    "invalid": "Escribe una IP o un nombre de equipo"
+  },
+  "leftovers": {
+    "title": "Restos y limpieza de Docker",
+    "hint": "Controla cada cuánto busca restos de actualizaciones o tareas y si limpia volúmenes huérfanos automáticamente.",
+    "sweep": {
+      "title": "Buscar y limpiar restos",
+      "sub": "contenedores -vigiarr-old, tareas terminadas y backups caducados",
+      "m10": "Cada 10 min",
+      "m30": "Cada 30 min",
+      "h1": "Cada hora (recomendado)",
+      "h6": "Cada 6 horas",
+      "h24": "Cada 24 horas"
+    },
+    "prune": {
+      "title": "Limpiar volúmenes huérfanos y caché",
+      "sub": "solo volúmenes anónimos sin uso y caché de build",
+      "h24": "Cada 24 horas",
+      "d3": "Cada 3 días",
+      "weekly": "Cada semana (recomendado)",
+      "monthly": "Cada mes"
+    }
+  },
+  "deploys": {
+    "title": "Intervalos de despliegue CI/CD",
+    "hint": "Frecuencia predeterminada para proyectos con comprobación automática en modo Vigilar o Automático.",
+    "watchMinutes": "Vigilar (min):",
+    "autoHours": "Automático (h):"
+  },
+  "backup": {
+    "title": "Copia de seguridad de Vigiarr",
+    "hint": "Descarga una copia consistente en caliente de la base de datos de Vigiarr (ajustes, usuarios, cámaras, proyectos y reglas).",
+    "download": "Descargar backup (.db)",
+    "downloading": "Generando copia…"
+  },
+  "sources": {
+    "title": "Origen de métricas",
+    "serverTitle": "Métricas del servidor",
+    "host": "Host Linux (/proc)",
+    "hostHint": "Lectura directa del kernel sin usar Glances",
+    "glances": "Glances",
+    "glancesHint": "Leyendo métricas a través de la API de Glances",
+    "unavailable": "Sin datos",
+    "loading": "Comprobando…",
+    "dockerTitle": "Docker",
+    "dockerDirect": "Socket directo",
+    "dockerHint": "Lectura directa vía /var/run/docker.sock"
+  }
+}

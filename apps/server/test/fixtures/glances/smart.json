@@ -1,0 +1,4 @@
+{
+ "sda": {"DeviceName": "WDC WD120EFBX-68B0EN0", "5": {"name": "Reallocated_Sector_Ct", "raw": 0}, "9": {"name": "Power_On_Hours", "raw": 21430}, "194": {"name": "Temperature_Celsius", "raw": 34}, "197": {"name": "Current_Pending_Sector", "raw": 0}, "198": {"name": "Offline_Uncorrectable", "raw": 0}},
+ "sdb": {"DeviceName": "WDC WD120EFBX-68B0EN0", "5": {"name": "Reallocated_Sector_Ct", "raw": 8}, "9": {"name": "Power_On_Hours", "raw": 21428}, "194": {"name": "Temperature_Celsius", "raw": 36}, "197": {"name": "Current_Pending_Sector", "raw": 0}, "198": {"name": "Offline_Uncorrectable", "raw": 0}}
+}

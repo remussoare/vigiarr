@@ -1,0 +1,25 @@
+{
+  "errors": {
+    "invalid_credentials": "Usuario o contraseña incorrectos",
+    "locked": "Demasiados intentos. Espera unos minutos.",
+    "password_too_short": "La contraseña debe tener al menos 10 caracteres",
+    "invalid_code": "Código incorrecto",
+    "setup_requires_lan": "La instalación solo puede hacerse desde la red de casa",
+    "totp_setup_requires_lan": "El doble factor solo puede configurarse desde casa o con Tailscale",
+    "busy": "El servidor está ocupado, inténtalo de nuevo",
+    "csrf": "Petición bloqueada por seguridad. Recarga la página.",
+    "network_error": "No se puede conectar con el servidor. Comprueba la conexión.",
+    "not_found": "Ya no existe",
+    "not_allowed": "No está permitido",
+    "forbidden": "Solo el administrador puede hacerlo",
+    "ha_unavailable": "Home Assistant no responde",
+    "not_configured": "No está configurado",
+    "no_backup": "No hay copia a la que volver",
+    "internal": "Error del servidor",
+    "unknown": "Error: {{code}}"
+  },
+  "notFound": {
+    "title": "No encontrado",
+    "note": "Esta página no existe."
+  }
+}

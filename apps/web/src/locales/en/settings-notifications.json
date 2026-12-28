@@ -1,0 +1,258 @@
+{
+  "loading": "Loading alert settings…",
+  "tabs": {
+    "aria": "Alert sections",
+    "avisos": "What to alert",
+    "notificaciones": "Channels & quiet hours"
+  },
+  "intro": {
+    "avisos": "When an alert is raised (CPU, RAM, disk, container thresholds and exceptions).",
+    "notificaciones": "Where alerts are delivered (Telegram, ntfy) and quiet hours."
+  },
+  "save": {
+    "saving": "Saving…",
+    "saved": "Saved",
+    "error": "Could not save: {{message}}",
+    "checkData": "Check the data"
+  },
+  "test": {
+    "ntfyCasaOk": "Test notification sent to the Home channel!",
+    "ntfyServerOk": "Test notification sent to the general channel!",
+    "telegramCasaOk": "Test notification sent to the Home chat!",
+    "telegramServerOk": "Test notification sent to the general chat!",
+    "failed": "Could not send: {{message}}",
+    "checkNtfy": "Check the URL and the channel",
+    "checkTelegram": "Check the token and chat ID"
+  },
+  "levels": {
+    "vital": "Vital",
+    "estandar": "Standard",
+    "silenciado": "Muted"
+  },
+  "minLevel": {
+    "critico": "Critical only (water leak, fire, disk failure)",
+    "graveNtfy": "Serious and Critical (recommended: containers down, full disks)",
+    "graveTelegram": "Serious and Critical (recommended: containers, full disks)",
+    "aviso": "Warnings, Serious and Critical (includes low batteries)",
+    "info": "All alerts (includes updates)"
+  },
+  "grace": {
+    "title": "Grace periods and anti-false-alarm thresholds",
+    "hint": "Avoids annoying notifications if a container restarts briefly because of an update or a disk fluctuates temporarily.",
+    "container": {
+      "title": "Delay for a downed container",
+      "hint": "Minutes a container must stay stopped before the push alert is sent to your phone.",
+      "unit": "minutes (recommended: 2)"
+    },
+    "spike": {
+      "title": "Persistence for CPU / RAM spikes",
+      "hint": "Continuous minutes of saturation before raising the alarm (ignores brief spikes when unpacking or transcoding).",
+      "unit": "minutes (recommended: 3)"
+    },
+    "disk": {
+      "title": "Disk space thresholds",
+      "hint": "Usage percentages at which a Serious Warning and a Critical Alarm are raised.",
+      "warning": "Serious warning (%)",
+      "critical": "Critical alarm (%)"
+    },
+    "battery": {
+      "title": "Sensor battery thresholds",
+      "hint": "Remaining battery level at which to alert about replacing Home sensors.",
+      "low": "Low battery (%)",
+      "critical": "Critical battery (%)"
+    },
+    "resources": {
+      "title": "Server memory and processor",
+      "hint": "Sustained usage above which an alert is raised (with the spike grace period).",
+      "ram": "RAM (%)",
+      "cpu": "CPU (%)"
+    }
+  },
+  "exceptions": {
+    "title": "Priority exceptions (per item)",
+    "count_one": "{{count}} exception",
+    "count_other": "{{count}} exceptions",
+    "hint": "By default everything has the standard level. Mark containers or sensors as <b>⭐ Vital</b> for maximum immediate priority or <b>🔇 Muted</b> to receive no push.",
+    "mountPoint": "Mount point",
+    "physicalDisk": "Physical disk",
+    "guide": {
+      "title": "Instructions: how do levels and custom priorities work?",
+      "vital": {
+        "title": "⭐ Vital / Critical",
+        "text": "Escalates to an immediate <b>Critical Alarm</b>. <b>Skips the grace period</b> and <b>rings even during quiet hours</b>. Ideal for: <i>Home Assistant, Vaultwarden, locks or the data disk</i>."
+      },
+      "standard": {
+        "title": "🔹 Standard (default)",
+        "text": "Normal system behaviour. Respects the 2 min grace periods and does not ring at night if you enable quiet hours."
+      },
+      "muted": {
+        "title": "🔇 Muted",
+        "text": "Shows in red in the Vigiarr web panel so you stay informed, but <b>never sends notifications to your phone</b>. Ideal for: <i>qBittorrent, scrapers or temporary disks</i>."
+      }
+    },
+    "tabs": {
+      "docker": "Docker ({{n}})",
+      "casa": "Home ({{n}})",
+      "server": "Server / Disks ({{n}})"
+    },
+    "search": "Search item…",
+    "emptyContainers": "No containers found.",
+    "emptyDevices": "No devices found in Home.",
+    "emptyDisks": "No disks or mount points found."
+  },
+  "ntfy": {
+    "title": "ntfy (push notifications on mobile and desktop)",
+    "hint": "100% private, open-source notification service. Works with the official ntfy app for Android and iOS.",
+    "url": {
+      "label": "ntfy server (URL)",
+      "placeholder": "https://ntfy.sh or http://localhost:8089",
+      "hint": "Use your own Docker container or the public server <code>https://ntfy.sh</code>."
+    },
+    "topic": {
+      "label": "General / Server topic (Topic)",
+      "hint": "Channel for Docker, RAID, SMART incidents and system alerts."
+    },
+    "casaTopic": {
+      "label": "Dedicated Home channel (optional)",
+      "hint": "If you fill it in, Security and Home alerts will go to this separate channel (ideal for your family)."
+    },
+    "token": {
+      "label": "Authentication token (optional)",
+      "placeholder": "tk_... (if your server requires credentials)"
+    },
+    "minLevel": "Minimum alert level to send to ntfy",
+    "minLevelAria": "ntfy minimum level",
+    "guide": {
+      "title": "How do I receive notifications with ntfy on my phone or browser?",
+      "install": "<b>Install the app</b>: Download <i>ntfy</i> on your phone (<play>Google Play</play>, <fdroid>F-Droid</fdroid> or <appstore>App Store</appstore>) or open <web>ntfy.sh</web> on your computer.",
+      "subscribe": "<b>Subscribe to the channel</b>: In the app tap the <b>+</b> button and enter the same <b>Topic</b> you configured (e.g. <c>vigiarr-servidor</c> or the home channel).",
+      "server": "<b>Server (URL)</b>: If you use your own ntfy container in Docker, add your own server in the app settings (<c>http://SERVER-IP:8089</c>). If you use the free public cloud, leave <c>https://ntfy.sh</c>.",
+      "check": "<b>Check</b>: Tap the test buttons below. Your phone will vibrate instantly with the alert and direct buttons to Vigiarr."
+    },
+    "testServer": "Test Server channel",
+    "testCasa": "Test Home channel"
+  },
+  "telegram": {
+    "title": "Telegram (notification bot)",
+    "hint": "Receive direct alerts in your private chat or Telegram group through your own personal bot.",
+    "token": {
+      "label": "Bot token",
+      "hint": "Get the token by creating a bot with <code>@BotFather</code> in Telegram."
+    },
+    "chatId": {
+      "label": "General / Server chat ID",
+      "placeholder": "987654321 or -100...",
+      "hint": "Your personal user ID or administration channel."
+    },
+    "casaChatId": {
+      "label": "Dedicated Home chat ID (optional)",
+      "placeholder": "E.g. -1001234567890 (family group)",
+      "hint": "If you set it, Home alerts (leaks, smoke, intrusion) will be sent to this chat or family group."
+    },
+    "minLevel": "Minimum alert level to send to Telegram",
+    "minLevelAria": "Telegram minimum level",
+    "guide": {
+      "title": "How do I create my Telegram bot and get my chat ID?",
+      "create": "<b>Create the bot</b>: In Telegram look for the official user <botfather>@BotFather</botfather>, tap <b>Start</b> and send the command <c>/newbot</c>. Give it a name and a username ending in <c>bot</c>. It will reply with the <b>Bot token</b>.",
+      "start": "<b>Start the conversation (required)</b>: Open your new bot's chat and tap <b>Start</b> (or send it <c>/start</c>). Telegram bots cannot message anyone who has not spoken to them first.",
+      "chatId": "<b>Get your chat ID</b>: Talk to <userinfo>@userinfobot</userinfo> in Telegram, tap <b>Start</b> and copy your <c>Id</c> number. If you want to send alerts to a family group, add the bot to the group and use the group ID (it starts with <c>-100...</c>).",
+      "check": "<b>Check</b>: Paste the token and chat ID above and tap the test buttons to receive a test alert with direct buttons."
+    },
+    "testServer": "Test Server chat",
+    "testCasa": "Test Home chat"
+  },
+  "quiet": {
+    "title": "Quiet hours (Do not disturb)",
+    "hint": "Pauses non-critical notifications during rest hours.",
+    "from": "From",
+    "to": "To",
+    "bypass": "Critical alerts (water leak, fire, smoke, RAID down) always ring, even during quiet hours."
+  },
+  "resolution": {
+    "title": "Notify when incidents are resolved",
+    "hint": "Sends a green confirmation alert to your active channels when a container recovers, a sensor returns to normal or an alert clears."
+  },
+  "categories": {
+    "title": "What is sent",
+    "hint": "Choose which types of incidents should generate a push notification or message in your channels.",
+    "seguridadCasa": {
+      "title": "Home security",
+      "hint": "Water leaks, smoke or fire detection, gas, intrusion/openings and Home Assistant bridge outages."
+    },
+    "mantenimientoCasa": {
+      "title": "Home maintenance",
+      "hint": "Low batteries in Zigbee / Z-Wave sensors and unreachable or disconnected devices."
+    },
+    "docker": {
+      "title": "Docker containers",
+      "hint": "Unexpectedly stopped containers, restart loops (crash loop) and healthcheck failures."
+    },
+    "servidor": {
+      "title": "Server and infrastructure",
+      "hint": "RAID degradation, SMART failures on hard disks, full disk and critical memory spikes."
+    },
+    "actualizaciones": {
+      "title": "Software updates",
+      "hint": "Informational alerts about new Docker image versions available and orphan volumes."
+    },
+    "multimedia": {
+      "title": "Media and downloads",
+      "hint": "Orphan files in libraries. Cleanuparr alerts and failed downloads are chosen in the block below."
+    }
+  },
+  "media": {
+    "aria": "Cleanuparr and downloads alerts",
+    "title": "Cleanuparr and downloads",
+    "connected": "Cleanuparr connected",
+    "disconnected": "Cleanuparr not connected: only “Failed download” applies",
+    "hint": "Vigiarr alerts through its own channels, with the usual level, without creating rules. If Cleanuparr already sends its own alerts (Telegram, ntfy…) you will receive two: keep here only the ones that do not repeat. All of them link to Media.",
+    "levelAria": "Level of {{title}}",
+    "switchAria": "Alert about: {{title}}",
+    "rows": {
+      "removed": {
+        "title": "Removed downloads",
+        "example": "“Cleanuparr removed 2 downloads: they contain blocked files”"
+      },
+      "cleaned": {
+        "title": "Cleaned downloads",
+        "example": "“Cleanuparr cleaned 3 downloads: they reached the maximum seeding time”"
+      },
+      "strikes": {
+        "title": "Strikes",
+        "example": "“Cleanuparr gave 4 strikes (stalled downloads)”"
+      },
+      "failed": {
+        "title": "Failed download",
+        "example": "Radarr or Sonarr discard a download, with title · “Failed download: Dune (2021) · by Cleanuparr”"
+      },
+      "unhealthy": {
+        "title": "Client or Arr not responding",
+        "example": "“Radarr is not responding: connection refused”; also alerts when it recovers"
+      },
+      "job": {
+        "title": "Failed Cleanuparr job",
+        "example": "“Cleanuparr's queue cleaner has failed 2 times”"
+      },
+      "orphans": {
+        "title": "Orphan files",
+        "example": "Downloads without a task or loose files on disk"
+      }
+    }
+  },
+  "dailySummary": {
+    "title": "Automatic daily summary",
+    "hint": "Sends a compact daily digest via Telegram and/or ntfy covering energy, server, Docker, cameras and external services.",
+    "time": "Send time",
+    "sendNow": "Send summary now",
+    "sending": "Sending…",
+    "sentOk": "Summary sent ({{channels}})",
+    "sentError": "Could not send (check that Telegram or ntfy is enabled)",
+    "sections": {
+      "includeEnergy": "Solar energy",
+      "includeServer": "Server & SMART",
+      "includeDocker": "Docker",
+      "includeCameras": "Cameras (24h)",
+      "includeUptime": "External services"
+    }
+  }
+}

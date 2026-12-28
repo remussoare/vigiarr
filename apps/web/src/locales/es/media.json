@@ -1,0 +1,253 @@
+{
+  "calendar": {
+    "count_one": "{{count}} emisión",
+    "count_other": "{{count}} emisiones",
+    "empty": "No hay emisiones programadas próximas.",
+    "filter": {
+      "all": "Todos ({{count}})",
+      "library": "En biblioteca ({{count}})",
+      "past": "Últimos días ({{count}})",
+      "upcoming": "Por emitir ({{count}})"
+    },
+    "fullCount_one": "{{count}} lanzamiento programado",
+    "fullCount_other": "{{count}} lanzamientos programados",
+    "fullTitle": "Calendario de Emisiones Completo",
+    "noResults": "No se encontraron emisiones con los filtros seleccionados.",
+    "searchPlaceholder": "Filtrar por título...",
+    "status": {
+      "aired": "Emitido",
+      "inLibrary": "✓ En biblioteca",
+      "upcoming": "Por emitir"
+    },
+    "title": "Calendario de Emisiones",
+    "viewFull": "Ver calendario completo ({{count}})"
+  },
+  "card": {
+    "available": {
+      "label": "En biblioteca",
+      "title": "Disponible en tu biblioteca"
+    },
+    "episodes_one": "{{count}} episodio disponible",
+    "episodes_other": "{{count}} episodios disponibles",
+    "request": "Solicitar",
+    "requested": {
+      "label": "Solicitada",
+      "title": "Solicitud registrada"
+    },
+    "type": {
+      "movie": "MOVIE",
+      "series": "SERIES"
+    },
+    "watched": "Vista"
+  },
+  "cleanuparr": {
+    "allResponding": "Todo responde",
+    "cleaned": "Descargas limpiadas",
+    "close": "Cerrar",
+    "failed": "{{count}} fallidos",
+    "health": "Salud",
+    "jobs": "Trabajos",
+    "lastNext": "última {{last}} · próxima {{next}}",
+    "lastNotice": "Último aviso registrado:",
+    "noResponse": "Sin respuesta",
+    "nothing": "Nada en este periodo.",
+    "recovered_one": " · {{count}} recuperada",
+    "recovered_other": " · {{count}} recuperadas",
+    "removals": "Descargas eliminadas",
+    "strikes": "Strikes",
+    "subtitle": "Limpieza automatizada de descargas y torrents",
+    "subtitleLive": "Últimas {{hours}} h · Cleanuparr solo da contadores, no títulos",
+    "title": "Cleanuparr: Registro y Avisos",
+    "unresponsive": "{{count}} sin respuesta"
+  },
+  "close": "Cerrar",
+  "delete": {
+    "cancel": "Cancelar",
+    "confirm": "Confirmar eliminación",
+    "deleting": "Eliminando...",
+    "episodes_one": "{{count}} episodio",
+    "episodes_other": "{{count}} episodios",
+    "filesLabel": "Eliminar también los archivos de vídeo del disco",
+    "filesOff": "Se conservarán los archivos en el disco, quitando solo el seguimiento en la biblioteca.",
+    "filesOn": "Se borrarán los archivos físicos del almacenamiento para liberar espacio.",
+    "seriesNote": "En la biblioteca, las series se gestionan como una unidad global. Al eliminar aquí se retirará la serie completa con sus temporadas y episodios asociados.",
+    "seriesNoteTitle": "Gestión de Series:",
+    "subtitle": "Esta acción eliminará el registro de la biblioteca de gestión.",
+    "titleMovie": "Eliminar película de la biblioteca",
+    "titleSeries": "Eliminar serie de la biblioteca"
+  },
+  "detail": {
+    "altTrailer": "Trailer alternativo",
+    "altTrailerTitle": "¿Vídeo bloqueado en tu país o incorrecto? Clic para buscar trailer alternativo",
+    "deleteTitle": "Eliminar de la biblioteca",
+    "markWatched": "Marcar como vista",
+    "movieInLibrary": "Película en Biblioteca",
+    "openPlex": "Abrir en Plex",
+    "openRadarr": "Abrir película en Radarr",
+    "openSeerr": "Abrir en Seerr",
+    "openSonarr": "Abrir serie en Sonarr",
+    "play": "Reproducir",
+    "playTitle": "Reproducir en Jellyfin",
+    "searchingTrailer": "Buscando trailer en YouTube...",
+    "seriesInLibrary": "Serie en Biblioteca",
+    "trailerTitle": "{{title}} Trailer",
+    "watched": "Vista ✓"
+  },
+  "downloads": {
+    "cancelDownload": "Cancelar y eliminar descarga",
+    "cleanuparrOffline": "sin conexión",
+    "cleanuparrOrphans_one": "{{count}} huérfana",
+    "cleanuparrOrphans_other": "{{count}} huérfanas",
+    "cleanuparrRemoved": "{{count}} eliminadas",
+    "cleanuparrTitle": "Ver avisos y registro de Cleanuparr",
+    "cleanuparrUnresponsive": "{{count}} sin respuesta",
+    "empty": {
+      "all": "No hay elementos en la cola de descargas.",
+      "downloading": "No hay descargas activas en curso.",
+      "seeding": "No hay torrents seedeando en este momento."
+    },
+    "eta": "ETA: {{mins}}m {{secs}}s",
+    "filter": {
+      "all": "Todas ({{count}})",
+      "downloading": "Descargando ({{count}})",
+      "seeding": "Seedeando ({{count}})"
+    },
+    "noResults": "No se encontraron descargas con los filtros seleccionados.",
+    "pauseAll": "Pausar todas",
+    "pauseAllTitle": "Pausar todas las descargas",
+    "pauseDownload": "Pausar descarga",
+    "pauseSeeding": "Pausar seeding de torrent",
+    "paused": "Pausadas",
+    "pausedItem": "Pausado",
+    "priority": {
+      "high": "Alta",
+      "low": "Baja",
+      "normal": "Normal"
+    },
+    "priorityTitle": "Prioridad: {{priority}} (clic para alternar)",
+    "queueSummary": "{{count}} elementos en cola ({{downloading}} descargando, {{seeding}} seedeando)",
+    "removeTorrent": "Eliminar torrent del cliente",
+    "resumeAll": "Reanudar todas",
+    "resumeAllTitle": "Reanudar todas las descargas",
+    "resumeTask": "Reanudar tarea",
+    "searchPlaceholder": "Filtrar por nombre...",
+    "seed100": "Seed 100%",
+    "seedBadge": "SEED",
+    "seeding": "Seedeando",
+    "seedingParen": "Seeding",
+    "title": "Descargas y Torrents",
+    "view": "Ver",
+    "viewAll": "Ver todas las descargas ({{count}})"
+  },
+  "grid": {
+    "filterPlaceholder": "Filtrar en esta sección...",
+    "loadMore": "Cargar más títulos",
+    "loadingMore": "Cargando más títulos...",
+    "noMatch": "No se encontraron títulos que coincidan",
+    "titles_one": "{{count}} título",
+    "titles_other": "{{count}} títulos"
+  },
+  "page": {
+    "availableSize": "Disponible",
+    "loading": "Cargando Media...",
+    "nav": {
+      "added": "Añadido",
+      "movies": "Películas",
+      "series": "Series",
+      "trending": "Tendencias"
+    },
+    "recent": {
+      "all": "Todo",
+      "movies": "Películas",
+      "series": "Series",
+      "title": "Añadido recientemente"
+    },
+    "scrollTop": "Subir arriba del todo",
+    "sections": {
+      "popular": {
+        "badge": "Popular",
+        "gridTitle": "Películas Populares",
+        "title": "Populares"
+      },
+      "trending": {
+        "badge": "Tendencias",
+        "gridTitle": "Tendencias",
+        "title": "Tendencias"
+      },
+      "upcomingMovies": {
+        "badge": "Películas",
+        "gridTitle": "Próximos Estrenos en Cines",
+        "title": "Próximamente"
+      },
+      "upcomingSeries": {
+        "badge": "Series",
+        "gridTitle": "Próximas Series y Temporadas",
+        "title": "Series próximamente"
+      }
+    },
+    "syncError": "No se pudo sincronizar la información de Media.",
+    "title": "Media",
+    "toast": {
+      "cancelFailed": "Error al cancelar solicitud para \"{{title}}\"",
+      "deleteFailed": "Error al eliminar de la biblioteca",
+      "deleted": "🗑 \"{{title}}\" eliminado de la biblioteca",
+      "markedPending": "○ Marcado como pendiente",
+      "markedWatched": "✓ Marcado como visto",
+      "requestCancelled": "🗑 Solicitud cancelada para \"{{title}}\"",
+      "requestFailed": "Error al enviar solicitud para \"{{title}}\"",
+      "requested": "+ Solicitud confirmada para \"{{title}}\"",
+      "requestedSeasons": "+ Solicitud confirmada para \"{{title}}\" (T{{seasons}})"
+    }
+  },
+  "player": {
+    "back": "Volver",
+    "close": "Cerrar reproductor",
+    "movie": "Película",
+    "noSource": "No se encontró fuente de reproducción para este medio",
+    "openExternal": "Abrir en servidor externo",
+    "openExternalTitle": "Abrir en el servidor Media",
+    "series": "Serie",
+    "unsupported": "Tu navegador no soporta reproducción directa de este formato de vídeo."
+  },
+  "search": {
+    "clear": "Limpiar búsqueda",
+    "groupLibrary": "En tu Biblioteca",
+    "groupSeerr": "Catálogo (Para solicitar)",
+    "noResults": "No se encontraron resultados para \"{{query}}\".",
+    "placeholder": "Buscar películas y series... (⌘K)",
+    "play": "Reproducir",
+    "request": "Solicitar",
+    "requested": "Solicitado",
+    "scope": "Biblioteca + Catálogo",
+    "searching": "Buscando...",
+    "tabs": {
+      "all": "Todos ({{count}})",
+      "library": "En Biblioteca ({{count}})",
+      "seerr": "Catálogo ({{count}})"
+    },
+    "typeToSearch": "Escribe para buscar contenido..."
+  },
+  "section": {
+    "next": "Siguiente",
+    "previous": "Anterior",
+    "viewAll": "Ver todos los elementos de \"{{title}}\""
+  },
+  "seerr": {
+    "allSeasons": "Todas las temporadas",
+    "cancel": "Cancelar",
+    "confirmMessage": "¿Seguro que quieres borrar la solicitud de <b>{{title}}</b>? Se cancelará la petición y dejará de monitorizarse.",
+    "confirmTitle": "¿Borrar solicitud?",
+    "confirmYes": "Sí, borrar solicitud",
+    "deleteRequest": "Borrar solicitud",
+    "deleteRequestTitle": "Borrar solicitud",
+    "inYourLibrary": "En tu biblioteca",
+    "movieInSeerr": "Película",
+    "requestContent": "Solicitar contenido",
+    "requestSeason": "Solicitar T{{number}}",
+    "requestedInSeerr": "Solicitado",
+    "season": "Temporada {{number}}",
+    "selectSeason": "Seleccionar temporada",
+    "seriesInSeerr": "Serie",
+    "synopsis": "Sinopsis"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "format": {
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "hours_one": "{{count}} h",
+    "hours_other": "{{count}} h"
+  },
+  "confirm": {
+    "cancel": "Cancel"
+  },
+  "password": {
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "errorBoundary": {
+    "title": "An unexpected error occurred",
+    "message": "The view could not be loaded for now.",
+    "retry": "Try again",
+    "reload": "Reload page"
+  },
+  "placeholder": {
+    "note": "This section arrives in the next phase."
+  }
+}

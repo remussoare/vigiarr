@@ -1,0 +1,321 @@
+{
+  "loading": "Cargando la casa…",
+  "haDown": "Home Assistant no responde. Se muestra el último estado conocido.",
+  "fmt": {
+    "percent": "{{value}} %",
+    "eur": "{{value}} €"
+  },
+  "weather": {
+    "conditions": {
+      "clear-night": "Despejado",
+      "sunny": "Soleado",
+      "cloudy": "Nublado",
+      "partlycloudy": "Parcialmente nublado",
+      "rainy": "Lluvia",
+      "pouring": "Lluvia fuerte",
+      "snowy": "Nieve",
+      "snowy-rainy": "Aguanieve",
+      "fog": "Niebla",
+      "hail": "Granizo",
+      "lightning": "Tormenta",
+      "lightning-rainy": "Tormenta",
+      "windy": "Viento",
+      "windy-variant": "Viento",
+      "exceptional": "Excepcional"
+    }
+  },
+  "summary": {
+    "lights_one": "{{count}} luz",
+    "lights_other": "{{count}} luces",
+    "blinds_one": "{{count}} persiana",
+    "blinds_other": "{{count}} persianas",
+    "cameras_one": "cámara",
+    "cameras_other": "{{count}} cámaras",
+    "heating": "calefacción",
+    "garage": "garaje",
+    "garageTitle": "Garaje",
+    "climate": "Clima",
+    "appliances": "Aparatos",
+    "allOff": "todo apagado",
+    "lightsOn_one": "{{count}} luz encendida",
+    "lightsOn_other": "{{count}} luces encendidas"
+  },
+  "actions": {
+    "fail": {
+      "on": "No se ha podido encender {{name}}",
+      "off": "No se ha podido apagar {{name}}",
+      "brightness": "No se ha podido cambiar el brillo de {{name}}",
+      "color": "No se ha podido cambiar el color de {{name}}",
+      "stop": "No se ha podido parar {{name}}",
+      "position": "No se ha podido mover {{name}}",
+      "temperature": "No se ha podido cambiar la temperatura de {{name}}",
+      "mode": "No se ha podido cambiar el modo de {{name}}",
+      "fan": "No se ha podido cambiar el ventilador de {{name}}",
+      "swing": "No se ha podido cambiar las lamas de {{name}}",
+      "volume": "No se ha podido cambiar el volumen de {{name}}",
+      "activate": "No se ha podido activar {{name}}",
+      "openGarage": "No se ha podido abrir {{name}}",
+      "raise": "No se ha podido subir {{name}}",
+      "closeGarage": "No se ha podido cerrar {{name}}",
+      "lower": "No se ha podido bajar {{name}}",
+      "change": "No se ha podido cambiar {{name}}"
+    },
+    "lightsOffFail": "No se han podido apagar las luces de {{what}}",
+    "genericFail": "No se ha podido completar la acción"
+  },
+  "empty": {
+    "title": "Aún no hay casa conectada",
+    "adminNote": "Cuando esté conectado, aquí verás tus habitaciones, la energía y las cámaras.",
+    "connect": "Conecta Home Assistant en Ajustes › Conexiones",
+    "askAdmin": "Pídele al administrador que conecte Home Assistant."
+  },
+  "presence": {
+    "atHome": "{{name}} · en casa",
+    "away": "{{name}} · fuera",
+    "unknown": "{{name}} · sin ubicación",
+    "alerts": "Avisos",
+    "alertsActive_one": "{{count}} aviso activo",
+    "alertsActive_other": "{{count}} avisos activos"
+  },
+  "quick": {
+    "aria": "Accesos rápidos",
+    "failMove": "No se ha podido mover {{label}}",
+    "lightsOffNone": "Apagar luces (ninguna encendida)",
+    "lightsOffAria_one": "Apagar luces ({{count}} encendida)",
+    "lightsOffAria_other": "Apagar luces ({{count}} encendidas)",
+    "failLightsOff": "No se han podido apagar las luces",
+    "turnOff": "Apagar",
+    "failToggle": "No se ha podido cambiar {{label}}",
+    "failActivate": "No se ha podido activar {{label}}"
+  },
+  "tile": {
+    "ariaLit_one": "{{name}}, {{count}} luz encendida",
+    "ariaLit_other": "{{name}}, {{count}} luces encendidas",
+    "allOff": "Todo apagado"
+  },
+  "dialog": {
+    "turnOffAll": "Apagar todo",
+    "close": "Cerrar",
+    "lights": "Luces",
+    "ofTotal": "{{n}} de {{total}}",
+    "blinds": "Persianas",
+    "allClosed": "todas cerradas",
+    "blindsOpen_one": "{{count}} abierta",
+    "blindsOpen_other": "{{count}} abiertas",
+    "garage": "Garaje",
+    "nothing": "No hay aparatos que controlar aquí.",
+    "climate": "Clima",
+    "media": "Media",
+    "appliances": "Aparatos",
+    "scene": "Escena"
+  },
+  "appliance": {
+    "ariaOn": "{{name}}: encendido",
+    "ariaOff": "{{name}}: apagado"
+  },
+  "blind": {
+    "unavailable": "No disponible",
+    "raising": "Subiendo…",
+    "lowering": "Bajando…",
+    "closed": "Cerrada",
+    "open": "Abierta",
+    "openPct": "Abierta · {{pct}} %",
+    "raise": "Subir",
+    "stop": "Parar",
+    "lower": "Bajar",
+    "raiseAria": "Subir {{name}}",
+    "stopAria": "Parar {{name}}",
+    "lowerAria": "Bajar {{name}}",
+    "position": "Posición de {{name}}",
+    "lowerBit": "Bajar un poco {{name}}",
+    "raiseBit": "Subir un poco {{name}}"
+  },
+  "climate": {
+    "modes": {
+      "off": "Apagada",
+      "heat": "Calor",
+      "cool": "Frío",
+      "dry": "Seco",
+      "fan_only": "Ventilador",
+      "auto": "Auto",
+      "heat_cool": "Auto"
+    },
+    "unavailable": "No disponible",
+    "stateTarget": "{{mode}} · objetivo {{temp}}",
+    "fan": {
+      "auto": "Auto",
+      "low": "Bajo",
+      "medium": "Medio",
+      "high": "Alto",
+      "quiet": "Silencioso",
+      "turbo": "Turbo",
+      "medium_low": "Medio-bajo",
+      "medium_high": "Medio-alto"
+    },
+    "currentAria": "Temperatura actual {{temp}}",
+    "target": "Objetivo",
+    "targetAria": "Temperatura objetivo de {{name}}",
+    "lowerTemp": "Bajar temperatura de {{name}}",
+    "raiseTemp": "Subir temperatura de {{name}}",
+    "modeAria": "Modo de {{name}}",
+    "buttons": {
+      "cool": "Frío",
+      "heat": "Calor",
+      "off": "Apagado"
+    },
+    "more": "Más",
+    "otherModes": "Otros modos de {{name}}",
+    "fanLabel": "Ventilador",
+    "swingLabel": "Lamas"
+  },
+  "garage": {
+    "state": {
+      "closed": "cerrado",
+      "open": "abierto",
+      "opening": "Abriendo…",
+      "closing": "Cerrando…",
+      "unavailable": "sin conexión"
+    },
+    "slideOpen": "Abrir {{title}}: desliza hasta el final o pulsa Enter",
+    "slideClose": "Cerrar {{title}}: desliza hasta el final o pulsa Enter"
+  },
+  "light": {
+    "ariaOn": "{{name}}: encendida",
+    "ariaOff": "{{name}}: apagada",
+    "ariaOnZone": "{{name}} ({{zone}}): encendida",
+    "ariaOffZone": "{{name}} ({{zone}}): apagada",
+    "brightness": "Brillo de {{name}}",
+    "color": "Color de {{name}}",
+    "colors": {
+      "warmWhite": "Blanco cálido",
+      "yellow": "Amarillo",
+      "orange": "Naranja",
+      "green": "Verde",
+      "blue": "Azul",
+      "violet": "Violeta"
+    }
+  },
+  "media": {
+    "state": {
+      "off": "Apagado",
+      "on": "Encendido",
+      "idle": "Encendido",
+      "playing": "Reproduciendo",
+      "paused": "En pausa",
+      "standby": "En espera"
+    },
+    "unavailable": "No disponible",
+    "turnOn": "Encender {{name}}",
+    "turnOff": "Apagar {{name}}"
+  },
+  "scene": {
+    "label": "Escena",
+    "activateAria": "Activar {{name}}",
+    "activate": "Activar"
+  },
+  "switch": {
+    "unavailable": "No disponible"
+  },
+  "cameras": {
+    "title": "Cámaras",
+    "security": "Seguridad",
+    "viewBig": "Ver {{name}} en grande",
+    "motion": "Movimiento",
+    "detection": {
+      "person": "Persona detectada",
+      "vehicle": "Vehículo detectado",
+      "line": "Cruce de línea",
+      "intrusion": "Intrusión en zona",
+      "tamper": "Manipulación de cámara"
+    },
+    "filterAria": "Filtrar cámaras",
+    "filter": {
+      "todas": "Todas",
+      "exterior": "Exterior",
+      "interior": "Interior"
+    },
+    "motionDetected": "Movimiento detectado",
+    "live": "En directo",
+    "liveToggleAria": "Alternar vídeo en directo en las cámaras",
+    "mute": "Silenciar audio",
+    "unmute": "Activar audio",
+    "snapshot": "Capturar foto",
+    "fullscreen": "Pantalla completa",
+    "exitFullscreen": "Salir de pantalla completa",
+    "recordings": {
+      "title": "Grabaciones SD",
+      "backToLive": "Volver al directo",
+      "empty": "No se encontraron grabaciones en la tarjeta SD."
+    },
+    "history": {
+      "title": "Historial de detecciones",
+      "localNote": "guardado local (7 d)",
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "prev": "Anterior",
+      "next": "Siguiente",
+      "filterCamera": "Filtrar por cámara",
+      "filterDate": "Filtrar por fecha",
+      "clearDate": "Quitar fecha",
+      "filterKind": "Filtrar por tipo de evento",
+      "allKinds": "Todos",
+      "empty": "Todavía no hay eventos registrados.",
+      "downloadClip": "Descargar MP4",
+      "delete": "Eliminar evento",
+      "clearAll": "Vaciar historial",
+      "clearAllTitle": "¿Vaciar historial de detecciones?",
+      "clearAllConfirm": "Se borrarán permanentemente {{count}} eventos y sus archivos locales (fotos y clips MP4)."
+    },
+    "talkStart": "Hablar por la cámara",
+    "talkStop": "Dejar de hablar",
+    "ir": {
+      "auto": "Visión nocturna: Automática",
+      "day": "Visión nocturna: Modo día (color)",
+      "night": "Visión nocturna: Modo noche (IR)"
+    },
+    "ptz": {
+      "left": "Mover a la izquierda",
+      "right": "Mover a la derecha",
+      "up": "Mover arriba",
+      "down": "Mover abajo",
+      "zoomIn": "Acercar zoom",
+      "zoomOut": "Alejar zoom"
+    },
+    "refreshes": "Se actualiza cada 2 segundos",
+    "close": "Cerrar",
+    "imageAlt": "Imagen de {{name}}",
+    "previous": "Cámaras anteriores",
+    "next": "Siguientes cámaras",
+    "page": "Página {{n}}"
+  },
+  "types": {
+    "luces": "Luces",
+    "persianas": "Persianas",
+    "clima": "Clima",
+    "seguridad": "Seguridad"
+  },
+  "byType": {
+    "lightsOn_one": "{{count}} luz encendida",
+    "lightsOn_other": "{{count}} luces encendidas",
+    "theHouse": "la casa",
+    "turnOffAll": "Apagar todas",
+    "ofTotal": "{{n}} de {{total}}",
+    "blindsOpen": "{{n}} de {{total}} abiertas",
+    "raiseAll": "Subir todas",
+    "lowerAll": "Bajar todas",
+    "blinds_one": "{{count}} persiana",
+    "blinds_other": "{{count}} persianas",
+    "units_one": "{{count}} equipo",
+    "units_other": "{{count}} equipos",
+    "sensor": {
+      "motion": "Movimiento",
+      "open": "Abierta",
+      "active": "Activo"
+    },
+    "now": "Ahora",
+    "nothingDetected": "Nada detectando ahora",
+    "noCameras": "No hay cámaras en este grupo.",
+    "connectToSee": "Conecta Home Assistant para ver aquí {{what}}.",
+    "goHome": "Ir a Inicio"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "myTheme": {
+    "title": "Tu tema",
+    "note": "solo para ti · se aplica al momento en todos tus dispositivos"
+  },
+  "themes": {
+    "auto": {
+      "label": "Automático",
+      "note": "Nórdico de día, Noche si el dispositivo está en modo oscuro"
+    },
+    "nordic": {
+      "label": "Nórdico",
+      "note": "Claro, pastel y dock oscuro"
+    },
+    "soft-ui": {
+      "label": "Soft UI",
+      "note": "Neumorfismo suave, índigo y tarjetas elevadas"
+    },
+    "noche": {
+      "label": "Noche",
+      "note": "Oscuro, casi sin color"
+    },
+    "ambar": {
+      "label": "Ámbar",
+      "note": "Oscuro cálido"
+    },
+    "tesla-negro": {
+      "label": "Tesla negro",
+      "note": "Oscuro, minimalista"
+    },
+    "grafito": {
+      "label": "Grafito",
+      "note": "Oscuro, violeta y ámbar para lo encendido"
+    }
+  },
+  "autoDay": "Automático de día",
+  "autoNight": "Automático de noche",
+  "language": {
+    "title": "Idioma / Language",
+    "sub": "de todo el panel y de las notificaciones · lo elige el administrador",
+    "aria": "Idioma / Language"
+  },
+  "defaults": {
+    "title": "Para usuarios nuevos",
+    "theme": {
+      "title": "Tema por defecto",
+      "sub": "cada usuario puede cambiarlo después",
+      "aria": "Tema para usuarios nuevos"
+    },
+    "menu": {
+      "title": "Menú lateral",
+      "sub": "cómo se abre la primera vez",
+      "aria": "Menú lateral",
+      "open": "Desplegado",
+      "closed": "Plegado"
+    },
+    "containers": {
+      "title": "Vista de contenedores",
+      "sub": "la que ve al entrar",
+      "aria": "Vista de contenedores",
+      "rows": "Filas",
+      "cards": "Tarjetas",
+      "tiles": "Baldosas"
+    }
+  },
+  "preview": "Vista previa de {{name}}"
+}

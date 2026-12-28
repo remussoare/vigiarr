@@ -1,0 +1,40 @@
+[
+ {
+  "disk_name": "sda",
+  "read_bytes_rate_per_sec": 1048576,
+  "write_bytes_rate_per_sec": 524288,
+  "time_since_update": 2
+ },
+ {
+  "disk_name": "sdb",
+  "read_bytes_rate_per_sec": 1048576,
+  "write_bytes_rate_per_sec": 524288,
+  "time_since_update": 2
+ },
+ {
+  "disk_name": "nvme0n1",
+  "read_bytes": 4000,
+  "write_bytes": 8000,
+  "time_since_update": 2
+ },
+ {
+  "disk_name": "loop0",
+  "read_bytes_rate_per_sec": 0,
+  "write_bytes_rate_per_sec": 0
+ },
+ {
+  "disk_name": "sda1",
+  "read_bytes_rate_per_sec": 5,
+  "write_bytes_rate_per_sec": 5
+ },
+ {
+  "disk_name": "nvme0n1p1",
+  "read_bytes_rate_per_sec": 5,
+  "write_bytes_rate_per_sec": 5
+ },
+ {
+  "disk_name": "md0",
+  "read_bytes_rate_per_sec": 2097152,
+  "write_bytes_rate_per_sec": 0
+ }
+]

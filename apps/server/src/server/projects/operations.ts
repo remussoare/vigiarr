@@ -1,0 +1,327 @@
+import { t } from '../../i18n/index.js';
+import { rmSync, existsSync } from 'node:fs';
+import type { AppDeps } from '../../app.js';
+import type { User } from '../../users/repo.js';
+import { logAudit } from '../../audit/log.js';
+import { DockerBusyError } from '../docker/actions.js';
+import { startActivityRun } from '../activity/store.js';
+import { FsConflictError, FsInvalidError, FsNotFoundError, PROJECT_NAME, readTextFile, renameProjectDir, resolveProjectDir, writeTextFile } from './fs.js';
+import { composeBuild, composeOp, effectiveConfig, validateCompose, ComposeError, type ComposeOp, type ComposeRunner } from './compose.js';
+import { findUndefinedRefs, parseEnvVars } from './env.js';
+import { stacksOf, summarizeProject } from './scanner.js';
+import { linkage } from './linkage.js';
+import { findProjectByIdOrName, setProjectDisplayName, syncDiscoveredProject } from './store.js';
+
+
+type Deps = Pick<AppDeps, 'db' | 'hub' | 'clock' | 'dockerLocks' | 'compose' | 'docker'> & { config: { stacksDir?: string } };
+
+const lockKey = (name: string) => `project:${name}`;
+
+function runnerOf(deps: Deps): ComposeRunner {
+  if (!deps.compose) throw new Error('sin runner de compose');
+  return deps.compose;
+}
+
+function withLock<T>(deps: Deps, name: string, fn: () => Promise<T>): Promise<T> {
+  const locks = deps.dockerLocks ?? new Set<string>();
+  const key = lockKey(name);
+  if (locks.has(key)) throw new DockerBusyError();
+  locks.add(key);
+  return fn().finally(() => locks.delete(key));
+}
+
+export interface SaveItem {
+  path: string;
+  content: string;
+  baseMtime?: number;
+}
+
+async function saveDirty(stacksDir: string, name: string, save: SaveItem[]): Promise<void> {
+  for (const s of save) {
+    try {
+      writeTextFile(stacksDir, name, s.path, s.content, { baseMtime: s.baseMtime, mode: s.path === '.env' || s.path.endsWith('/.env') ? 0o600 : 0o644 });
+    } catch (e) {
+      if (e instanceof FsConflictError) throw new Error(t('server.project.fileConflict', { path: s.path }));
+      throw e;
+    }
+  }
+}
+
+async function checkUndefinedEnv(stacksDir: string, name: string, composeFile: string): Promise<string[]> {
+  try {
+    const compose = readTextFile(stacksDir, name, composeFile);
+    let envKeys = new Set<string>();
+    try {
+      const env = readTextFile(stacksDir, name, '.env');
+      envKeys = new Set(parseEnvVars(env.content).map((v) => v.key));
+    } catch {
+      /* no .env: everything referenced is undefined */
+    }
+    return findUndefinedRefs(compose.content, envKeys);
+  } catch {
+    return [];
+  }
+}
+
+export interface DeployOptions {
+  save?: SaveItem[];
+  pull?: boolean;
+  recreate?: boolean;
+}
+
+function extractErrorDetails(e: unknown): { msg: string; logTail?: string } {
+  if (e instanceof ComposeError) {
+    const raw = e.output.trim();
+    return {
+      msg: e.message || raw.split('\n').filter(Boolean).pop() || t('server.project.composeFailed'),
+      logTail: e.output,
+    };
+  }
+  if (e instanceof Error) {
+    const output = (e as any).output;
+    return { msg: e.message, logTail: typeof output === 'string' ? output : undefined };
+  }
+  return { msg: t('server.project.unknownError') };
+}
+
+/**
+ * Deploy runs everything: save → validate → pull (if requested) → build (if applicable) → up -d (--force-recreate if requested).
+ * Stops at the first failure. Progress on `activity.now` (does not block the request).
+ */
+export async function deployProject(
+  deps: Deps,
+  user: { id: number; username: string },
+  name: string,
+  opts: DeployOptions = {},
+): Promise<number> {
+  const runner = runnerOf(deps);
+  const handle = startActivityRun(deps, { kind: 'project_deploy', target: `project:${name}`, userId: user.id, by: user.username });
+  const stacksDir = stacksOf(deps.config);
+  void (async () => {
+    try {
+      await withLock(deps, name, async () => {
+        const dir = resolveProjectDir(stacksDir, name);
+        const composeFile = summarizeProject(stacksDir, name)?.composeFile ?? null;
+        if (!composeFile) throw new Error(t('server.project.noComposeFile'));
+        handle.step(t('activity.step.projectSaving'));
+        if (opts.save?.length) await saveDirty(stacksDir, name, opts.save);
+        handle.step(t('activity.step.projectValidating'));
+        const v = await validateCompose(runner, dir, composeFile);
+        if (!v.ok) {
+          const firstErr = v.errors[0] ?? t('server.compose.invalidConfig');
+          throw new ComposeError(firstErr, v.errors.join('\n'));
+        }
+        const undef = await checkUndefinedEnv(stacksDir, name, composeFile);
+        if (opts.pull) {
+          handle.step(t('activity.step.projectPull'));
+          await composeOp(runner, dir, composeFile, 'pull');
+        }
+        handle.step(t('activity.step.projectBuilding'));
+        const eff = await effectiveConfig(runner, dir, composeFile);
+        let built = false;
+        if (eff.services.some((s) => s.build)) {
+          const out = await composeBuild(runner, dir, composeFile);
+          built = true;
+          void out;
+        }
+        handle.step(t(opts.recreate ? 'activity.step.projectRecreate' : 'activity.step.projectUp'));
+        const upExtra = opts.recreate ? ['--force-recreate'] : [];
+        const out = await composeOp(runner, dir, composeFile, 'up', [], upExtra);
+        handle.done({ built, undefinedEnv: undef, pulled: Boolean(opts.pull), recreated: Boolean(opts.recreate), logTail: out.slice(-2000) });
+        logAudit(deps.db, { userId: user.id, action: 'project.deploy', target: `project:${name}`, details: { built, undefinedEnv: undef, pull: Boolean(opts.pull), recreate: Boolean(opts.recreate) } });
+      });
+    } catch (e) {
+      const { msg, logTail } = extractErrorDetails(e);
+      // The technical message (and the output) stay only in `details`, which only the admin sees.
+      handle.fail(t('activity.project.deployFailed'), { error: msg, ...(logTail ? { logTail } : {}) });
+      logAudit(deps.db, { userId: user.id, action: 'project.deploy_failed', target: `project:${name}`, details: { error: msg, logTail: logTail?.slice(-2000) } });
+    }
+  })();
+  return handle.id;
+}
+
+/** Standalone build (only if the compose needs it; a notice is given otherwise). */
+export async function buildProject(deps: Deps, user: { id: number; username: string }, name: string): Promise<number> {
+  const runner = runnerOf(deps);
+  const handle = startActivityRun(deps, { kind: 'project_build', target: `project:${name}`, userId: user.id, by: user.username });
+  const stacksDir = stacksOf(deps.config);
+  void (async () => {
+    try {
+      await withLock(deps, name, async () => {
+        const dir = resolveProjectDir(stacksDir, name);
+        const composeFile = summarizeProject(stacksDir, name)?.composeFile;
+        if (!composeFile) throw new Error(t('server.project.noComposeFile'));
+        handle.step(t('activity.step.projectValidating'));
+        const v = await validateCompose(runner, dir, composeFile);
+        if (!v.ok) {
+          const firstErr = v.errors[0] ?? t('server.compose.invalidConfig');
+          throw new ComposeError(firstErr, v.errors.join('\n'));
+        }
+        handle.step(t('activity.step.projectBuilding'));
+        const eff = await effectiveConfig(runner, dir, composeFile);
+        if (!eff.services.some((s) => s.build)) {
+          handle.done({ built: false, note: t('activity.project.noBuildNeeded') });
+        } else {
+          const out = await composeBuild(runner, dir, composeFile);
+          handle.done({ built: true, logTail: out.slice(-2000) });
+        }
+        logAudit(deps.db, { userId: user.id, action: 'project.build', target: `project:${name}` });
+      });
+    } catch (e) {
+      const { msg, logTail } = extractErrorDetails(e);
+      // The technical message (and the output) stay only in `details`, which only the admin sees.
+      handle.fail(t('activity.project.buildFailed'), { error: msg, ...(logTail ? { logTail } : {}) });
+      logAudit(deps.db, { userId: user.id, action: 'project.build_failed', target: `project:${name}`, details: { error: msg, logTail: logTail?.slice(-2000) } });
+    }
+  })();
+  return handle.id;
+}
+
+/** Individual operation (up/stop/start/restart/pull). No `down`: volumes are never touched. */
+export async function runProjectOperation(deps: Deps, user: { id: number; username: string }, name: string, op: ComposeOp): Promise<number> {
+  const runner = runnerOf(deps);
+  const handle = startActivityRun(deps, { kind: 'project_operation', target: `project:${name}`, userId: user.id, by: user.username });
+  const stacksDir = stacksOf(deps.config);
+  void (async () => {
+    try {
+      await withLock(deps, name, async () => {
+        const dir = resolveProjectDir(stacksDir, name);
+        const composeFile = summarizeProject(stacksDir, name)?.composeFile;
+        if (!composeFile) throw new Error(t('server.project.noComposeFile'));
+        handle.step(t('activity.step.projectRun', { op }));
+        const out = await composeOp(runner, dir, composeFile, op);
+        handle.done({ op, logTail: out.slice(-2000) });
+        logAudit(deps.db, { userId: user.id, action: `project.${op}`, target: `project:${name}` });
+      });
+    } catch (e) {
+      const { msg, logTail } = extractErrorDetails(e);
+      // The technical message (and the output) stay only in `details`, which only the admin sees.
+      handle.fail(t('activity.project.operationFailed'), { error: msg, ...(logTail ? { logTail } : {}) });
+      logAudit(deps.db, { userId: user.id, action: `project.${op}_failed`, target: `project:${name}`, details: { error: msg, logTail: logTail?.slice(-2000) } });
+    }
+  })();
+  return handle.id;
+}
+
+export interface DeleteProjectOptions {
+  volumes?: boolean;
+}
+
+/**
+ * Delete / Destroy project:
+ * 1. Runs docker compose down (with --volumes if opts.volumes is true) to stop and remove the associated containers/networks/volumes.
+ * 2. Recursively deletes the project folder in /opt/stacks/<name>.
+ * 3. Records the project.delete audit entry.
+ */
+export async function deleteProject(
+  deps: Deps,
+  user: { id: number; username: string },
+  name: string,
+  opts: DeleteProjectOptions = {},
+): Promise<{ ok: true; deleted: string; downOut?: string }> {
+  const runner = runnerOf(deps);
+  const stacksDir = stacksOf(deps.config);
+  return await withLock(deps, name, async () => {
+    const dir = resolveProjectDir(stacksDir, name);
+    let downOut: string | undefined;
+    try {
+      const composeFile = summarizeProject(stacksDir, name)?.composeFile;
+      if (composeFile) {
+        const extraArgs = opts.volumes ? ['--volumes'] : [];
+        downOut = await composeOp(runner, dir, composeFile, 'down', [], extraArgs);
+      }
+    } catch {
+      // If compose down fails (e.g. corrupt compose.yaml), we continue to delete the folder
+    }
+    rmSync(dir, { recursive: true, force: true });
+    logAudit(deps.db, {
+      userId: user.id,
+      action: 'project.delete',
+      target: `project:${name}`,
+      details: { volumes: Boolean(opts.volumes) },
+    });
+    return { ok: true, deleted: name, downOut };
+  });
+}
+
+export class ProjectRunningError extends Error {
+  constructor(message = 'project_running') {
+    super(message);
+    this.name = 'ProjectRunningError';
+  }
+}
+
+export interface RenameProjectVisualResult {
+  ok: true;
+  id: string;
+  name: string;
+  displayName: string;
+}
+
+/**
+ * Visual rename: only modifies metadata in Vigiarr (database).
+ * Runs no Docker or Compose commands, stops no containers and does not alter the file system.
+ */
+export async function renameProjectVisual(
+  deps: Deps,
+  user: User,
+  idOrName: string,
+  newDisplayName: string,
+): Promise<RenameProjectVisualResult> {
+  const stacksDir = stacksOf(deps.config);
+  const now = deps.clock ? deps.clock() : Date.now();
+
+  let record = findProjectByIdOrName(deps.db, idOrName);
+  if (!record) {
+    const s = summarizeProject(stacksDir, idOrName);
+    if (!s) {
+      throw new FsNotFoundError('not_found');
+    }
+    record = syncDiscoveredProject(deps.db, stacksDir, s.name, s.composeFile, null, now);
+  }
+
+  const trimmed = typeof newDisplayName === 'string' ? newDisplayName.trim() : '';
+  if (!trimmed || trimmed.length > 128) {
+    throw new FsInvalidError('invalid_body');
+  }
+
+  const oldDisplayName = record.displayName;
+  const updated = setProjectDisplayName(deps.db, record.id, trimmed, now);
+
+  logAudit(
+    deps.db,
+    {
+      userId: user.id,
+      action: 'project.rename_visual',
+      target: `project:${record.id}`,
+      details: { id: record.id, name: record.name, from: oldDisplayName, to: trimmed },
+    },
+    deps.clock,
+  );
+
+  return { ok: true, id: record.id, name: record.name, displayName: updated.displayName };
+}
+
+export async function previewTechnicalRename(
+  deps: Deps,
+  idOrName: string,
+  newDirectoryName: string,
+): Promise<{ ok: boolean; warnings: string[]; error?: string }> {
+  const stacksDir = stacksOf(deps.config);
+  if (!PROJECT_NAME.test(newDirectoryName)) {
+    throw new FsInvalidError('invalid_name');
+  }
+  const record = findProjectByIdOrName(deps.db, idOrName);
+  const folder = record ? record.name : idOrName;
+  const sourceDir = `${stacksDir}/${folder}`;
+  if (!existsSync(sourceDir)) {
+    throw new FsNotFoundError('not_found');
+  }
+  const targetDir = `${stacksDir}/${newDirectoryName}`;
+  if (existsSync(targetDir)) {
+    throw new FsConflictError('already_exists');
+  }
+  return { ok: true, warnings: [] };
+}
+
+

@@ -1,0 +1,6 @@
+[
+ {"interface_name": "eth0", "bytes_recv_rate_per_sec": 34000000, "bytes_sent_rate_per_sec": 2000000},
+ {"interface_name": "lo", "bytes_recv_rate_per_sec": 999999999, "bytes_sent_rate_per_sec": 999999999},
+ {"interface_name": "docker0", "bytes_recv_rate_per_sec": 1000, "bytes_sent_rate_per_sec": 1000},
+ {"interface_name": "veth12ab", "bytes_recv_rate_per_sec": 5000, "bytes_sent_rate_per_sec": 5000}
+]

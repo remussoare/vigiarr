@@ -1,0 +1,332 @@
+{
+  "save": "Save",
+  "loading": "Loading…",
+  "floorNone": "No floor",
+  "quickHome": "Quick access on Home",
+  "tabsAria": "Home sections",
+  "tabGroups": {
+    "ha": "Home Assistant",
+    "integrations": "Integrations",
+    "home": "Layout"
+  },
+  "tabs": {
+    "dispositivos": "Devices",
+    "zonas": "Zones",
+    "camaras": "Cameras",
+    "inicio": "Home",
+    "energia": "Energy"
+  },
+  "kinds": {
+    "light": "Light",
+    "blind": "Blind",
+    "garage": "Garage",
+    "climate": "Climate",
+    "media": "Media",
+    "appliance": "Appliance",
+    "camera": "Camera",
+    "sensor": "Sensor",
+    "scene": "Scene",
+    "weather": "Weather",
+    "person": "Person"
+  },
+  "states": {
+    "on": "On",
+    "off": "Off",
+    "open": "Open",
+    "opening": "Opening",
+    "closed": "Closed",
+    "closing": "Closing",
+    "playing": "Playing",
+    "paused": "Paused",
+    "idle": "Idle",
+    "standby": "Standby",
+    "home": "Home",
+    "not_home": "Away",
+    "unavailable": "Unavailable",
+    "unknown": "Unknown",
+    "heat": "Heat",
+    "cool": "Cool",
+    "auto": "Auto",
+    "dry": "Dry",
+    "fan_only": "Fan"
+  },
+  "fields": {
+    "pv1W": "Panels 1 · power",
+    "pv2W": "Panels 2 · power",
+    "pv1Day": "Panels 1 · today",
+    "pv2Day": "Panels 2 · today",
+    "prodDay": "Production today",
+    "batSoc": "Battery · level",
+    "batW": "Battery · power (negative = charging)",
+    "batTemp": "Battery · temperature",
+    "batInDay": "Battery · charged today",
+    "batOutDay": "Battery · used today",
+    "gridW": "Grid · power (positive = buying)",
+    "boughtDay": "Bought today",
+    "soldDay": "Sold today",
+    "loadW": "Home · power",
+    "loadDay": "Home · consumption today",
+    "invTempAc": "Inverter · AC temperature",
+    "invTempDc": "Inverter · DC temperature",
+    "evW": "Car · charger power",
+    "evDay": "Car · energy today",
+    "evConnected": "Car · connected"
+  },
+  "devices": {
+    "title": "Devices",
+    "notFoundGroup": "Not found",
+    "noZone": "No zone",
+    "notInHome": "Not in the home",
+    "connectHa": "Connect Home Assistant in Connections to see its devices here.",
+    "searchAria": "Search device",
+    "searchPlaceholder": "Search by name or id (hidden ones too)",
+    "showHidden": "Show hidden",
+    "haDown": "Home Assistant is not responding right now: only saved offline devices are shown until it reconnects.",
+    "filters": {
+      "statusAria": "Filter by status",
+      "kindAria": "Filter by type",
+      "allKinds": "All types",
+      "all": "All",
+      "active": "Active",
+      "problems": "With problems"
+    },
+    "new": "New",
+    "unreviewed_one": "{{count}} not reviewed",
+    "unreviewed_other": "{{count}} not reviewed",
+    "addAll": "Add all",
+    "noMatch": "Nothing matches “{{term}}”."
+  },
+  "row": {
+    "new": "new",
+    "notFound": "not found",
+    "hidden": "hidden",
+    "name": "Name",
+    "nameAria": "Name of {{id}}",
+    "zone": "Zone",
+    "zoneAria": "Zone of {{id}}",
+    "zoneAuto": "Automatic",
+    "type": "Type",
+    "typeAria": "Type of {{id}}",
+    "typeAuto": "Automatic",
+    "addToHome": "Add to home",
+    "hide": "Hide",
+    "backToAuto": "Back to automatic"
+  },
+  "zones": {
+    "title": "Zones",
+    "hint": "These are the Home Assistant areas. Here you change how they look in Vigiarr; in Home Assistant they stay as they are.",
+    "groupAria": "Zone {{name}}",
+    "nameAria": "Name of zone {{name}}",
+    "floorAria": "Floor of {{name}}",
+    "mergeAria": "Merge {{name}} with",
+    "noMerge": "Do not merge",
+    "inside": "Inside {{name}}",
+    "floors": {
+      "title": "Floors",
+      "hint": "These are the Home Assistant floors. Tick the ones that are outdoors: their cameras appear under “Outdoor” and show the outside temperature.",
+      "outdoorAria": "{{name}} is outdoors",
+      "outdoor": "{{name}} · outdoor"
+    }
+  },
+  "quick": {
+    "title": "Quick access",
+    "hint": "Up to 4, under the weather on Home. To add a device (garage, scene, light, plug…), tick it in Devices: “Quick access on Home”.",
+    "lightsOff": "Turn off lights",
+    "lightsOffNote": "(all the lights in the house)",
+    "remove": "Remove"
+  },
+  "energy": {
+    "title": "Energy sensors",
+    "hint": "If you leave it empty, the default sensor is used. The car has no default sensor: pick it when you have a charger.",
+    "noSensor": "No sensor",
+    "price": "Price per kWh (€)",
+    "priceAria": "Price per kWh",
+    "groups": {
+      "solar": "Solar panels",
+      "battery": "Battery",
+      "grid": "Grid",
+      "home": "Home & inverter",
+      "ev": "Electric car",
+      "tariff": "Tariff",
+      "other": "Other sensors"
+    }
+  },
+  "options": {
+    "saving": "Saving preference…",
+    "header": {
+      "title": "Home header and pills layout",
+      "hint": "Choose how to arrange weather, solar panels, quick actions and system pills at the top.",
+      "actual": {
+        "label": "Classic",
+        "note": "Solar centered on top; weather and quick actions on the left, system and downloads on the right."
+      },
+      "estado": {
+        "label": "Centered status",
+        "note": "Weather and solar together in the top center; quick actions on the left, system and downloads on the right."
+      },
+      "sistemaArriba": {
+        "label": "System on top",
+        "note": "Server, Docker and downloads in the header; weather, centered solar and quick actions on the second row."
+      }
+    },
+    "homeTitle": {
+      "title": "Home title",
+      "hint": "Customise the main heading shown at the top of Home. Leave empty to use the default greeting with your username.",
+      "placeholder": "e.g. My Home or Hello, Remus",
+      "save": "Save",
+      "saved": "Saved ✓"
+    },
+    "weather": {
+      "title": "Weather provider",
+      "hint": "Choose between Home Assistant's weather entity or Open-Meteo (free, no API key, with hourly & 7-day forecast).",
+      "providers": {
+        "ha": "Home Assistant",
+        "open-meteo": "Open-Meteo (free)"
+      },
+      "searchPlaceholder": "Search city or town (e.g. Madrid)…",
+      "searching": "Searching location…"
+    },
+    "rooms": {
+      "title": "Room view on Home",
+      "hint": "Choose how the room buttons (kitchen, living room, etc.) are shown on the main page.",
+      "colsLabel": "Tiles per row",
+      "uniformSize": "Same size across all floors",
+      "previewRoom": "Living room",
+      "v1": {
+        "label": "Tiles (V1)",
+        "note": "Icon and temperature on top, name in the middle and active devices below."
+      },
+      "v3": {
+        "label": "Tiles (V3)",
+        "note": "Icon and temperature on top, active devices in the middle and name below."
+      },
+      "cards": {
+        "label": "Cards",
+        "note": "Traditional horizontal cards with the full name, temperature and arrow."
+      },
+      "cards2": {
+        "label": "Cards (2 rows)",
+        "note": "Title and temperature on top; active devices on the second row."
+      }
+    },
+    "cameras": {
+      "title": "Cameras on Home and Security",
+      "hint": "Choose how many cameras to show per page on Home and their order on both Home and Security.",
+      "limit": "Cameras on Home",
+      "liveHome": "Stream cameras live on Home",
+      "liveHomeHint": "Off shows snapshots every 10 s and opens live when tapped (like Apple Home). On streams live video directly on Home tiles.",
+      "mobileLayout": "Cameras on mobile (Home)",
+      "mobileLayoutHint": "Choose between a 2-column grid or a single horizontal scrollable row.",
+      "mobileLayouts": {
+        "grid": "Grid (2 cols)",
+        "row": "1 scrollable row"
+      },
+      "historyTitle": "Local detection history",
+      "historyHint": "Control how long and how many local clips Vigiarr keeps on the server.",
+      "retentionDays": "Retention",
+      "maxEvents": "Max events",
+      "recordClip": "Record MP4 clips (while motion lasts, max 2 min)",
+      "orderTitle": "Camera order",
+      "orderHint": "Applied equally on the Home page and in the Security section.",
+      "empty": "No visible cameras configured.",
+      "moveUp": "Move {{name}} up",
+      "moveDown": "Move {{name}} down"
+    },
+    "server": {
+      "title": "Server and containers summary",
+      "hint": "Choose how to show server and Docker status on the Home screen.",
+      "horizontal": {
+        "label": "Horizontal bar",
+        "note": "Separate pills at the top for server, containers and torrent downloads."
+      },
+      "lateral": {
+        "label": "Side column",
+        "note": "Vertical block on the right with circular gauges and container cards."
+      },
+      "hidden": {
+        "label": "Hidden",
+        "note": "Do not show the server or containers summary on Home."
+      }
+    },
+    "media": {
+      "title": "Recently added movies and series",
+      "hint": "Choose how and where to show the titles recently added to the library on Home.",
+      "limit": "Titles on Home",
+      "limitAuto": "Carousel shows all available titles",
+      "below": {
+        "label": "Below cameras",
+        "note": "Compact card under the cameras, aligned with the containers block."
+      },
+      "carousel": {
+        "label": "Carousel (bottom)",
+        "note": "Full-width horizontal carousel at the bottom of the page with touch scrolling."
+      },
+      "vertical": {
+        "label": "Vertical (right)",
+        "note": "Vertical card in the right column next to the server and containers."
+      },
+      "hidden": {
+        "label": "Hidden",
+        "note": "Do not show the media news section on the Home screen."
+      }
+    }
+  },
+  "onvif": {
+    "title": "Direct ONVIF cameras",
+    "hint": "Connect IP cameras directly via ONVIF (Profile S) with live video (go2rtc), audio and PTZ control, without going through Home Assistant.",
+    "go2rtcReady": "go2rtc ready",
+    "go2rtcOffline": "go2rtc not detected",
+    "discover": "Scan network",
+    "discovering": "Scanning…",
+    "delete": "Delete",
+    "deleteConfirmTitle": "Delete camera “{{name}}”?",
+    "subnetsAria": "Subnets or IPs to scan",
+    "subnetsPlaceholder": "Optional subnets: 10.0.0.0/24, 192.168.0.0/24",
+    "discoverEmpty": "No ONVIF cameras found. Try entering subnet ranges (e.g. 10.0.0.0/24, 192.168.0.0/24) or add manually by IP.",
+    "discoveredTitle": "Cameras found on network ({{count}})",
+    "name": "Name",
+    "namePlaceholder": "e.g. Entrance, Garden…",
+    "host": "IP or host",
+    "port": "ONVIF port",
+    "username": "Username",
+    "password": "Password",
+    "passwordKeep": "Leave blank to keep current",
+    "zone": "Zone / room",
+    "zoneNone": "No zone assigned",
+    "portHint": "Common ports: 80, 2020 (Tapo), 8000 (Reolink/Hikvision), 8899.",
+    "outdoor": "Outdoor camera",
+    "outdoorBadge": "Outdoor",
+    "motionAlerts": "Send alerts on motion detection",
+    "motionBadge": "Alerts on",
+    "model": "Model",
+    "yes": "Yes",
+    "no": "No",
+    "probe": "Test ONVIF",
+    "probing": "Testing…",
+    "probeOk": "ONVIF connection OK",
+    "probeError": "Could not connect via ONVIF",
+    "add": "Add camera",
+    "update": "Update camera",
+    "cancel": "Cancel",
+    "saved": "Camera saved",
+    "error": "Could not save camera",
+    "listTitle": "Configured ONVIF cameras ({{count}})",
+    "empty": "No ONVIF cameras added yet.",
+    "reboot": "Reboot camera",
+    "rebootConfirm": "Reboot camera {{name}}? It will take a few seconds to come back online.",
+    "rebootOk": "Reboot command sent to camera",
+    "swapHdSd": "Swap HD / SD",
+    "swappedOk": "HD and SD streams swapped",
+    "eventsListening": "ONVIF sensor connected",
+    "eventsError": "ONVIF sensor offline",
+    "lastEvent": "Last: {{kind}} ({{time}})",
+    "eventKind": {
+      "person": "Person",
+      "vehicle": "Vehicle",
+      "line": "Line crossing",
+      "intrusion": "Intrusion",
+      "tamper": "Tampering",
+      "motion": "Motion"
+    }
+  }
+}

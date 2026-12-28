@@ -1,0 +1,21 @@
+{
+ "price": 0.4,
+ "production": 14.2,
+ "pv1": 7.37,
+ "pv2": 6.81,
+ "consumption": 18.7,
+ "bought": 5.6,
+ "cost": 2.24,
+ "sold": 0,
+ "saving": 5.24,
+ "batteryIn": 6.6,
+ "batteryOut": 7.4,
+ "inverterKwh": 41.1,
+ "selfSufficiency": 0.7005347593582888,
+ "origin": {
+  "loadKwh": 18.7,
+  "sun": 5.7,
+  "battery": 7.4,
+  "grid": 5.6
+ }
+}

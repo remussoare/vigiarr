@@ -1,0 +1,87 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { AlertsSummary } from '@vigiarr/shared';
+import type { AppDeps } from '../app.js';
+import { makeGuards } from '../auth/guards.js';
+import { evaluateAlerts } from '../alerts/engine.js';
+import { getDismissedAlerts, saveDismissedAlert, clearDismissedAlerts } from '../alerts/store.js';
+import { withoutDismissed } from '../alerts/realtime.js';
+import { outcomeText, pressButton } from '../botones/press.js';
+import { readPhoto } from '../botones/photo.js';
+
+const DismissSchema = z.object({
+  id: z.string().min(1),
+});
+
+export async function avisosRoutes(app: FastifyInstance, deps: AppDeps) {
+  const clock = deps.clock ?? Date.now;
+  const guards = makeGuards(deps.db, clock);
+
+  // Requires authentication (regular users and administrators can see the alerts)
+  app.addHook('preHandler', guards.requireAuth);
+
+  /** Summary without the dismissed ones: the one from the evaluation in progress or a new one (never two at once). */
+  async function current(): Promise<AlertsSummary> {
+    const dismissed = getDismissedAlerts(deps.db);
+    const cached = deps.alertsRealtime?.getLatest();
+    if (cached) return withoutDismissed(cached, dismissed);
+    if (deps.alertsRealtime) return deps.alertsRealtime.evaluateNow();
+    return withoutDismissed(await evaluateAlerts(deps), dismissed);
+  }
+
+  // GET /api/avisos: full summary and list of alerts
+  // Quick actions are admin-only: they are stripped for family users.
+  app.get('/avisos', async (req) => {
+    const s = await current();
+    if (req.user?.role === 'admin') return s;
+    return { ...s, alerts: s.alerts.map(({ quickAction: _q, ...a }) => a) };
+  });
+
+  // GET /api/avisos/count: quick count for badges / bell
+  app.get('/avisos/count', async () => {
+    const { total, criticos, graves, avisos, info } = await current();
+    return { total, criticos, graves, avisos, info };
+  });
+
+  // POST /api/avisos/boton/:id: press an alert button (single use). Anyone with a session can press it,
+  // like the panel's Home actions (family too).
+  app.post('/avisos/boton/:id', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const o = await pressButton(deps, id, { name: req.user!.username, channel: 'alert', userId: req.user!.id });
+    deps.alertsRealtime?.trigger(true);
+    const text = outcomeText(o);
+    if (o.kind === 'unknown') return reply.code(404).send({ error: 'not_found', detail: text });
+    if (o.kind === 'expired') return reply.code(410).send({ error: 'expired', detail: text });
+    if (o.kind === 'already') return reply.code(409).send({ error: 'already', detail: text });
+    if (o.kind === 'failed') return reply.code(502).send({ error: 'failed', detail: o.line });
+    return { ok: true, text: o.line };
+  });
+
+  // GET /api/avisos/foto/:key: an alert's camera photo (session required).
+  app.get('/avisos/foto/:key', async (req, reply) => {
+    const photo = readPhoto(deps, (req.params as { key: string }).key);
+    if (!photo) return reply.code(404).send({ error: 'not_found' });
+    return reply
+      .header('Cache-Control', 'private, max-age=3600')
+      .header('Content-Security-Policy', 'sandbox')
+      .header('X-Content-Type-Options', 'nosniff')
+      .type(photo.contentType).send(photo.body);
+  });
+
+  // POST /api/avisos/dismiss: persistently silence an alert
+  // Dismissing or restoring changes what everyone sees: administrator only.
+  app.post('/avisos/dismiss', { preHandler: guards.requireAdmin }, async (req, reply) => {
+    const p = DismissSchema.safeParse(req.body);
+    if (!p.success) return reply.code(400).send({ error: 'invalid_body' });
+    saveDismissedAlert(deps.db, p.data.id);
+    deps.alertsRealtime?.trigger(true);
+    return { ok: true, dismissed: p.data.id };
+  });
+
+  // POST /api/avisos/reset: restore silenced alerts
+  app.post('/avisos/reset', { preHandler: guards.requireAdmin }, async () => {
+    clearDismissedAlerts(deps.db);
+    deps.alertsRealtime?.trigger(true);
+    return { ok: true };
+  });
+}

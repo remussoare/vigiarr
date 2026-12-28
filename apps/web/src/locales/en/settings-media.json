@@ -1,0 +1,59 @@
+{
+  "loading": "Loading media settings…",
+  "save": "Save",
+  "savedCheck": "Saved ✓",
+  "tip": "<b>Tip:</b> If a trailer shows the message <i>“This video is not available in your country”</i>, use the <b>Alternative trailer</b> button inside the modal to switch instantly to unblocked versions.",
+  "trailers": {
+    "title": "Videos and trailer playback",
+    "autoplay": {
+      "title": "Autoplay",
+      "sub": "Automatically plays the trailer when you open a movie or series page"
+    },
+    "language": {
+      "title": "Preferred trailer language",
+      "sub": "Prioritises Spanish trailers to avoid geo-blocking on US channels",
+      "aria": "Trailer language",
+      "es": "Spanish (recommended)",
+      "en": "Original version (English)",
+      "all": "Any available"
+    },
+    "provider": {
+      "title": "Video search",
+      "sub": "Choose whether to load trailers from Seerr/TMDB or search YouTube directly",
+      "aria": "Video provider",
+      "auto": "Automatic (Seerr + YouTube fallback)",
+      "youtube": "YouTube only",
+      "seerr": "Seerr / TMDB only"
+    }
+  },
+  "discover": {
+    "title": "Exclusion filter in Discover",
+    "sub": "Hides titles containing these comma-separated words (e.g. horror, satanic, terror)",
+    "placeholder": "horror, satanic, demonic..."
+  },
+  "server": {
+    "title": "Media server",
+    "preferred": {
+      "title": "Preferred streaming server",
+      "sub": "Server used for the library and live playback",
+      "aria": "Streaming server"
+    },
+    "hideDownloads": {
+      "title": "Hide active downloads",
+      "sub": "Hides the active downloads widget and queue control in the media panel"
+    },
+    "hideCalendar": {
+      "title": "Hide calendar",
+      "sub": "Hides the upcoming releases and broadcasts calendar widget in the media panel"
+    },
+    "pastDays": {
+      "title": "Show recent broadcasts",
+      "sub": "Includes past releases and broadcasts from the last few days in the Sonarr and Radarr calendar",
+      "aria": "Past days in calendar",
+      "d3": "Last 3 days",
+      "d7": "Last 7 days",
+      "d14": "Last 2 weeks",
+      "d30": "Last month"
+    }
+  }
+}

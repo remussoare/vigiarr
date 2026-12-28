@@ -1,0 +1,421 @@
+{
+  "tabs": {
+    "aria": "Secciones de Docker",
+    "containers": "Contenedores",
+    "projects": "Proyectos",
+    "deploys": "Despliegues",
+    "space": "Espacio",
+    "networks": "Redes"
+  },
+  "notFound": {
+    "title": "No encontrado",
+    "note": "Esta página no existe."
+  },
+  "terminal": {
+    "title": "Terminal · {{state}}",
+    "state": {
+      "connecting": "conectando",
+      "connected": "conectada",
+      "closed": "cerrada"
+    },
+    "reconnect": "Volver a conectar",
+    "note": "Se abre con bash (o sh si no lo tiene) dentro del contenedor. Cada sesión queda registrada.",
+    "close": {
+      "notRunning": "El contenedor no existe o no está en marcha.",
+      "sessionClosed": "La sesión se ha cerrado.",
+      "dockerCut": "Docker ha cortado la conexión.",
+      "cannotOpen": "No se ha podido abrir (la terminal solo funciona desde casa o Tailscale).",
+      "closed": "Se ha cerrado la sesión."
+    }
+  },
+  "errors": {
+    "self_protected": "No se puede hacer con el propio Vigiarr",
+    "protected": "Contenedor interno del panel",
+    "busy": "Hay otra operación en curso",
+    "no_backup": "No hay una versión anterior guardada (o tiene más de 14 días)",
+    "docker_unavailable": "Docker no responde",
+    "leftover_old": "Queda un contenedor «-vigiarr-old» de una actualización anterior: bórralo primero",
+    "has_dependents": "Otros contenedores usan su red o sus volúmenes; actualízalo con docker compose",
+    "conflict": "Docker no lo permite ahora (está en uso)",
+    "docker_error": "Docker ha devuelto un error",
+    "not_found": "Ese contenedor ya no existe",
+    "offline": "Sin conexión: no se pueden descargar iconos",
+    "icon_fetch": "No se pudo descargar el icono",
+    "icon_type": "El archivo no parece una imagen",
+    "icon_size": "El icono es demasiado grande",
+    "icon_url": "La URL del icono no es válida",
+    "icon_slug": "El nombre del icono no es válido",
+    "restore_incomplete": "La actualización ha dejado un contenedor a medias: mira Docker › Espacio › Restos",
+    "not_allowed": "Esa acción ya no está disponible para este resto",
+    "unknown": "Error: {{code}}"
+  },
+  "state": {
+    "restarting": "Reiniciándose",
+    "paused": "En pausa",
+    "dead": "Muerto",
+    "exitedUnexpected": "Parado inesperadamente",
+    "exited": "Parado",
+    "created": "Creado",
+    "unhealthy": "Sin salud",
+    "starting": "Sin comprobar",
+    "running": "En marcha"
+  },
+  "ago": {
+    "min": "{{count}} min",
+    "hours": "{{count}} h",
+    "days_one": "{{count}} día",
+    "days_other": "{{count}} días"
+  },
+  "life": {
+    "exit": "código {{code}}",
+    "exitOom": "código {{code}} · sin memoria"
+  },
+  "update": {
+    "current": "Actual",
+    "published": "Publicada",
+    "installedAt": "Instalado: {{date}}"
+  },
+  "icon": {
+    "open": "Abrir {{name}}",
+    "openTitle": "Abrir {{url}}",
+    "update": "Actualizar",
+    "updateTitle": "Versión nueva: pulsa para actualizar",
+    "updateTitleTo": "Versión nueva ({{version}}): pulsa para actualizar",
+    "available": "Versión nueva disponible",
+    "availableTo": "Versión nueva disponible ({{version}})"
+  },
+  "restarts": {
+    "recent_one": "{{count}} reinicio en 24 h · {{days7}} en 7 días",
+    "recent_other": "{{count}} reinicios en 24 h · {{days7}} en 7 días",
+    "total_one": "{{count}} reinicio",
+    "total_other": "{{count}} reinicios",
+    "lastCrash": "Último por fallo: {{when}}"
+  },
+  "ring": {
+    "cpu": "CPU",
+    "ram": "RAM"
+  },
+  "noData": "sin datos",
+  "quick": {
+    "self": "Este es Vigiarr",
+    "resume": "Reanudar",
+    "restart": "Reiniciar",
+    "stop": "Parar",
+    "start": "Arrancar",
+    "stopTitle": "¿Parar {{name}}?"
+  },
+  "delete": {
+    "aria": "Eliminar {{name}}",
+    "title": "Eliminar {{name}}",
+    "note": "Se para y se borra el contenedor. Los volúmenes con nombre no se tocan nunca.",
+    "typeName": "Escribe el nombre para confirmar",
+    "volumes": "Borrar también sus volúmenes anónimos",
+    "cancel": "Cancelar",
+    "confirm": "Eliminar"
+  },
+  "menu": {
+    "aria": "Acciones de {{name}}",
+    "more": "Más acciones",
+    "viewPage": "Ver página del contenedor",
+    "openWeb": "Abrir la web del servicio",
+    "logs": "Logs",
+    "terminal": "Terminal",
+    "restart": "Reiniciar",
+    "stop": "Parar",
+    "start": "Arrancar",
+    "stopTitle": "¿Parar {{name}}?",
+    "resume": "Reanudar",
+    "pause": "Pausar",
+    "forceStop": "Forzar detención",
+    "forceTitle": "¿Forzar la detención de {{name}}?",
+    "forceMessage": "Se corta sin esperar a que se cierre bien.",
+    "addToList": "Añadir a la lista",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "delete": "Eliminar…"
+  },
+  "alerts": {
+    "title": "Avisos de contenedores",
+    "none": "✓ Sin avisos",
+    "severe_one": "{{count}} grave",
+    "severe_other": "{{count}} graves",
+    "hide": "Ocultar",
+    "showAll": "Ver todos ({{count}})",
+    "more": "+{{count}} más: {{names}}",
+    "stopped": "{{name}}: parado",
+    "restarting": "{{name}}: reiniciándose",
+    "notChecked": "{{name}}: sin comprobar",
+    "unhealthy": "{{name}}: sin salud",
+    "restartsTotal_one": "{{count}} reinicios en total",
+    "restartsTotal_other": "{{count}} reinicios en total",
+    "notConfirmed": "todavía no ha confirmado su estado de salud",
+    "failsHealth": "no supera su comprobación de salud"
+  },
+  "iconPicker": {
+    "title": "Buscar icono",
+    "close": "Cerrar",
+    "placeholder": "Nombre del servicio (p. ej. jellyfin)",
+    "noResults": "Sin resultados para «{{query}}».",
+    "hint": "Escribe para buscar entre los iconos disponibles.",
+    "useImage": "Usar el de la imagen",
+    "searching": "Buscando…",
+    "downloading": "Descargando…",
+    "failed": "No se pudo descargar el icono"
+  },
+  "detail": {
+    "back": "← Contenedores",
+    "loading": "Cargando…",
+    "noDate": "sin fecha",
+    "openWeb": "Abrir web",
+    "more": "Más",
+    "notFound": {
+      "title": "No se encuentra este contenedor",
+      "note": "Puede que se haya borrado o cambiado de nombre."
+    },
+    "dockerDown": {
+      "title": "Docker no responde",
+      "note": "Se reintentará al recargar."
+    },
+    "compose": {
+      "managed": "Gestionado por Compose: {{project}}",
+      "label": "Compose:"
+    },
+    "sha": {
+      "copy": "Copiar {{digest}}",
+      "copied": "copiado"
+    },
+    "updates": {
+      "title": "Actualizaciones",
+      "newVersion": "Versión nueva",
+      "upToDate": "Al día",
+      "unchecked": "Sin comprobar",
+      "checked": "comprobado {{ago}}",
+      "checking": "Comprobando…",
+      "checkNow": "Comprobar ahora",
+      "update": "Actualizar",
+      "updateTo": "Actualizar a {{version}}",
+      "rollback": "Volver a la versión anterior",
+      "note": "Se compara el <b>sha</b> (digest del config) de tu imagen con el publicado: es lo mismo que usa Docker para identificarla. La fecha es la de <b>construcción</b> de la imagen; el registro no publica cuándo se subió el tag."
+    },
+    "selfUpdate": {
+      "errors": {
+        "busy": "Ya hay una actualización de Vigiarr en marcha",
+        "no_backup": "No hay una versión anterior guardada en el servidor",
+        "not_found": "No se encuentra la imagen o el contenedor",
+        "docker_error": "Docker ha devuelto un error"
+      },
+      "title": "¿Actualizar Vigiarr?",
+      "message": "El panel se va a reiniciar y estará sin servicio un rato (normalmente menos de un minuto). Puedes seguirlo en el centro de actividad.",
+      "rollbackTitle": "¿Volver a la versión anterior de Vigiarr?",
+      "rollbackMessage": "Se redespliega en el servidor la imagen anterior guardada y el panel se reinicia.",
+      "restartTitle": "¿Reiniciar Vigiarr?",
+      "restartMessage": "El panel se va a reiniciar y estará sin servicio unos segundos. Volverá a conectarse automáticamente.",
+      "restart": "Reiniciar Vigiarr",
+      "restarting": "Reiniciando Vigiarr…",
+      "restarted": "Reiniciado · todo ok",
+      "updating": "Actualizando Vigiarr…",
+      "update": "Actualizar Vigiarr",
+      "updateTo": "Actualizar Vigiarr a {{version}}",
+      "done": "Actualizado · todo ok",
+      "doneTo": "Actualizado a {{version}} · todo ok",
+      "timeout": "Vigiarr no responde después de 10 min. Revisa el servidor por SSH (docker ps) y el log de actualización; si hace falta, vuelve a la versión anterior."
+    },
+    "policy": {
+      "no": "No",
+      "always": "Siempre",
+      "unlessStopped": "Siempre salvo parado manual",
+      "onFailure": "Si falla",
+      "onFailureMax_one": "Si falla (máx. {{count}} reintento)",
+      "onFailureMax_other": "Si falla (máx. {{count}} reintentos)"
+    },
+    "tabs": {
+      "aria": "Pestañas del contenedor",
+      "summary": "Resumen",
+      "logs": "Logs",
+      "files": "Archivos",
+      "terminal": "Terminal",
+      "config": "Configuración",
+      "edit": "Editar"
+    },
+    "files": {
+      "mounts": "Volúmenes montados",
+      "noMountsTitle": "Este contenedor no tiene volúmenes montados",
+      "noMountsNote": "Solo se pueden explorar directorios montados (bind mounts o volúmenes Docker).",
+      "stoppedTitle": "Contenedor parado",
+      "stoppedNote": "Arranca el contenedor para explorar y editar los archivos de sus volúmenes.",
+      "refresh": "Actualizar carpeta",
+      "newFile": "Nuevo archivo",
+      "newFolder": "Nueva carpeta",
+      "fileNamePlaceholder": "config.yaml",
+      "folderNamePlaceholder": "subcarpeta",
+      "create": "Crear",
+      "created": "Creado",
+      "emptyDir": "Carpeta vacía",
+      "pickFile": "Selecciona un archivo de la izquierda para verlo o editarlo.",
+      "tooLarge": "El archivo supera el límite de 512 KB para el editor de texto.",
+      "readError": "No se pudo leer el archivo ({{code}}).",
+      "binaryFile": "Archivo binario ({{size}}): no se puede editar como texto.",
+      "unsaved": "Sin guardar",
+      "save": "Guardar",
+      "saved": "Archivo guardado",
+      "delete": "Borrar archivo",
+      "confirmDelete": "Confirmar borrado",
+      "deleted": "Archivo borrado",
+      "cancel": "Cancelar"
+    },
+    "logs": {
+      "title": "Logs · {{state}}",
+      "state": {
+        "live": "en vivo",
+        "reconnecting": "desconectado · Reconectando…",
+        "connecting": "conectando…"
+      },
+      "searchAria": "Buscar en los logs",
+      "searchPlaceholder": "Buscar…",
+      "onlyErrors": "Solo errores",
+      "timestamps": "Horas",
+      "follow": "Seguir",
+      "download": "Descargar"
+    },
+    "inspect": {
+      "title": "Inspección en bruto (JSON)",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "error": "No se ha podido cargar la inspección."
+    },
+    "config": {
+      "sheet": "Ficha",
+      "image": "Imagen:",
+      "restart": "Reinicio:",
+      "ports": "Puertos:",
+      "networks": "Redes:",
+      "volumes": "Volúmenes:",
+      "readOnly": "(solo lectura)",
+      "variables": "Variables"
+    },
+    "history": {
+      "aria": "Historial",
+      "title": "CPU y RAM",
+      "cpuMax": "CPU (máx. {{value}} %)",
+      "ramMax": "RAM (máx. {{value}})",
+      "h24": "24 h",
+      "d7": "7 días",
+      "empty": "Sin datos todavía: Vigiarr guarda una muestra cada 5 min.",
+      "chartAria": "Historial de CPU y RAM"
+    },
+    "rollbackTitle": "¿Volver a la versión anterior de {{name}}?",
+    "rollbackMessage": "Se redespliega el contenedor con la imagen anterior guardada en el respaldo.",
+    "overview": {
+      "ramOf": "{{used}} de {{total}}",
+      "network": "Red",
+      "ports": "Puertos",
+      "restarts": "Reinicios",
+      "restartsSummary": "{{h24}} en 24 h · {{d7}} en 7 días",
+      "lastCrash": "Último por fallo: {{when}} (hace {{ago}})",
+      "state": "Estado",
+      "alertsAria": "Avisos del contenedor",
+      "alerts": "Avisos",
+      "links": "Enlaces",
+      "noLink": "Sin enlace (no publica puertos)",
+      "image": "Imagen",
+      "restartPolicy": "Política de reinicio"
+    },
+    "edit": {
+      "linksNote": "Se abren al pulsar el icono. El primero es el principal; añade otros si el servicio tiene más de una dirección.",
+      "link": "Enlace {{n}}",
+      "up": "Subir",
+      "remove": "Quitar",
+      "addLink": "+ Añadir enlace",
+      "icon": "Icono",
+      "iconUrl": "URL del icono",
+      "search": "Buscar",
+      "iconNote": "Automático desde la imagen, elige uno de la galería o pega una URL. Al guardar se descarga y queda guardado en el panel.",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saved": "Guardado",
+      "more": "Más opciones",
+      "unmarkImportant": "Quitar importante",
+      "markImportant": "Marcar importante",
+      "showInList": "Mostrar en la lista",
+      "hideFromList": "Ocultar de la lista"
+    },
+    "terminalTab": {
+      "intro": "Abre una consola dentro de <b>{{name}}</b>. Lo que hagas ahí cambia el contenedor directamente.",
+      "note": "Solo funciona desde casa o Tailscale y queda registrado.",
+      "open": "Abrir terminal"
+    },
+    "rename": {
+      "exists": "Ya existe un contenedor con ese nombre",
+      "invalid": "El nombre contiene caracteres inválidos",
+      "compose": "Este contenedor está gestionado por Docker Compose y no puede renombrarse aquí",
+      "error": "Error al renombrar el contenedor",
+      "empty": "El nombre no puede estar vacío",
+      "newName": "Nuevo nombre del contenedor",
+      "confirm": "Confirmar renombrado",
+      "saveHint": "Guardar (Enter)",
+      "cancel": "Cancelar renombrado",
+      "cancelHint": "Cancelar (Escape)",
+      "hint": "Doble clic para renombrar",
+      "button": "Renombrar contenedor"
+    }
+  },
+  "list": {
+    "views": {
+      "aria": "Vista",
+      "tiles": "Baldosas",
+      "cards": "Tarjetas",
+      "rows": "Filas"
+    },
+    "updateTitle": "¿Actualizar {{name}} a la última versión?",
+    "updateConfirm": "Actualizar",
+    "moment": "Un momento…",
+    "hidden": "Oculto",
+    "hiddenTitle": "Oculto: solo lo ves tú como administrador",
+    "new": "nuevo",
+    "newVersion": "Versión nueva: {{version}}",
+    "cols": {
+      "container": "Contenedor",
+      "stack": "Stack",
+      "ports": "Puertos",
+      "network": "Red"
+    },
+    "filters": {
+      "title": "Filtros",
+      "problemsTitle": "{{count}} con problemas",
+      "group": "Agrupar por stack",
+      "onlyProblems": "Solo con problemas",
+      "onlyStopped": "Solo parados",
+      "onlyUpdates": "Solo con versión nueva",
+      "showHidden": "Mostrar ocultos",
+      "checking": "Buscando…",
+      "checkUpdates": "Buscar actualizaciones"
+    },
+    "updatesFound_one": "{{count}} contenedor con versión nueva",
+    "updatesFound_other": "{{count}} contenedores con versión nueva",
+    "allUpToDate": "Todo al día",
+    "loadError": {
+      "title": "No se ha podido cargar la lista de contenedores",
+      "note": "Se reintentará solo en unos segundos."
+    },
+    "dockerUnavailable": "Docker no disponible",
+    "restartStackTitle": "¿Reiniciar todos los contenedores del stack «{{stack}}»?",
+    "restart": "Reiniciar",
+    "restarting": "Reiniciando…",
+    "summary": {
+      "total_one": "{{count}} contenedor",
+      "total_other": "{{count}} contenedores",
+      "running": "{{count}} en marcha",
+      "problems": "{{count}} con problemas",
+      "hidden_one": "{{count}} oculto",
+      "hidden_other": "{{count}} ocultos"
+    },
+    "search": "Buscar contenedor",
+    "searchPlaceholder": "Buscar contenedor…",
+    "newContainers_one": "{{count}} contenedor nuevo: {{names}}",
+    "newContainers_other": "{{count}} contenedores nuevos: {{names}}",
+    "addAll": "Añadir todos",
+    "noStack": "sin stack",
+    "restartStack": "Reiniciar stack",
+    "empty": "No hay contenedores con estos filtros."
+  }
+}

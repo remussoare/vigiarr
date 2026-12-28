@@ -1,0 +1,125 @@
+{
+  "title": "Energía",
+  "subtitle": "Inversor Deye",
+  "subtitleSeconds": "Inversor Deye · actualizado hace {{value}} s",
+  "subtitleMinutes": "Inversor Deye · actualizado hace {{value}} min",
+  "haDown": "Home Assistant no responde. Se muestra el último estado conocido.",
+  "mobileTabs": {
+    "aria": "Secciones de energía",
+    "summary": "Resumen",
+    "today": "Hoy",
+    "battery": "Batería",
+    "car": "Coche"
+  },
+  "status": {
+    "waiting": "Esperando datos del inversor",
+    "buying": "Conectado a la red · comprando {{power}}",
+    "battery": "Conectado a la red · la batería cubre la casa",
+    "solar": "Conectado a la red · las placas cubren la casa",
+    "idle": "Conectado a la red · sin consumo de red"
+  },
+  "solar": {
+    "title": "Estado solar",
+    "inverter": "Inversor ≈ {{power}} (estimado)"
+  },
+  "pill": {
+    "aria": "Energía ahora: placas {{pv}}, batería {{bat}}, casa {{load}}, red {{grid}}. Hoy {{today}} producidos",
+    "ariaDischarging": "Energía ahora: placas {{pv}}, batería {{bat}} entregando {{batPower}}, casa {{load}}, red {{grid}}. Hoy {{today}} producidos",
+    "ariaCharging": "Energía ahora: placas {{pv}}, batería {{bat}} cargando {{batPower}}, casa {{load}}, red {{grid}}. Hoy {{today}} producidos",
+    "solar": "placas",
+    "home": "casa",
+    "grid": "red",
+    "today": "hoy"
+  },
+  "flow": {
+    "noData": "sin datos",
+    "batDischarging": "{{power}} · descargando",
+    "batCharging": "{{power}} · cargando",
+    "idle": "en reposo",
+    "buying": "comprando",
+    "selling": "vendiendo",
+    "gridIdle": "conectada · sin uso",
+    "noCharger": "sin cargador",
+    "charging": "cargando",
+    "notConnected": "no conectado",
+    "svgAria": "Casa con placas, inversor, batería, red y cargador del coche. Las líneas se mueven donde pasa energía.",
+    "solar": "Solar",
+    "inverterAria": "Inversor {{power}}",
+    "home": "Casa",
+    "consumptionNow": "consumo ahora",
+    "grid": "Red",
+    "battery": "Batería",
+    "car": "Coche"
+  },
+  "origin": {
+    "title": "De dónde vino la energía hoy",
+    "own": "{{value}} % propia",
+    "stackAria": "Placas {{sun}} kWh, batería {{battery}} kWh, red {{grid}} kWh",
+    "sun": "placas {{value}}",
+    "battery": "batería {{value}}",
+    "grid": "red {{value}}",
+    "note": "{{load}} kWh consumidos: {{own}} de las placas y la batería, {{grid}} comprados a la red.",
+    "empty": "Todavía no hay datos de hoy."
+  },
+  "week": {
+    "title": "Últimos 7 días",
+    "consumption": "consumo",
+    "today": "Hoy",
+    "dayTitle": "{{date}}: PV1 {{pv1}} · PV2 {{pv2}} · consumo {{load}} kWh"
+  },
+  "today": {
+    "title": "Hoy",
+    "production": "Producción",
+    "consumption": "Consumo",
+    "homeNow": "casa {{power}} ahora",
+    "bought": "Comprado a la red",
+    "boughtNote": "{{cost}} · vendido {{sold}}",
+    "saving": "Ahorro con placas",
+    "savingNote": "{{kwh}} kWh a {{price}} €/kWh",
+    "battery": "Batería",
+    "batteryNote": "cargada / usada · {{temp}}",
+    "inverter": "Inversor (estimado)",
+    "inverterNote": "{{kwh}} hoy · AC {{ac}} · DC {{dc}}"
+  },
+  "now": {
+    "title": "Consumiendo ahora",
+    "note": "Solo los aparatos con medidor; el resto va en «Resto de la casa».",
+    "rest": "Resto de la casa"
+  },
+  "battery": {
+    "now": "ahora",
+    "title": "Batería hoy",
+    "charging": "cargando {{from}}–{{to}}",
+    "chargingKwh": "cargando {{from}}–{{to}} · +{{kwh}} kWh",
+    "discharging": "descargando desde {{from}}",
+    "dischargingKwh": "descargando desde {{from}} · −{{kwh}} kWh",
+    "levelAria": "Nivel de la batería hoy: de {{from}} % a {{to}} % ahora",
+    "empty": "Todavía no hay datos de la batería."
+  },
+  "temps": {
+    "title": "Temperaturas",
+    "names": {
+      "inverterDc": "DC",
+      "inverterAc": "AC",
+      "battery": "batería"
+    },
+    "max": "{{name}} máx {{value}}",
+    "svgAria": "Temperaturas del inversor y la batería en las últimas 24 horas",
+    "empty": "No hay sensores de temperatura configurados. Elígelos en Ajustes › Casa."
+  },
+  "ev": {
+    "title": "Carga del coche",
+    "month": "Mes",
+    "year": "Año",
+    "noCharger": "Aún no hay cargador. Cuando lo añadas a Home Assistant, elígelo en Ajustes › Casa y aquí verás cada carga, cuánto vino de las placas y lo que costó.",
+    "noSessions": "No hay cargas en este periodo.",
+    "summary_one": "{{count}} carga · <b>{{kwh}}</b> · <b>{{solar}}</b> de las placas · coste <b>{{cost}}</b> · ahorro <b>{{saving}}</b>",
+    "summary_other": "{{count}} cargas · <b>{{kwh}}</b> · <b>{{solar}}</b> de las placas · coste <b>{{cost}}</b> · ahorro <b>{{saving}}</b>",
+    "day": "Día",
+    "schedule": "Horario",
+    "energy": "Energía",
+    "origin": "Origen",
+    "cost": "Coste",
+    "solarPct": "{{value}} % solar"
+  }
+}

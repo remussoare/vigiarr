@@ -1,0 +1,109 @@
+{
+  "title": "Inteligencia artificial",
+  "subtitle": "para crear automatizaciones",
+  "invalidUrl": "URL no válida (http:// o https://, sin usuario ni contraseña)",
+  "connectFirst": "Conecta un proveedor para usar la IA y elegir su modelo.",
+  "use": {
+    "label": "Usar",
+    "auto": "Automático"
+  },
+  "model": {
+    "label": "Modelo",
+    "loading": "Cargando modelos…",
+    "recommended": "Recomendado · {{model}}",
+    "failed": "No se pudo cargar la lista",
+    "now": "Ahora: {{name}} con su modelo recomendado"
+  },
+  "providers": {
+    "claude": "Nube",
+    "gemini": "Nube",
+    "openrouter": "Nube · varios modelos",
+    "opencode": "Suscripción · modelos abiertos",
+    "ollama": "Local y privado",
+    "openai": "Nube o compatible"
+  },
+  "row": {
+    "key": "Clave {{hint}}",
+    "noKey": "Sin clave",
+    "inUse": "En uso",
+    "month_one": "este mes: {{tokens}} tok · {{count}} generación",
+    "month_other": "este mes: {{tokens}} tok · {{count}} generaciones",
+    "notConnected": "Sin conectar",
+    "hide": "Ocultar",
+    "edit": "Editar"
+  },
+  "form": {
+    "apiKey": "Clave de API",
+    "keySaved": "Guardada ({{hint}}) · escribe otra para cambiarla",
+    "keyOptional": "Opcional (solo si usas un proxy con clave)",
+    "keyPaste": "Pega aquí tu clave",
+    "getKey": "Obtener una clave",
+    "advanced": "Avanzado",
+    "checkKey": "Revisa la clave.",
+    "checkKeyOllama": "Revisa la clave y que Ollama esté en marcha en esa URL.",
+    "testing": "Probando…",
+    "saveAndTest": "Guardar y probar",
+    "disconnect": "Desconectar",
+    "keysEncrypted": "Las claves se guardan cifradas"
+  },
+  "terminal": {
+    "command": "vigiarr ia generar",
+    "counts": {
+      "devices_one": "{{n}} dispositivo",
+      "devices_other": "{{n}} dispositivos",
+      "containers_one": "{{n}} contenedor",
+      "containers_other": "{{n}} contenedores",
+      "rules_one": "{{n}} regla",
+      "rules_other": "{{n}} reglas",
+      "calls_one": "{{n}} llamada",
+      "calls_other": "{{n}} llamadas",
+      "corrections_one": "{{n}} corrección",
+      "corrections_other": "{{n}} correcciones",
+      "rulesReady_one": "{{n}} regla lista",
+      "rulesReady_other": "{{n}} reglas listas"
+    },
+    "status": {
+      "context": "contexto ≈ {{tokens}} tok",
+      "counts": "{{devices}} · {{containers}} · {{rules}}"
+    },
+    "live": {
+      "context": "contexto {{tokens}} tok",
+      "sending": "enviando…"
+    },
+    "result": {
+      "aria": "Gasto de la IA",
+      "modelFlag": "--modelo",
+      "detail": "{{devices}}, {{containers}}, {{rules}}",
+      "context": "contexto",
+      "response": "respuesta",
+      "reasoning": "razonando",
+      "total": "total",
+      "time": "tiempo",
+      "cost": "coste",
+      "calls": "{{calls}}, {{corrections}}",
+      "noCorrection": "sin corrección",
+      "noCost": "sin dato de coste"
+    },
+    "error": {
+      "usage": "contexto {{approx}}{{tokens}} tok · {{calls}}",
+      "tryAnother": "prueba otro modelo en <l>Ajustes › Conexiones</l>"
+    }
+  },
+  "ideas": {
+    "aria": "Ideas",
+    "new": "NUEVO",
+    "groups": {
+      "casa": "Casa",
+      "servidor": "Servidor",
+      "multimedia": "Media"
+    },
+    "items": {
+      "garage": "Cierra el garaje cuando se vaya el último de casa",
+      "garden": "Enciende la luz del jardín al ponerse el sol y apágala al salir",
+      "disk": "Avísame por Telegram si un disco supera el 90 %",
+      "container": "Si se cae un contenedor, reinícialo",
+      "movie": "Avísame cuando se importe una película nueva",
+      "download": "Avísame si una descarga falla"
+    }
+  }
+}

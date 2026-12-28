@@ -1,0 +1,171 @@
+{
+  "title": "Server",
+  "tabs": {
+    "aria": "Server sections",
+    "summary": "Summary",
+    "disks": "Disks and RAID",
+    "monitors": "Monitors"
+  },
+  "notFound": {
+    "title": "Not found",
+    "note": "This page does not exist."
+  },
+  "raidState": {
+    "correcto": "correct",
+    "degradado": "degraded",
+    "reconstruyendo": "rebuilding",
+    "comprobando": "checking"
+  },
+  "diskLevel": {
+    "ok": "ok",
+    "vigilar": "watch",
+    "fallo": "failing"
+  },
+  "summary": {
+    "metrics": {
+      "cpu": "CPU",
+      "mem": "Memory",
+      "gpu": "GPU",
+      "net": "Network",
+      "diskio": "Disk"
+    },
+    "ranges": {
+      "h24": "24 h",
+      "d7": "7 days",
+      "d30": "30 days"
+    },
+    "uptime": {
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "hours": "{{count}} h"
+    },
+    "cores": {
+      "core": "Core {{n}}",
+      "coreValue": "Core {{n}}: {{value}} %",
+      "busiest": "busiest: core {{n}} · {{value}} %"
+    },
+    "history": {
+      "title": "History",
+      "now": "now",
+      "empty": "No data yet",
+      "view": "View: {{metric}}",
+      "whatToSee": "What to view"
+    },
+    "io": {
+      "title": "Read / write",
+      "average": "average over the last minute",
+      "hide": "Hide",
+      "showAll": "Show all ({{count}})",
+      "none": "No disk is reading or writing right now.",
+      "idle_one": "{{count}} disk idle: {{list}}",
+      "idle_other": "{{count}} disks idle: {{list}}",
+      "missing_one": "{{count}} disk with no activity data: {{list}}",
+      "missing_other": "{{count}} disks with no activity data: {{list}}"
+    },
+    "growth": {
+      "calculating": "working out the rate (1 day of data needed)",
+      "stable": "stable",
+      "overTwoYears": "more than 2 years",
+      "months_one": "~{{count}} month",
+      "months_other": "~{{count}} months",
+      "days_one": "~{{count}} day",
+      "days_other": "~{{count}} days",
+      "grows": "grows {{rate}}/month",
+      "growsFull": "grows {{rate}}/month · full in {{when}}"
+    },
+    "loadError": {
+      "title": "Could not load the server status",
+      "note": "It will retry on its own in a few seconds."
+    },
+    "glances": {
+      "unavailable": "Glances not available",
+      "configureAdmin": "Set it up in Settings → Connections.",
+      "configureOther": "The administrator has to set it up in Settings → Connections.",
+      "reason": "Reason: {{reason}}"
+    },
+    "host": {
+      "kernel": "kernel {{version}}",
+      "cores_one": "{{count}} core",
+      "cores_other": "{{count}} cores"
+    },
+    "pills": {
+      "uptime": "up {{uptime}}",
+      "raidBad": "RAID {{state}}",
+      "raidOk": "RAID correct",
+      "updated": "updated {{seconds}} s ago",
+      "connected": "Glances connected"
+    },
+    "kpi": {
+      "coresLoad_one": "{{count}} core · load {{load}}",
+      "coresLoad_other": "{{count}} cores · load {{load}}",
+      "memSub": "of {{total}} · swap {{swap}} %"
+    },
+    "space": {
+      "title": "Space",
+      "link": "Disks and RAID",
+      "usedOf": "{{used}} of {{total}}"
+    },
+    "temps": {
+      "title": "Temperatures"
+    },
+    "fans": {
+      "title": "Fans",
+      "rpm": "{{value}} rpm"
+    },
+    "disks": {
+      "title": "Disks and RAID",
+      "view": "View",
+      "raidOk": "Correct {{pattern}}",
+      "raidBad": "{{state}} {{pattern}}",
+      "noData": "No data",
+      "ok": "OK",
+      "watch": "Watch",
+      "fail": "Failing"
+    },
+    "next": {
+      "title": "Next maintenance",
+      "short": "Short test: {{when}}",
+      "long": "Long test: {{when}}"
+    },
+    "processes": {
+      "title": "Top processes",
+      "ram": "{{value}}% RAM"
+    },
+    "mounts": {
+      "none": "not mounted",
+      "system": "system",
+      "via": "{{mount}} · via {{via}}"
+    },
+    "monitors": {
+      "title": "External services",
+      "add": "Add",
+      "cancel": "Cancel",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Main website",
+      "interval": "Interval",
+      "timeout": "Timeout",
+      "testUrl": "Test URL",
+      "testing": "Testing…",
+      "save": "Save",
+      "saving": "Checking…",
+      "saveError": "Could not save service",
+      "empty": "Add external HTTP/HTTPS URLs to monitor uptime, latency and SSL certificate expiry.",
+      "emptyFamily": "No external services configured.",
+      "sslExpired": "SSL expired",
+      "sslExpiresAt": "Expires on {{date}}",
+      "historyToggle": "Toggle recent history",
+      "status": {
+        "up": "UP",
+        "down": "DOWN",
+        "pending": "Pending",
+        "paused": "Paused"
+      },
+      "checkNow": "Check now",
+      "edit": "Edit",
+      "pause": "Pause",
+      "resume": "Resume",
+      "delete": "Delete",
+      "deleteConfirmTitle": "Delete monitor “{{name}}”?"
+    }
+  }
+}

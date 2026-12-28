@@ -1,0 +1,53 @@
+{
+  "title": "Más",
+  "server": {
+    "label": "Servidor",
+    "note": "Estado, discos y RAID"
+  },
+  "docker": {
+    "label": "Docker",
+    "note": "Contenedores, proyectos y espacio"
+  },
+  "alerts": {
+    "label": "Avisos",
+    "note": "Casa, servidor, discos y Docker"
+  },
+  "activity": {
+    "label": "Actividad",
+    "note": "Lo que está pasando y lo que ha pasado",
+    "running": "en curso"
+  },
+  "home": {
+    "label": "Casa",
+    "note": "Luces, persianas, clima y seguridad",
+    "lights": {
+      "label": "Luces",
+      "note": "Todas las luces de la casa"
+    },
+    "blinds": {
+      "label": "Persianas",
+      "note": "Subir, bajar y garaje"
+    },
+    "climate": {
+      "label": "Clima",
+      "note": "Calefacción y aire acondicionado"
+    },
+    "security": {
+      "label": "Seguridad",
+      "note": "Garaje, cámaras y sensores"
+    },
+    "detections": {
+      "label": "Detecciones",
+      "note": "Historial de vídeos y fotos de cámaras"
+    }
+  },
+  "account": {
+    "label": "Mi cuenta",
+    "note": "Contraseña y sesiones abiertas"
+  },
+  "settings": {
+    "label": "Ajustes",
+    "note": "Conexiones, usuarios y apariencia"
+  },
+  "logout": "Cerrar sesión"
+}

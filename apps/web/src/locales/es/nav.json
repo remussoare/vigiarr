@@ -1,0 +1,64 @@
+{
+  "items": {
+    "home": "Inicio",
+    "media": "Media",
+    "server": "Servidor",
+    "docker": "Docker",
+    "alerts": "Avisos",
+    "energy": "Energía",
+    "lights": "Luces",
+    "blinds": "Persianas",
+    "climate": "Clima",
+    "security": "Seguridad",
+    "detections": "Detecciones",
+    "more": "Más",
+    "settings": "Ajustes"
+  },
+  "children": {
+    "server": {
+      "summary": "Resumen",
+      "disks": "Discos y RAID",
+      "monitors": "Monitores"
+    },
+    "docker": {
+      "containers": "Contenedores",
+      "projects": "Proyectos",
+      "deploys": "Despliegues",
+      "space": "Espacio",
+      "networks": "Redes"
+    },
+    "settings": {
+      "connections": "Conexiones",
+      "media": "Media",
+      "home": "Casa",
+      "automations": "Automatizaciones",
+      "alerts": "Alertas",
+      "notifications": "Notificaciones",
+      "users": "Usuarios",
+      "appearance": "Apariencia",
+      "server": "Servidor"
+    }
+  },
+  "group": {
+    "home": "Casa"
+  },
+  "activity": "Actividad",
+  "menu": "Menú",
+  "mainMenu": "Menú principal",
+  "mobileNav": "Navegación móvil",
+  "expandMenu": "Desplegar menú",
+  "collapseMenu": "Plegar menú",
+  "myAccount": "Mi cuenta",
+  "tagline": "Mi casa",
+  "commandPalette": {
+    "aria": "Ir a cualquier sección",
+    "placeholder": "Buscar página, contenedor o acción…",
+    "empty": "Sin resultados."
+  },
+  "greeting": {
+    "night": "Buenas noches",
+    "morning": "Buenos días",
+    "afternoon": "Buenas tardes",
+    "evening": "Buenas noches"
+  }
+}

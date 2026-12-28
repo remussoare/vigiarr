@@ -1,0 +1,53 @@
+{
+  "title": "More",
+  "server": {
+    "label": "Server",
+    "note": "Status, disks and RAID"
+  },
+  "docker": {
+    "label": "Docker",
+    "note": "Containers, projects and space"
+  },
+  "alerts": {
+    "label": "Alerts",
+    "note": "Home, server, disks and Docker"
+  },
+  "activity": {
+    "label": "Activity",
+    "note": "What is happening and what has happened",
+    "running": "running"
+  },
+  "home": {
+    "label": "Smart home",
+    "note": "Lights, blinds, climate and security",
+    "lights": {
+      "label": "Lights",
+      "note": "Every light in the house"
+    },
+    "blinds": {
+      "label": "Blinds",
+      "note": "Raise, lower and garage"
+    },
+    "climate": {
+      "label": "Climate",
+      "note": "Heating and air conditioning"
+    },
+    "security": {
+      "label": "Security",
+      "note": "Garage, cameras and sensors"
+    },
+    "detections": {
+      "label": "Detections",
+      "note": "Camera clip and snapshot history"
+    }
+  },
+  "account": {
+    "label": "My account",
+    "note": "Password and open sessions"
+  },
+  "settings": {
+    "label": "Settings",
+    "note": "Connections, users and appearance"
+  },
+  "logout": "Sign out"
+}

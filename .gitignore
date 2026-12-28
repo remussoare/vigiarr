@@ -1,0 +1,12 @@
+.superpowers/
+node_modules/
+dist/
+.env
+*.sqlite
+e2e/screens/
+test-results/
+playwright-report/
+data/
+/stacks/
+.DS_Store
+.claude/

@@ -1,0 +1,60 @@
+{
+  "hintIpPort": "http://IP:port",
+  "invalidUrl": "Invalid URL (http:// or https://, without username or password)",
+  "names": {
+    "ollama": "Ollama (local AI)",
+    "openai": "OpenAI / compatible LLM"
+  },
+  "keyLabels": {
+    "apiKey": "API key",
+    "cleanuparr": "API key (Cleanuparr › Settings)",
+    "plex": "Plex token",
+    "transmission": "Username:Password (if it has one)",
+    "homeassistant": "Long-lived access token",
+    "apiKeyOptional": "API key (optional)",
+    "openai": "API key (Bearer token)"
+  },
+  "status": {
+    "connected": "Connected",
+    "connectedDetail": "Connected · {{detail}}",
+    "error": "Error: {{detail}}",
+    "noResponse": "no response",
+    "detected": "Detected in container",
+    "hostDirect": "Direct host metrics active (Glances optional)",
+    "untested": "Not tested",
+    "unset": "Not configured"
+  },
+  "testDetail": {
+    "saveFirst": "save the connection first",
+    "unavailable": "server unavailable"
+  },
+  "detectedSuffix": "{{url}} (detected)",
+  "useDetected": "{{url}} (use)",
+  "hide": "Hide",
+  "edit": "Edit",
+  "test": "Test",
+  "noKey": "No key",
+  "dockerSocket": "Local socket: Vigiarr talks to Docker through /var/run/docker.sock (mounted in the compose file).",
+  "glancesDirectNote": "Vigiarr is already reading CPU, RAM, network, temperatures and disks directly from the Linux host. Glances is only needed as an optional fallback.",
+  "checkHint": "Check the URL and the key; API keys are in each application's Settings.",
+  "save": "Save",
+  "testConnection": "Test connection",
+  "keysEncrypted": "Keys are stored encrypted",
+  "summary": {
+    "connected_one": "{{count}} connected",
+    "connected_other": "{{count}} connected",
+    "withError_one": "{{count}} with an error",
+    "withError_other": "{{count}} with an error",
+    "unset_one": "{{count}} not configured",
+    "unset_other": "{{count}} not configured"
+  },
+  "mediaServer": {
+    "title": "Media server",
+    "hint": "the one Vigiarr uses for “Recently added” and “In progress”"
+  },
+  "services": {
+    "title": "Services",
+    "hint": "click a row to edit it",
+    "testAll": "Test all"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "title": "Usuarios",
+  "role": {
+    "admin": "Administrador",
+    "family": "Familia"
+  },
+  "note": "«Familia» puede arrancar, parar y reiniciar contenedores y ver todo, pero no cambia ajustes, ni actualiza, ni borra. El doble factor es obligatorio para administradores.",
+  "add": {
+    "button": "Añadir usuario",
+    "username": "Usuario",
+    "password": "Contraseña",
+    "create": "Crear",
+    "taken": "Ese usuario ya existe"
+  },
+  "row": {
+    "you": "(tú)",
+    "lastAdmin": "Debe quedar al menos un administrador",
+    "newPasswordPrompt": "Nueva contraseña para {{name}} (mín. 10 caracteres)",
+    "passwordChanged": "Contraseña cambiada; sus sesiones se han cerrado",
+    "totpReset": "Doble factor restablecido",
+    "totpConfirm": {
+      "title": "¿Restablecer el doble factor de {{name}}?",
+      "message": "Tendrá que configurarlo de nuevo desde casa.",
+      "confirm": "Restablecer"
+    },
+    "totpOn": "Doble factor activado",
+    "totpOff": "Sin doble factor",
+    "hide": "Ocultar",
+    "edit": "Editar",
+    "role": "Rol",
+    "roleAria": "Rol de {{name}}",
+    "theme": "Tema",
+    "themeAria": "Tema de {{name}}",
+    "seerrUser": "Usuario de Seerr",
+    "seerrUserAria": "Usuario de Seerr de {{name}}",
+    "resetPassword": "Restablecer contraseña",
+    "resetTotp": "Restablecer doble factor",
+    "sessions": "Sesiones",
+    "sessionsAria": "Sesiones de {{name}}"
+  },
+  "sessions": {
+    "none": "Sin sesiones abiertas.",
+    "unknownDevice": "dispositivo desconocido",
+    "closeAria": "Cerrar sesión de {{who}}",
+    "close": "Cerrar"
+  },
+  "activityFamily": {
+    "title": "Qué ve la familia en Actividad",
+    "hint": "El administrador lo ve todo. La familia nunca recibe salidas de comandos ni errores técnicos, solo avisos en castellano.",
+    "categories": {
+      "casa": {
+        "name": "Casa",
+        "note": "Luces, persianas, escenas y demás dispositivos"
+      },
+      "multimedia": {
+        "name": "Media",
+        "note": "Peticiones, descargas y limpiezas"
+      },
+      "docker": {
+        "name": "Docker",
+        "note": "Actualizar, volver atrás, limpiar y acciones de contenedores"
+      },
+      "proyectos": {
+        "name": "Proyectos",
+        "note": "Desplegar, construir y operar proyectos"
+      },
+      "servidor": {
+        "name": "Servidor",
+        "note": "Tests SMART, búsqueda de actualizaciones y autoactualización"
+      }
+    }
+  }
+}

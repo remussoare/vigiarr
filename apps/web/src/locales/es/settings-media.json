@@ -1,0 +1,59 @@
+{
+  "loading": "Cargando ajustes de Media...",
+  "save": "Guardar",
+  "savedCheck": "Guardado ✓",
+  "tip": "<b>Consejo:</b> Si algún trailer muestra el mensaje <i>«Este vídeo no está disponible en tu país»</i>, usa el botón <b>Trailer alternativo</b> dentro del modal para rotar instantáneamente a versiones sin bloqueo.",
+  "trailers": {
+    "title": "Vídeos y Reproducción de Trailers",
+    "autoplay": {
+      "title": "Reproducción automática",
+      "sub": "Reproduce automáticamente el trailer al abrir la ficha de una película o serie"
+    },
+    "language": {
+      "title": "Idioma preferido de trailers",
+      "sub": "Prioriza trailers en español para evitar el bloqueo geográfico de canales de EE.UU.",
+      "aria": "Idioma de trailers",
+      "es": "Español (Recomendado)",
+      "en": "Versión Original (Inglés)",
+      "all": "Cualquiera disponible"
+    },
+    "provider": {
+      "title": "Búsqueda de vídeos",
+      "sub": "Configura si cargar trailers desde Seerr/TMDB o buscar directamente en YouTube",
+      "aria": "Proveedor de videos",
+      "auto": "Automático (Seerr + YouTube fallback)",
+      "youtube": "Solo YouTube directo",
+      "seerr": "Solo Seerr / TMDB"
+    }
+  },
+  "discover": {
+    "title": "Filtro de exclusión en Discover",
+    "sub": "Oculta títulos que contengan estas palabras separadas por comas (ej. horror, satanic, terror)",
+    "placeholder": "horror, satanic, demonic..."
+  },
+  "server": {
+    "title": "Servidor Media",
+    "preferred": {
+      "title": "Servidor de Streaming preferido",
+      "sub": "Servidor utilizado para la biblioteca y reproducción en directo",
+      "aria": "Servidor de streaming"
+    },
+    "hideDownloads": {
+      "title": "Ocultar descargas activas",
+      "sub": "Oculta el widget de descargas activas y control de cola en el panel Media"
+    },
+    "hideCalendar": {
+      "title": "Ocultar calendario",
+      "sub": "Oculta el widget de calendario de próximos estrenos y emisiones en el panel Media"
+    },
+    "pastDays": {
+      "title": "Ver emisiones de los últimos días",
+      "sub": "Incluye estrenos y emisiones pasadas de los últimos días en el calendario de Sonarr y Radarr",
+      "aria": "Días pasados en calendario",
+      "d3": "Últimos 3 días",
+      "d7": "Últimos 7 días",
+      "d14": "Últimas 2 semanas",
+      "d30": "Último mes"
+    }
+  }
+}

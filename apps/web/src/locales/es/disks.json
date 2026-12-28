@@ -1,0 +1,168 @@
+{
+  "loadError": "No se ha podido cargar el estado del servidor",
+  "noRaid": "No se ha encontrado ningún RAID (o falta montar /proc/mdstat y /sys en el contenedor; ver README).",
+  "raidLabel": {
+    "correcto": "Correcto",
+    "degradado": "Degradado",
+    "reconstruyendo": "Reconstruyendo",
+    "comprobando": "Comprobando"
+  },
+  "diskLevel": {
+    "ok": "ok",
+    "vigilar": "vigilar",
+    "fallo": "fallo"
+  },
+  "task": {
+    "short": "Test corto",
+    "long": "Test largo",
+    "raid": "Comprobación RAID"
+  },
+  "run": {
+    "passed": "Correcto",
+    "running": "En curso",
+    "failed": "Con errores",
+    "aborted": "Interrumpido",
+    "not_started": "No empezó",
+    "unknown": "Sin resultado"
+  },
+  "when": {
+    "today": "hoy {{time}}",
+    "tomorrow": "mañana {{time}}"
+  },
+  "duration": {
+    "min": "{{count}} min",
+    "hourMin": "{{h}} h {{m}} min"
+  },
+  "smart": {
+    "noData": "Sin datos SMART",
+    "ok": "OK",
+    "watch": "Vigilar",
+    "fail": "Fallo"
+  },
+  "raid": {
+    "aria": "RAID {{device}}",
+    "mounted": "montado en {{mount}} · {{size}}",
+    "unmounted": "sin montar o sin datos de Glances",
+    "memberFailed": "fallado",
+    "dontShutDown": "No apagues el servidor hasta que termine.",
+    "usedOf": "{{used}} de {{total}} usados",
+    "facts": {
+      "lastCheck": "Última comprobación",
+      "noData": "sin datos",
+      "result": "Resultado",
+      "duration": "Duración",
+      "mismatches": "Diferencias"
+    },
+    "ubuntuNote": "Ubuntu ya lo comprueba el primer domingo de cada mes"
+  },
+  "disk": {
+    "aria": "Disco {{device}}",
+    "lastTest": "{{task}}: {{status}} · {{when}}",
+    "noSmartYet": "aún sin lectura SMART",
+    "noTestsYet": "sin tests todavía",
+    "hours": "{{value}} h",
+    "years": "{{value}} años",
+    "avgTemp": "media {{value}} °C",
+    "hideDetail": "Ocultar detalle",
+    "showDetail": "Ver detalle",
+    "whyFail": "El disco da errores que no puede corregir. Haz copia de lo que no esté en el RAID y prepara el cambio.",
+    "whyWatch": "El disco ha cambiado sectores dañados por otros de reserva. Si el número sigue subiendo, conviene preparar el cambio. El RAID protege tus datos mientras tanto.",
+    "smartPending": "Aún no hay lectura SMART: Vigiarr la toma a los 2 min de arrancar y luego cada 6 h (si el disco duerme, no lo despierta).",
+    "attrs": {
+      "reallocated": "Reasignados",
+      "pending": "Pendientes",
+      "uncorrectable": "Incorregibles",
+      "powerOn": "Encendido",
+      "maxTemp": "Temperatura máx. 30 días"
+    }
+  },
+  "schedule": {
+    "title": "Mantenimiento programado",
+    "change": "Cambiar",
+    "next": "próximo: {{when}}",
+    "off": "desactivado",
+    "short": {
+      "sub": "todos los discos · 1–2 min",
+      "daily": "cada día · {{hour}}:00"
+    },
+    "long": {
+      "sub": "todos los discos · varias horas",
+      "weekly": "cada {{day}} · {{hour}}:00",
+      "monthly": "primer {{day}} del mes · {{hour}}:00"
+    },
+    "raid": {
+      "title": "Comprobación del RAID",
+      "subOff": "desactivada: Ubuntu ya la hace cada mes",
+      "sub": "todos los RAID",
+      "monthly": "primer {{day}} del mes"
+    }
+  },
+  "history": {
+    "title": "Historial de tests",
+    "hide": "Ocultar",
+    "showAll": "Ver todos ({{count}})",
+    "dockerUnavailable": "Docker no disponible: no se pueden lanzar tests.",
+    "empty": "Todavía no se ha hecho ningún test.",
+    "noErrors": "Sin errores"
+  },
+  "useOf": {
+    "system": "/ (sistema)"
+  },
+  "testAll": {
+    "title": "¿Lanzar el test corto en todos los discos?",
+    "message": "1–2 min cada uno; los discos siguen funcionando.",
+    "confirm": "Iniciar",
+    "starting": "Iniciando…",
+    "started": "{{ok}} de {{total}} iniciados"
+  },
+  "summary": {
+    "raids": "{{count}} RAID",
+    "disks_one": "{{count}} disco",
+    "disks_other": "{{count}} discos",
+    "total": "{{size}} en total",
+    "raidOkNamed": "{{device}} correcto",
+    "raidOk": "RAID correcto",
+    "nextTest": "próximo test: {{when}}"
+  },
+  "list": {
+    "title": "Discos",
+    "testAll": "Probar todos (test corto)",
+    "smartUnavailable": "SMART no disponible: da acceso a los discos a Glances o activa el mantenimiento de discos (ver README).",
+    "cols": {
+      "disk": "Disco",
+      "size": "Tamaño",
+      "use": "Uso",
+      "temp": "Temp.",
+      "powerOn": "Encendido",
+      "lastTest": "Último test"
+    }
+  },
+  "buttons": {
+    "started": "Iniciado",
+    "busy": "Ahora no se puede: hay una tarea en curso o el RAID no está «Correcto»",
+    "toolsUnavailable": "No se encuentra la imagen de Vigiarr para lanzar la tarea",
+    "error": "Error: {{code}}",
+    "longTitle": "¿Iniciar el test largo?",
+    "longMessage": "Tarda varias horas; el disco sigue funcionando mientras tanto.",
+    "confirm": "Iniciar",
+    "raidTitle": "¿Iniciar la comprobación del RAID?",
+    "raidMessage": "Recorre todo el RAID y puede tardar muchas horas.",
+    "checkNow": "Comprobar ahora"
+  },
+  "runs": {
+    "title": "Mantenimiento de discos",
+    "task": {
+      "smart_short": "Test corto",
+      "smart_long": "Test largo",
+      "raid_check": "Comprobación del RAID"
+    },
+    "status": {
+      "running": "En curso",
+      "passed": "Sin errores",
+      "failed": "Con errores",
+      "aborted": "Interrumpido",
+      "not_started": "No se pudo iniciar",
+      "unknown": "Sin resultado"
+    }
+  }
+}

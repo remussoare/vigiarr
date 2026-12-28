@@ -1,0 +1,1891 @@
+/* Home styles copied from the approved sketch (docs/design/2026-10-16-casa-impeccable.html).
+   Each rule lives under .casa so it does not clash with the rest of the panel; colors come from the theme tokens. */
+.casa {
+  --cbg: var(--bg-solid, var(--surface));
+  --s1: var(--surface);
+  --s2: var(--surface-2);
+  --s3: var(--surface-3, var(--surface-2));
+  --line: var(--border);
+  --ink2: var(--ink-2, var(--ink));
+  --mu: var(--muted);
+  --acc: var(--accent, var(--selected-bg));
+  --acc-ink: var(--selected-ink);
+  --lit: var(--c-lit);
+  --lit-bg: var(--c-lit-bg);
+  --bat: var(--c-bat);
+  --home: var(--c-home);
+  --sol: var(--c-sol);
+  --warn: var(--c-warn);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+.casa-page { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.casa button { font-family: inherit; }
+.casa .ms{font-family:'Material Symbols Rounded';font-style:normal;font-weight:normal;font-size:20px;line-height:1;display:inline-grid;place-items:center;font-variation-settings:'FILL' 0,'wght' 350,'opsz' 20}
+.casa .ms.f{font-variation-settings:'FILL' 1,'wght' 350}
+.casa main{padding:22px 26px 28px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.casa .hd{display:flex;align-items:center;gap:16px}
+.casa .hd.hd-home{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px 16px}
+.casa .hd.hd-home.hd-home-estado{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap}
+.casa .hd.hd-home.hd-home-estado .hd-energy{margin:0 auto}
+.casa .hd.hd-home > div:first-child{justify-self:start}
+.casa .hd.hd-home .hd-brand{display:flex;align-items:center;gap:14px;min-width:0;flex-wrap:wrap}
+.casa .hd.hd-home .hd-greet{min-width:0}
+.casa .hd.hd-home .hd-greet h1{white-space:nowrap}
+.casa .hd.hd-home .hd-greet p{white-space:nowrap}
+.casa .hd.hd-home .hd-energy{justify-self:center;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.casa .hd.hd-home .hd-energy .flow{margin-left:0}
+.casa .hd.hd-home .hd-presence{justify-self:end;display:flex;align-items:center;gap:6px}
+.casa .hd.hd-home .hd-presence .people{margin-left:0}
+/* Option D: system pills in header, weather + centered solar + quick actions in second row */
+.casa .hd.hd-sys-top{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap}
+.casa .hd.hd-sys-top .hd-sys-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.casa .hd.hd-sys-top .hd-sys-right .people{margin-left:0}
+.casa .hd.hd-sys-top .hd-sep{width:1px;height:22px;background:var(--line);margin:0 2px}
+.casa .actrow.actrow-d{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px 14px}
+.casa .actrow.actrow-d .actrow-d-left{justify-self:start;display:flex;align-items:center;gap:8px}
+.casa .actrow.actrow-d .actrow-d-center{justify-self:center}
+.casa .actrow.actrow-d .actrow-d-center .flow{margin-left:0}
+.casa .actrow.actrow-d .actrow-d-right{justify-self:end;display:flex;align-items:center;gap:8px}
+@media (max-width: 1080px) {
+  .casa .actrow.actrow-d{display:flex;flex-wrap:wrap;align-items:center}
+  .casa .actrow.actrow-d .actrow-d-center{margin:0 auto}
+  .casa .actrow.actrow-d .actrow-d-right{margin-left:auto}
+}
+@media (max-width: 900px) {
+  .casa .hd.hd-home{display:flex;flex-wrap:wrap;align-items:center}
+  .casa .hd.hd-home .hd-energy{order:3;flex:1 0 100%;display:flex;justify-content:center}
+  .casa .hd.hd-home .hd-presence{margin-left:auto}
+}
+.casa .hd h1{font-family:var(--font-title);font-size:1.5rem;line-height:2rem;font-weight:700;margin:0;letter-spacing:-0.025em}
+.casa .hd p{margin:2px 0 0;font-size:13px;color:var(--mu)}
+.casa .flow{margin-left:auto;display:flex;align-items:center;gap:2px;padding:4px 6px;border-radius:12px;background:var(--s1);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.casa .fs{display:inline-flex;align-items:baseline;gap:5px;padding:5px 8px;font-size:13px}
+.casa .fs .ms{font-size:16px;align-self:center}
+.casa .fs b{font-weight:650}
+.casa .fs small{font-size:12px;color:var(--mu)}
+.casa .fs.off{color:var(--mu)}
+.casa .fs.off b{color:var(--mu);font-weight:500}
+.casa .fs.bat .ms{color:var(--bat)}
+.casa .fs.home .ms{color:var(--home)}
+.casa .fs .ms{color:var(--sol)}
+.casa .fs.off .ms{color:var(--mu)}
+.casa .fl{width:22px;height:2px;border-radius:1px;background:var(--line)}
+.casa .fl.on{background:repeating-linear-gradient(90deg,var(--bat) 0 6px,transparent 6px 10px);background-size:10px 2px;animation:casa-run .8s linear infinite}
+@keyframes casa-run{to{background-position:10px 0}}
+.casa .fsep{width:1px;height:18px;background:var(--line);margin:0 4px}
+.casa .chev{color:var(--mu);font-size:18px}
+.casa .people{display:flex;gap:6px;align-items:center;margin-left:auto}
+.casa .flow + .people{margin-left:0}
+.casa .av{position:relative;width:32px;height:32px;border-radius:16px;background:#e9c8a8;color:#2b1d12;font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.casa .av.b{background:#c9bce6;color:#1d1530}
+.casa .av i{position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:5px;background:#6b6672;border:2px solid var(--cbg)}
+.casa .av i.in{background:var(--bat)}
+.casa .ib{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--s1);color:var(--ink2);display:grid;place-items:center;position:relative;cursor:pointer}
+.casa .ib .dot{position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:4px;background:var(--acc)}
+.casa .ib.sm{width:32px;height:32px}
+.casa .ib:focus-visible,.casa .btn:focus-visible,.casa .room:focus-visible,.casa .seg button:focus-visible,.casa .lnk:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.casa .actrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.casa .wx{display:flex;gap:8px;align-items:center;height:40px;padding:0 14px 0 10px;border-radius:12px;background:var(--s1);border:1px solid var(--line);font:inherit;font-size:13px;color:var(--ink2);text-decoration:none;cursor:pointer;transition:border-color .15s,background .15s}
+.casa .wx:hover{border-color:var(--acc);background:var(--s2)}
+.casa .wx .ms{color:#e9d27a;font-size:20px}
+.casa .wx b{font-size:16px;color:var(--ink)}
+.casa .wx.wx-card{height:auto;min-height:46px;padding:6px 12px 6px 10px;gap:9px;text-align:left;border-radius:12px}
+.casa .wx.wx-card .ms{font-size:24px;flex:none}
+.casa .wx.wx-card .wx-card-body{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.2}
+.casa .wx.wx-card .wx-card-top{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.casa .wx.wx-card .wx-card-top b{font-size:15px;font-weight:700;color:var(--ink)}
+.casa .wx.wx-card .wx-card-top span{font-size:12px;color:var(--ink2);font-weight:500}
+.casa .wx.wx-card .wx-card-sub{font-size:11px;color:var(--mu);white-space:nowrap}
+.casa .acts{display:flex;gap:8px;flex-wrap:nowrap;align-items:center}
+.casa .acts .btn{white-space:nowrap;flex:none}
+.casa .actrow-right{margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.casa .btn{display:inline-flex;gap:8px;align-items:center;height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--s2);color:var(--ink);font:600 13px/1 var(--font-body),sans-serif;cursor:pointer}
+.casa .btn .ms{font-size:18px;color:var(--ink2)}
+.casa .btn small{font-weight:500;font-size:12px;color:var(--mu)}
+.casa .btn:hover{background:var(--s3)}
+.casa .btn.pri{background:var(--lit);border-color:var(--lit);color:#2a1b06}
+.casa .btn.pri .ms,.casa .btn.pri small{color:#4a3410}
+.casa .btn.sm{height:32px;padding:0 12px;font-size:12.5px}
+.casa .btn.slide .trk{width:46px;height:24px;border-radius:12px;background:var(--cbg);border:1px solid var(--line);position:relative;margin-left:4px}
+.casa .btn.slide .trk i{position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:9px;background:var(--ink);color:var(--cbg);display:grid;place-items:center}
+.casa .cols {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.casa .casa-rooms-col { grid-area: rooms; min-width: 0; }
+.casa .cols .cams, .casa .casa-center-col {
+  grid-area: cams;
+  max-width: none;
+  width: 100%;
+  min-width: 0;
+}
+.casa .cols .cams .cg {
+  max-width: none;
+  width: 100%;
+}
+.casa .cols .cams .cg .cam .img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.casa .casa-side-col { grid-area: side; }
+
+@media (max-width: 859px) {
+  .casa .cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "rooms"
+      "cams"
+      "side";
+  }
+}
+
+@media (min-width: 860px) and (max-width: 1239px) {
+  .casa .cols.with-cams.with-side {
+    grid-template-columns: minmax(280px, 1fr) minmax(260px, 300px);
+    grid-template-areas:
+      "rooms side"
+      "cams  side";
+  }
+  .casa .cols.no-cams.with-side {
+    grid-template-columns: minmax(340px, 1.3fr) minmax(280px, 320px);
+    grid-template-areas: "rooms side";
+  }
+  .casa .cols.with-cams.no-side {
+    grid-template-columns: minmax(260px, max-content) minmax(300px, 1fr);
+    grid-template-areas: "rooms cams";
+  }
+  .casa .cols.no-cams.no-side {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "rooms";
+  }
+}
+
+@media (min-width: 1240px) {
+  .casa .cols.with-cams.with-side {
+    grid-template-columns: minmax(260px, max-content) minmax(300px, 1fr) minmax(260px, 310px);
+    grid-template-areas: "rooms cams side";
+  }
+  .casa .cols.no-cams.with-side {
+    grid-template-columns: minmax(340px, 1.35fr) minmax(280px, 320px);
+    grid-template-areas: "rooms side";
+  }
+  .casa .cols.with-cams.no-side {
+    grid-template-columns: minmax(260px, max-content) minmax(300px, 1fr);
+    grid-template-areas: "rooms cams";
+  }
+  .casa .cols.no-cams.no-side {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "rooms";
+  }
+}
+.casa .floor{margin-bottom:18px}
+.casa .fh{display:flex;align-items:center;gap:10px;margin:0 2px 8px}
+.casa .fh h2{font-size:15px;font-weight:700;margin:0}
+.casa .fh span{font-size:12.5px;color:var(--mu)}
+.casa .lnk{margin-left:auto;background:none;border:0;color:var(--acc);font:600 12.5px var(--font-body),sans-serif;cursor:pointer;padding:4px 2px;border-radius:6px}
+.casa .lnk.lnk-icon{width:28px;height:28px;padding:0;border-radius:8px;display:grid;place-items:center;color:var(--mu);transition:background .15s,color .15s}
+.casa .lnk.lnk-icon:hover{background:var(--s2);color:var(--ink)}
+.casa .lnk.lnk-icon.lit{color:var(--lit)}
+.casa .lnk.lnk-icon.lit:hover{background:var(--lit-bg);color:var(--lit)}
+.casa .lnk.lnk-icon .ms{font-size:18px}
+.casa .rooms{list-style:none;margin:0;padding:0;background:transparent;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.casa .rooms li+li{border-top:1px solid var(--line)}
+.casa .room{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer}
+.casa .room:hover{background:var(--s2)}
+.casa .ri{width:34px;height:34px;border-radius:10px;background:var(--s3);color:var(--ink2);font-size:19px;flex:none}
+.casa .room.on .ri{background:var(--lit-bg);color:var(--lit)}
+.casa .rn{flex:1;min-width:0;display:flex;flex-direction:column}
+.casa .rn b{font-size:14px;font-weight:650}
+.casa .rn small{font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.casa .tags{display:flex;gap:6px}
+.casa .t{display:inline-flex;gap:3px;align-items:center;height:24px;padding:0 8px;border-radius:7px;background:var(--s3);color:var(--ink2);font-size:12px;font-weight:600}
+.casa .t .ms{font-size:14px;color:var(--mu)}
+.casa .t.lit{background:var(--lit-bg);color:var(--lit)}
+.casa .t.lit .ms{color:var(--lit)}
+.casa .go{color:var(--mu);font-size:18px}
+.casa .cams .seg{margin-bottom:10px}
+.casa .seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--s1);border:1px solid var(--line)}
+.casa .seg button{all:unset;padding:6px 12px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--mu);cursor:pointer}
+.casa .seg button.on{background:var(--s3);color:var(--ink)}
+.casa .cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.casa .cam{position:relative;margin:0}
+.casa .img{aspect-ratio:16/9;border-radius:12px;display:grid;place-items:center;color:#ffffff40}
+.casa .cam figcaption{position:absolute;left:8px;bottom:8px;font-size:12px;font-weight:600;color:#fff;background:#000a;padding:3px 8px;border-radius:6px;display:flex;gap:6px;align-items:center}
+.casa .live{width:6px;height:6px;border-radius:3px;background:#ef5350}
+.casa .mv{position:absolute;top:8px;right:8px;height:26px;padding:0 8px;border-radius:7px;background:var(--warn);color:#2a1b06;display:grid;place-items:center;box-shadow:0 2px 6px #0006}
+.casa .mv .ms{font-size:16px}
+.casa .dlg{width:min(860px,86%);background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;box-shadow:0 24px 60px #000a}
+.casa .dh{display:flex;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.casa .dh h2{margin:0;font-size:17px}
+.casa .dh p{margin:2px 0 0;font-size:12.5px;color:var(--mu)}
+.casa .dh .btn{margin-left:auto}
+.casa .dg{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:10px}
+.casa .dg h3{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin:14px 2px 8px}
+.casa .dg h3 span{font-weight:500;color:var(--mu)}
+.casa .list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.casa .list li{display:flex;align-items:center;gap:12px;padding:9px 12px}
+.casa .list li+li{border-top:1px solid var(--line)}
+.casa .li{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+.casa .li>.ms{grid-row:span 2;font-size:19px;color:var(--ink2)}
+.casa .li b{font-size:13.5px;font-weight:600}
+.casa .li small{font-size:12px;color:var(--mu)}
+.casa .blind .li{grid-template-columns:1fr}
+.casa .bi{width:30px;height:30px;border-radius:9px;background:#86c3ff1f;color:var(--home);font-size:18px}
+.casa .rng{width:96px;height:4px;border-radius:2px;background:var(--s3)}
+.casa .rng i{display:block;height:100%;border-radius:2px;background:var(--home)}
+.casa .bb{display:flex;gap:4px}
+.casa .bb button{all:unset;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink2);cursor:pointer}
+.casa .bb .ms{font-size:16px}
+.casa .sw{width:40px;height:24px;border-radius:12px;background:var(--s3);position:relative;flex:none}
+.casa .sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:9px;background:var(--ink2);transition:left .18s cubic-bezier(.2,.8,.2,1)}
+.casa .sw.on{background:var(--lit)}
+.casa .sw.on i{left:19px;background:#fff}
+.casa .clima{border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px}
+.casa .ch{display:flex;align-items:center;gap:10px}
+.casa .ci{width:30px;height:30px;border-radius:9px;background:#a48cf522;color:var(--acc);font-size:18px}
+.casa .ch .li{grid-template-columns:1fr}
+.casa .big{font-size:26px;font-weight:650;color:var(--acc)}
+.casa .tr{position:relative;height:10px;border-radius:5px;background:var(--s3);margin:18px 4px 0}
+.casa .fill{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--acc)}
+.casa .kn{position:absolute;top:50%;width:22px;height:22px;border-radius:11px;background:#fff;transform:translate(-50%,-50%);box-shadow:0 2px 6px #0008}
+.casa .tk{position:relative;height:8px;margin:8px 4px 0}
+.casa .tk i{position:absolute;width:1px;height:4px;background:var(--line)}
+.casa .tk i.b{height:8px;background:var(--mu)}
+.casa .tl{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin:2px 2px 0}
+.casa .energy-wrap{display:flex;flex-direction:column;gap:16px}
+.casa .eg{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.casa .ecol{display:flex;flex-direction:column;gap:16px;height:100%}
+.casa .ecol > .pane:last-child{flex:1;display:flex;flex-direction:column}
+.casa .ecol > .pane:last-child .bars{flex:1;height:auto;min-height:130px}
+.casa .eg2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.casa .pane{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.casa .ph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.casa .ph h2{font-size:15px;font-weight:700;margin:0}
+.casa .ph p{margin:0;font-size:12.5px;color:var(--mu)}
+.casa .ph .inv{margin-left:auto;font-size:12.5px;color:var(--ink2)}
+.casa .ph .ok{display:inline-block;width:7px;height:7px;border-radius:4px;background:var(--bat);margin-right:6px}
+.casa .hw{position:relative;margin-top:6px}
+.casa .hsvg{width:100%;display:block}
+.casa .flow{}
+.casa .hs .flow.on{filter:none}
+.casa .hs svg .flow{stroke-width:3}
+.casa .hs svg .flow.grn.on,.casa .hs svg .flow.sky.on{filter:none}
+.casa .hl{position:absolute;display:flex;flex-direction:column;white-space:nowrap}
+.casa .hl.r{transform:translateX(-100%);text-align:right}
+.casa .hl .k{font-size:12px;color:var(--mu);font-weight:600}
+.casa .hl b{font-size:24px;font-weight:650;line-height:1.15}
+.casa .hl small{font-size:12px;color:var(--mu)}
+.casa .hl.sol b{color:var(--sol)}
+.casa .hl.home b{color:var(--home)}
+.casa .hl.bat b{color:var(--bat)}
+.casa .hl.off b{color:var(--ink2)}
+.casa .num{font-variant-numeric:tabular-nums}
+.casa .ph .num{margin-left:auto;font-size:15px;color:var(--bat)}
+.casa .stack{display:flex;height:28px;border-radius:8px;overflow:hidden;margin-top:12px;font-size:12px;font-weight:700}
+.casa .stack i{font-style:normal;display:flex;align-items:center;padding:0 8px;white-space:nowrap}
+.casa .stack .s{background:var(--sol);color:#2a1b06}
+.casa .stack .b{background:var(--bat);color:#0d2416}
+.casa .stack .r{background:var(--s3);color:var(--ink2)}
+.casa .note{font-size:12.5px;color:var(--mu);margin:10px 0 0}
+.casa .lg{margin-left:auto;font-size:12px;color:var(--mu);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.casa .lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.casa .lg .p1{background:var(--sol)}
+.casa .lg .p2{background:var(--c-sol-2, #c98f2e)}
+.casa .lg .cs{background:var(--home)}
+.casa .lg .cg{background:#5ad48a55}
+.casa .lg .dg{background:#f2b54433}
+.casa .lg .td{background:var(--sol)}
+.casa .lg .ta{background:var(--bat)}
+.casa .lg .tb{background:var(--acc)}
+.casa .bars{display:flex;gap:10px;height:120px;margin-top:14px}
+.casa .bd{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;column-gap:3px}
+.casa .st{display:flex;flex-direction:column-reverse;justify-content:flex-start}
+.casa .st i{display:block;border-radius:3px 3px 0 0}
+.casa .st .p1{background:var(--sol)}
+.casa .st .p2{background:var(--c-sol-2, #c98f2e)}
+.casa .st .cs{background:var(--home);opacity:.85}
+.casa .bd span{grid-column:span 2;text-align:center;font-size:12px;color:var(--mu);margin-top:4px}
+.casa .led{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+.casa .led th{text-align:left;font-weight:500;color:var(--ink2);padding:9px 0;border-top:1px solid var(--line)}
+.casa .led td{padding:9px 0 9px 14px;border-top:1px solid var(--line);color:var(--mu)}
+.casa .led td.num{color:var(--ink);font-weight:650;text-align:right;white-space:nowrap}
+.casa .led td.bar{width:104px;min-width:84px}
+.casa .led tr:first-child th,.casa .led tr:first-child td{border-top:0}
+.casa .mb{display:block;height:4px;border-radius:2px;background:var(--s3)}
+.casa .mb i{display:block;height:100%;border-radius:2px;background:var(--sol)}
+.casa .ch2{width:100%;height:120px;display:block;margin-top:12px}
+.casa .zc{fill:#5ad48a14}
+.casa .zd{fill:#f2b5440a}
+.casa .soc{fill:none;stroke:var(--bat);stroke-width:2.5}
+.casa .tl{fill:none;stroke-width:2}
+.casa .tl.td{stroke:var(--sol)}
+.casa .tl.ta{stroke:var(--bat)}
+.casa .tl.tb{stroke:var(--acc)}
+.casa .ax{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin-top:4px}
+.casa .warnp{color:var(--warn)!important}
+.casa .ph .seg{margin-left:auto}
+.casa .sum{font-size:13px;color:var(--ink2);margin:12px 0 4px}
+.casa .sum b{color:var(--ink)}
+.casa .evt{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.casa .evt th{font-size:12px;font-weight:600;color:var(--mu);text-align:left;padding:8px 10px 8px 0}
+.casa .evt td{padding:9px 10px 9px 0;border-top:1px solid var(--line);color:var(--ink2)}
+.casa .evt .num{text-align:right}
+.casa .evt td.num{color:var(--ink);font-weight:600}
+.casa .sb{display:inline-block;width:80px;height:4px;border-radius:2px;background:var(--s3);margin-right:8px;vertical-align:middle}
+.casa .sb i{display:block;height:100%;border-radius:2px;background:var(--sol)}
+.casa .hs svg .flow.amb{stroke:#f2b54433}
+.casa .hd.m h1{font-size:20px}
+.casa .cell{fill:#1d3a6e;stroke:#6f9be8;stroke-width:.8}
+.casa .pin{fill:#f2b544}
+.casa .pint{font-size:12px;font-weight:700;text-anchor:middle;fill:#2a1b06}
+.casa .box{fill:#e9e5ef;stroke:#0005}
+.casa .boxt{font-size:7px;font-weight:700;text-anchor:middle;fill:#444}
+.casa .pole{stroke:var(--h-pole, #ffffff59);stroke-width:2;fill:none}
+.casa .hsvg .flow{fill:none;stroke-width:3;stroke-linecap:round;stroke:var(--h-flow-off, #ffffff1f)}
+.casa .hsvg .flow.on{stroke-dasharray:6 9;animation:casa-fl 1s linear infinite}
+@keyframes casa-fl{to{stroke-dashoffset:-15}}
+.casa .hsvg .flow.grn.on{stroke:var(--bat)}
+.casa .hsvg .flow.sky.on{stroke:var(--home)}
+.casa .hsvg .flow.amb{stroke:#f2b54440;stroke-dasharray:2 6}
+.casa .car{fill:var(--h-car, #3a3346);stroke:var(--h-car-stroke, #ffffff52);stroke-width:1.2}
+.casa .carw{fill:var(--h-car-w, #86c3ff2e);stroke:var(--h-car-stroke, #ffffff2e)}
+.casa .rail{stroke:var(--h-pole, #ffffff59);stroke-width:2.5;stroke-linecap:round}
+.casa .line{stroke:var(--h-flow-off, #ffffff1f)}
+.casa .lamp{fill:var(--h-car-lamp, #fff3c4)}
+.casa .grille{fill:var(--h-car-grille, #1a1620);stroke:var(--h-car-stroke, #ffffff40)}
+.casa .tyre{fill:var(--h-car-tyre, #0b0a0e)}
+.casa .evt td.h{color:var(--ink2);font-weight:500;text-align:left}
+.casa .lts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.casa .lt{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--s2);cursor:pointer}
+.casa .lt:hover{background:var(--s3)}
+.casa .lt:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.casa .lt{text-align:left;justify-content:flex-start}
+.casa .lt>.ms{font-size:20px;color:var(--ink2)}
+.casa .lt>span:not(.ms){flex:1;display:flex;flex-direction:column;align-items:flex-start}
+.casa .lt b{font-size:13.5px;font-weight:600}
+.casa .lt small{font-size:12px;color:var(--mu)}
+.casa .lt .d{width:8px;height:8px;border-radius:4px;background:var(--s3)}
+.casa .lt.on{background:var(--lit-bg);border-color:#f2b54499}
+.casa .lt.on>.ms,.casa .lt.on small{color:var(--lit)}
+.casa .lt.on .d{background:var(--lit)}
+.casa .cols .rooms{display:grid;grid-template-columns:1fr 1fr}
+.casa .cols .rooms li+li{border-top:0}
+.casa .cols .rooms li{border-top:1px solid var(--line)}
+.casa .cols .rooms li:nth-child(-n+2){border-top:0}
+.casa .cols .rooms li:nth-child(odd){border-right:1px solid var(--line)}
+.casa .cols .room{padding:10px 12px;gap:10px}
+.casa .cols .rn small{max-width:100%}
+.casa .cols .rooms{border:0;border-radius:0;overflow:visible;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.casa .cols .rooms li,.casa .cols .rooms li+li,.casa .cols .rooms li:nth-child(odd){border:0}
+.casa .cols .room{background:var(--s2);border:1px solid var(--line);border-radius:12px}
+.casa .cols .room:hover{background:var(--s3)}
+.casa .cols .room.on{background:var(--lit-bg);border-color:#f2b54499}
+
+/* Room tiles view on Home: width equal to Lights (minmax(118px, 1fr)) and identical fixed height */
+.casa .cols .rooms.view-baldosas {
+  display: grid;
+  grid-template-columns: repeat(var(--rb-cols, 3), minmax(118px, 1fr)) !important;
+  gap: 8px !important;
+}
+.casa .room.room-baldosa {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  height: 108px !important; /* Strictly identical height on all tiles */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.15s, border-color 0.15s;
+}
+.casa .room.room-baldosa:hover {
+  background: var(--s3);
+}
+.casa .room.room-baldosa.on {
+  background: var(--lit-bg);
+  border-color: #f2b54499;
+}
+.casa .room.room-baldosa .rb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 22px;
+}
+.casa .room.room-baldosa .ri {
+  font-size: 20px;
+  color: var(--mu);
+  line-height: 1;
+}
+.casa .room.room-baldosa.on .ri {
+  color: var(--lit);
+}
+.casa .room.room-baldosa .rb-temp {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.casa .room.room-baldosa .rb-temp.none {
+  opacity: 0.35;
+  font-size: 11px;
+  font-weight: 500;
+}
+.casa .room.room-baldosa .rb-mid {
+  width: 100%;
+  margin: 2px 0;
+}
+.casa .room.room-baldosa .rb-name {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.casa .room.room-baldosa .rb-bottom {
+  width: 100%;
+  height: 20px;
+  display: flex;
+  align-items: center;
+}
+.casa .room .rb-actives {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  overflow: hidden;
+  width: 100%;
+}
+.casa .room .rb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--s3);
+  color: var(--mu);
+  flex-shrink: 0;
+}
+.casa .room .rb-chip .ms {
+  font-size: 13px;
+  color: inherit;
+}
+.casa .room .rb-chip.c-light {
+  background: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+}
+.casa .room .rb-chip.c-media {
+  background: rgba(192, 132, 252, 0.14);
+  color: #c084fc;
+}
+.casa .room .rb-chip.c-climate {
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+}
+.casa .room .rb-chip.c-blind {
+  background: var(--s3);
+  color: var(--ink);
+}
+.casa .room .rb-chip.c-appliance {
+  background: rgba(52, 211, 153, 0.14);
+  color: #34d399;
+}
+.casa .room .rb-chip.c-garage {
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+}
+.casa .room .rb-muted {
+  font-size: 11px;
+  color: var(--mu);
+  opacity: 0.65;
+}
+
+/* Tile variant 3: States in the center (above the name) and name resting at the bottom */
+.casa .room.room-baldosa.v3 .rb-mid {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  margin: 2px 0;
+}
+.casa .room.room-baldosa.v3 .rb-bottom {
+  display: block;
+  height: 20px;
+  line-height: 20px;
+}
+
+/* Side column of Home (Server, Docker, Vertical Media) */
+.casa .casa-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.casa .casa-summary-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+/* Single-line horizontal Server & Docker pills on Home */
+.casa .c-sys-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.casa .c-sys-pills.inline {
+  margin-bottom: 0;
+}
+.casa .c-sys-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 7px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+  transition: border-color .15s, background .15s;
+}
+.casa .c-sys-pill:hover {
+  border-color: var(--acc);
+  background: var(--s2);
+}
+.casa .c-sys-meta {
+  color: var(--ink2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+/* 2-row room card (tarjetas-2): row 1 = icon + name + temp + arrow; row 2 = active devices */
+.casa .room.room-card-2 {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 10px 14px;
+}
+.casa .room.room-card-2.on {
+  background: color-mix(in srgb, var(--lit-bg) 55%, transparent);
+}
+.casa .room.room-card-2 .rc2-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.casa .room.room-card-2 .rc2-bottom {
+  display: flex;
+  align-items: center;
+  padding-left: 44px;
+  min-height: 18px;
+}
+.casa .c-sum-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.casa .c-sum-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.casa .c-sum-title {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: var(--ink);
+  transition: color 0.15s;
+}
+.casa .c-sum-title:hover {
+  color: var(--acc);
+}
+.casa .c-sum-title b {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.casa .c-sum-icon {
+  font-size: 19px;
+  color: var(--acc);
+}
+.casa .c-sum-arrow {
+  font-size: 17px;
+  color: var(--mu);
+  transition: transform 0.15s;
+}
+.casa .c-sum-title:hover .c-sum-arrow {
+  transform: translateX(2px);
+  color: var(--acc);
+}
+.casa .c-sum-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--s2);
+  color: var(--ink2);
+  border: 1px solid var(--line);
+}
+.casa .c-dot {
+  display: inline-block;
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: var(--mu);
+  flex-shrink: 0;
+}
+.casa .c-dot.ok {
+  background: #10b981;
+}
+.casa .c-dot.warn {
+  background: #f59e0b;
+}
+.casa .c-dot.bad {
+  background: #ef4444;
+}
+.casa .c-dot.off {
+  background: var(--mu);
+}
+.casa .c-sum-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.casa .c-sum-quick-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 2px;
+}
+.casa .c-sum-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  color: var(--ink2);
+}
+.casa .c-sum-mini-pill .ms {
+  font-size: 13px;
+  color: var(--mu);
+}
+.casa .c-sum-mini-pill.ok {
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.25);
+  background: rgba(16, 185, 129, 0.08);
+}
+.casa .c-sum-mini-pill.ok .ms {
+  color: #10b981;
+}
+.casa .c-sum-mini-pill.warn {
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.3);
+  background: rgba(245, 158, 11, 0.08);
+}
+.casa .c-sum-mini-pill.warn .ms {
+  color: #f59e0b;
+}
+.casa .c-sum-mini-pill.bad {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.3);
+  background: rgba(239, 68, 68, 0.08);
+}
+.casa .c-sum-mini-pill.bad .ms {
+  color: #ef4444;
+}
+.casa .c-sum-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.casa .c-sum-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.casa .c-sum-metric-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.casa .c-sum-lbl {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mu);
+}
+.casa .c-sum-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.casa .c-sum-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--s3);
+  overflow: hidden;
+}
+.casa .c-sum-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--acc);
+  transition: width 0.3s ease;
+}
+.casa .c-sum-bar-fill.warn {
+  background: #f59e0b;
+}
+.casa .c-sum-bar-fill.bad {
+  background: #ef4444;
+}
+.casa .c-sum-sub {
+  font-size: 11px;
+  color: var(--mu);
+}
+/* Gauges with circular dials (CPU and RAM) in a single row */
+.casa .c-sum-gauges-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.casa .c-sum-gauge-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.casa .c-sum-gauge-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+  flex: 1;
+}
+.casa .c-sum-gauge-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+.casa .c-sum-gauge-title {
+  font-size: 11.5px;
+  font-weight: 750;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+.casa .c-sum-gauge-pct {
+  display: none;
+}
+.casa .c-sum-gauge-sub {
+  font-size: 10.5px;
+  color: var(--mu);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+.casa .c-sum-fs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+.casa .c-sum-fs .fs-icon {
+  font-size: 15px;
+  color: var(--mu);
+}
+.casa .c-sum-fs .fs-mount {
+  font-weight: 650;
+  color: var(--ink);
+}
+.casa .c-sum-fs .fs-val {
+  margin-left: auto;
+  color: var(--mu);
+  font-size: 11px;
+}
+
+/* Containers */
+.casa .c-sum-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.casa .c-sum-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  color: var(--ink2);
+}
+.casa .c-sum-chip.alert {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+}
+.casa .c-sum-chip.update {
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.3);
+  color: #3b82f6;
+}
+.casa .c-sum-chip.update .ms {
+  font-size: 13px;
+}
+.casa .c-sum-sep {
+  color: var(--mu);
+  opacity: 0.5;
+}
+.casa .c-sum-c-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.casa .c-sum-c-card {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  min-width: 0;
+  box-sizing: border-box;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.15s, border-color 0.15s;
+}
+.casa .c-sum-c-card:hover {
+  background: var(--s3);
+  border-color: var(--line);
+}
+.casa .c-sum-c-card:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.casa .c-sum-c-icon {
+  width: 38px;
+  height: 38px;
+  padding: 5px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--s3);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex-shrink: 0;
+}
+.casa .c-sum-c-icon .c-icon-img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: 4px;
+}
+.casa .c-sum-c-icon .c-icon-fallback {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--ink2);
+}
+.casa .c-sum-c-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--s2);
+}
+.casa .c-sum-c-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+  flex: 1;
+}
+.casa .c-sum-c-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+.casa .c-sum-c-name {
+  font-size: 11.5px;
+  font-weight: 750;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+.casa .c-sum-c-sub {
+  font-size: 10.5px;
+  color: var(--mu);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+.casa .c-sum-c-cpu {
+  color: var(--ink2);
+  font-weight: 600;
+}
+.casa .c-sum-c-mem {
+  color: var(--mu);
+}
+.casa .c-sum-ft {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+.casa .c-sum-lnk {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--acc);
+  cursor: pointer;
+  padding: 3px 6px;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+.casa .c-sum-lnk:hover {
+  background: var(--s2);
+}
+.casa .c-sum-lnk .ms {
+  font-size: 14px;
+}
+.casa .c-sum-empty,
+.casa .c-sum-loading {
+  font-size: 12px;
+  color: var(--mu);
+  padding: 8px 4px;
+}
+.casa .c-sum-empty-lnk {
+  display: inline-block;
+  font-size: 11.5px;
+  color: var(--acc);
+  font-weight: 600;
+  text-decoration: none;
+  margin-top: 4px;
+}
+
+/* Vertical card of new media items in the side column */
+.casa .c-media-vert-card {
+  padding: 0;
+}
+.casa .c-media-vert-filter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  padding: 3px;
+  border-radius: 9px;
+  margin-bottom: 2px;
+}
+.casa .c-media-filter-btn {
+  all: unset;
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mu);
+  padding: 4px 6px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.casa .c-media-filter-btn:hover {
+  color: var(--ink);
+}
+.casa .c-media-filter-btn.active {
+  background: var(--s1);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  font-weight: 700;
+}
+.casa .c-media-vert-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.casa .c-media-vert-item {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--s2);
+  border: 1px solid transparent;
+  cursor: pointer;
+  box-sizing: border-box;
+  width: 100%;
+  transition: background 0.15s, border-color 0.15s;
+}
+.casa .c-media-vert-item:hover {
+  background: var(--s3);
+  border-color: var(--line);
+}
+.casa .c-media-vert-item:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.casa .c-media-vert-poster {
+  width: 36px;
+  height: 52px;
+  border-radius: 6px;
+  background: var(--s3);
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+}
+.casa .c-media-vert-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.casa .c-media-vert-fallback {
+  font-size: 18px;
+  color: var(--mu);
+}
+.casa .c-media-vert-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.casa .c-media-vert-title {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.casa .c-media-vert-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+.casa .c-media-vert-type {
+  display: inline-flex;
+  align-items: center;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.casa .c-media-vert-type.movie {
+  background: rgba(245, 158, 11, 0.12);
+  color: #f59e0b;
+}
+.casa .c-media-vert-type.tv {
+  background: rgba(192, 132, 252, 0.12);
+  color: #c084fc;
+}
+.casa .c-media-vert-sub {
+  color: var(--mu);
+}
+.casa .c-media-vert-rating {
+  margin-left: auto;
+  color: #f59e0b;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+/* Center column (Cameras + Movies under cameras) */
+.casa .casa-center-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Card of recently added movies and series placed below the cameras */
+.casa .c-media-cams-card {
+  padding: 0;
+  gap: 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+.casa .c-media-cams-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  padding: 2px;
+  border-radius: 8px;
+}
+.casa .c-media-cams-filter .c-media-filter-btn {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+.casa .c-media-cams-body {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+.casa .c-media-cams-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 4px;
+  width: 100%;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.casa .c-media-cams-row::-webkit-scrollbar {
+  height: 4px;
+}
+.casa .c-media-cams-row::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 2px;
+}
+.casa .c-media-cams-item {
+  all: unset;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  cursor: pointer;
+  flex: 0 0 68px;
+  width: 68px;
+  min-width: 68px;
+  box-sizing: border-box;
+}
+.casa .c-media-cams-item:hover .c-media-cams-title {
+  color: var(--acc);
+}
+.casa .c-media-cams-poster {
+  position: relative;
+  width: 68px;
+  height: 96px;
+  border-radius: 9px;
+  background: var(--s3);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.casa .c-media-cams-item:hover .c-media-cams-poster {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  border-color: var(--acc);
+}
+.casa .c-media-cams-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.casa .c-media-cams-fallback {
+  font-size: 22px;
+  color: var(--mu);
+}
+.casa .c-media-cams-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+  color: #f59e0b;
+  font-size: 10px;
+  font-weight: 750;
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  line-height: 1.2;
+}
+.casa .c-media-cams-title {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.25;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.casa .c-media-cams-sub {
+  font-size: 10px;
+  color: var(--mu);
+  line-height: 1.2;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+
+
+/* ---- Added for the real app (the sketch is a mockup) ---- */
+.casa .cam .img { position: relative; overflow: hidden; }
+.casa .cam .img img,
+.casa .cam .img video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.casa .cam .img .ms { position: absolute; }
+.casa .cam .img img + .ms,
+.casa .cam .img video + .ms { display: none; }
+.casa .cam button.cambtn { all: unset; display: block; width: 100%; cursor: pointer; border-radius: 12px; }
+.casa .cam button.cambtn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.casa .btn:disabled { opacity: .5; cursor: default; }
+.casa .btn.slide { position: relative; user-select: none; touch-action: none; }
+.casa .btn.slide .trk { cursor: grab; }
+.casa .btn.slide .trk i { transition: left .18s cubic-bezier(.2,.8,.2,1); }
+.casa .btn.slide .trk.drag i { transition: none; }
+.casa .rooms.stale, .casa .stale { opacity: .55; }
+.casa .down { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--lit-bg); border: 1px solid #f2b54466; color: var(--lit); font-size: 13.5px; font-weight: 600; }
+.casa .down .ms { font-size: 20px; }
+.casa .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px; border-radius: 16px; border: 1px dashed var(--line); background: var(--s1); max-width: 560px; }
+.casa .empty h2 { margin: 0; font-size: 17px; }
+.casa .empty p { margin: 0; color: var(--mu); font-size: 14px; line-height: 1.5; }
+.casa .empty a.btn { text-decoration: none; }
+.casa .seg button[aria-pressed='true'] { background: var(--s3); color: var(--ink); }
+.casa .btn { text-decoration: none; }
+.casa a.flow { text-decoration: none; }
+.casa .hd .people .av { text-decoration: none; }
+.casa .toasts { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: 96px; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.casa .toast { background: var(--s3); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; font-size: 13.5px; font-weight: 600; box-shadow: 0 12px 30px #0008; pointer-events: auto; }
+@media (min-width: 768px) { .casa .toasts { bottom: 28px; } }
+/* Room window */
+dialog.casa-dlg { border: 0; padding: 0; background: transparent; color: inherit; max-width: none; max-height: none; width: 100vw; height: 100dvh; overflow: auto; }
+dialog.casa-dlg::backdrop { background: #0b0a0ecc; }
+dialog.casa-dlg[open] { display: grid; place-items: center; }
+dialog.casa-dlg .dlg { width: min(860px, 92vw); max-height: 92dvh; overflow: auto; }
+dialog.casa-dlg .cam .img { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; }
+dialog.casa-dlg .cam .img:fullscreen,
+dialog.casa-dlg .cam .img:-webkit-full-screen,
+dialog.casa-dlg .cam .img.is-fs { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; aspect-ratio: auto; border-radius: 0; background: #000; z-index: 60; }
+dialog.casa-dlg .cam .img img,
+dialog.casa-dlg .cam .img video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.casa .dh .ri { display: grid; place-items: center; }
+.casa .lt .d { flex: none; }
+.casa .rng { position: relative; cursor: pointer; }
+.casa .rng input[type=range], .casa .bri input[type=range], .casa .vol input[type=range] { accent-color: var(--acc); }
+.casa .bri { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+.casa .bri input { flex: 1; }
+.casa .bri small { color: var(--mu); font-size: 12px; min-width: 34px; text-align: right; }
+.casa .lt-wrap { display: flex; flex-direction: column; gap: 6px; }
+.casa .lt-wrap.on .lt { background: var(--lit-bg); border-color: #f2b54499; }
+.casa .colors { display: flex; gap: 8px; padding: 2px; }
+.casa .colors button { all: unset; width: 24px; height: 24px; border-radius: 12px; cursor: pointer; border: 2px solid transparent; box-sizing: border-box; }
+.casa .colors button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.casa .modes { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.casa .modes button { all: unset; box-sizing: border-box; cursor: pointer; height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; }
+.casa .modes button[aria-pressed='true'] { background: var(--s3); color: var(--ink); border-color: var(--acc); }
+.casa .modes button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.casa .tr { touch-action: none; cursor: pointer; }
+.casa .tr:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; }
+.casa details.more { margin-top: 10px; font-size: 13px; color: var(--ink2); }
+.casa details.more summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.casa details.more select { margin: 4px 0 8px; background: var(--s2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.casa .list li .btn.sm { margin-left: auto; }
+.casa .typecard { margin-bottom: 18px; }
+.casa .grpbar { display: flex; gap: 8px; margin: 0 0 10px; flex-wrap: wrap; }
+.casa .secdev { display: flex; flex-direction: column; gap: 6px; }
+.casa .zlabel { color: var(--mu); font-size: 12px; font-weight: 500; }
+.casa .lt.has-zone small + small { display: block; }
+.casa .badge-off { color: var(--warn); font-size: 12px; }
+.casa .hsvg .flow.on { }
+@media (prefers-reduced-motion: reduce) {
+  .casa .hsvg .flow.on, .casa .fl.on { animation: none; }
+  .casa .btn.slide .trk i, .casa .sw i { transition: none; }
+}
+
+/* ---- Narrow screens (in the sketch, the "mobile") ---- */
+@media (max-width: 1100px) {
+  .casa .eg { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .casa .dg { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .casa .eg2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .casa .hd h1 { font-size: 20px; }
+  .casa .hd { flex-wrap: wrap; }
+  .casa .flow { margin: 0; flex-wrap: wrap; justify-content: center; order: 3; width: 100%; }
+  .casa .fs small { display: none; }
+  .casa .fl { width: 12px; }
+  .casa .actrow { flex-direction: column; }
+  .casa .wx { height: 40px; }
+  .casa .wx:not(.wx-card) > span:not(.ms) { display: none; }
+  .casa .wx.wx-card { min-height: 40px; padding: 4px 10px 4px 8px; }
+  .casa .wx.wx-card .wx-card-sub,
+  .casa .wx.wx-card .wx-card-top span { display: none; }
+  .casa .acts .btn { flex: 1 1 40%; white-space: nowrap; justify-content: center; }
+  .casa .cols .rooms { display: flex; flex-direction: column; gap: 8px; }
+  .casa .room { background: var(--s2); border: 1px solid var(--line); border-radius: 12px; }
+  .casa .room.on { background: var(--lit-bg); border-color: #f2b54499; }
+  .casa .hl b { font-size: 18px; }
+  .casa .hl small { font-size: 11px; white-space: normal; }
+  dialog.casa-dlg .dlg { width: 100vw; max-height: 100dvh; border-radius: 0; min-height: 100dvh; }
+}
+.casa .cam .img { background: linear-gradient(160deg, #55574f, #20211d); }
+.casa .lts .full { grid-column: 1 / -1; }
+.casa .lts.tiles .lt-wrap.on.full {
+  grid-column: span 2;
+  background: var(--lit-bg);
+  border: 1px solid #f2b54499;
+  border-radius: 14px;
+  padding: 12px 14px;
+  gap: 10px;
+}
+.casa .lts.tiles .lt-wrap.on.full .lt {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: auto;
+  border-radius: 0;
+}
+.casa .lts.tiles .lt-wrap.on.full .lt:hover { background: transparent; }
+.casa .lts.tiles .lt-wrap.on.full .colors { flex-wrap: wrap; gap: 6px; padding: 0; }
+.casa .lts.tiles .lt-wrap.on.full .colors button { width: 20px; height: 20px; border-radius: 10px; }
+@media (max-width: 520px) {
+  .casa .lts.tiles .lt-wrap.on.full { grid-column: 1 / -1; }
+}
+.casa .lt-wrap .lt { width: 100%; }
+/* House flows: color of each line when energy passes, and reverse direction when charging the battery or selling to the grid */
+.casa .hsvg .flow.amb.on { stroke: var(--sol); stroke-dasharray: 6 9; }
+.casa .hsvg .flow.gry.on { stroke: var(--ink2); }
+.casa .hsvg .flow.rev.on { animation-direction: reverse; }
+.casa .hw .hl { pointer-events: none; }
+@media (max-width: 767px) { .casa .hl { font-size: 11px; } .casa .hl .k { font-size: 11px; } }
+.casa .hsvg .flow.rev:not(.on) { stroke: transparent; }
+.casa .camspage .cg { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.casa { line-height: normal; }
+.casa .lg > span { display: inline-flex; gap: 6px; align-items: center; margin-left: 4px; }
+@media (max-width: 767px) {
+  .casa .fs { padding: 5px 10px; }
+}
+@media (max-width: 767px) {
+  .casa .people { margin-left: auto; }
+  .casa .acts .btn { flex: 1 1 100%; }
+}
+.casa .dh .btn { white-space: nowrap; }
+@media (max-width: 767px) {
+  .casa .hw { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .casa .hw .hsvg { grid-column: 1 / -1; }
+  .casa .hw .hl, .casa .hw .hl.r { position: static; transform: none; text-align: left; white-space: normal; }
+  .casa .hw .hl b { font-size: 20px; }
+  .casa .rng { width: 64px; }
+  .casa .blind .li small { white-space: nowrap; }
+  .casa .dh p { white-space: normal; }
+}
+
+/* Camera image: fills its frame; the icon is only visible if the image fails to load. */
+.casa .img{position:relative;overflow:hidden;background:var(--s3)}
+.casa .img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.casa .img img + .ms{display:none}
+.casa .cambtn{all:unset;display:block;width:100%;cursor:pointer;border-radius:12px}
+.casa .cambtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* Turn off lights: icon, number and "Turn off". */
+.casa .btn.pri .n{font-weight:700;margin-right:2px}
+.casa .btn:disabled{opacity:.5;cursor:default}
+/* The close X always on the right. */
+.casa .dh .x{margin-left:auto;flex:none}
+.casa .dh .btn + .x{margin-left:0}
+/* The window fits what is there: a single (and narrower) column if there is only one block type. */
+.casa .dlg.one{width:min(480px,92vw)}
+.casa .dg.one{grid-template-columns:1fr}
+/* Climate target with − / + (no dragging). */
+.casa .clima .tgt{display:flex;align-items:center;gap:10px;margin-top:12px}
+.casa .clima .tgt>span{flex:1;font-size:12.5px;color:var(--mu)}
+.casa .clima .tgt b{min-width:52px;text-align:center;font-size:18px;font-weight:650}
+.casa .clima .pm{all:unset;box-sizing:border-box;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--s2);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.casa .clima .pm:hover{background:var(--s3)}.casa .clima .pm:disabled{opacity:.4;cursor:default}
+.casa .clima .pm:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* Lights view: compact tiles (icon on top, name and zone below). */
+.casa .lts.tiles{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.casa .lt.tile{flex-direction:column;align-items:flex-start;gap:8px;padding:10px 12px;min-height:92px;position:relative}
+.casa .lt.tile>.d{position:absolute;top:12px;right:12px}
+.casa .lt.tile>span:not(.ms){gap:1px}
+.casa .lt.tile small.zlabel{font-size:11.5px}
+.casa .hd .acts .t{height:40px;padding:0 12px;border-radius:12px;font-size:14px}
+/* Blinds view: narrower and with a background on each row. */
+.casa .list.narrow{border:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow:visible;align-items:start}
+@media (min-width: 900px){.casa .list.narrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.casa .list.narrow li{background:var(--s2);border:1px solid var(--line);border-radius:12px}
+.casa .list.narrow li+li{border-top:1px solid var(--line)}
+/* Climate view: cards with a background, in a grid. */
+.casa .climas{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-items:start}
+.casa .climas .clima{background:var(--s2)}
+/* Security view: fixed screen height, no scrolling; the cameras fill the remaining space. */
+.casa .seg-page{display:flex;flex-direction:column;gap:14px;height:calc(100dvh - 56px);min-height:420px}
+.casa .now{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.casa .now .sens{height:40px;padding:0 12px;border-radius:12px;gap:6px;font-size:13px}
+.casa .now .sens small{font-weight:500;opacity:.8;margin-left:4px}
+.casa .cams.camfill{flex:1;min-height:0;display:flex;flex-direction:column}
+.casa .cams.camfill .cg{flex:1;min-height:0;height:100%}
+.casa .cams.camfill .cam,.casa .cams.camfill .cambtn{height:100%}
+.casa .cams.camfill .img{aspect-ratio:auto;height:100%}
+@media (max-width: 767px){.casa .seg-page{height:auto}.casa .cams.camfill .cg{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:none!important}.casa .cams.camfill .img{aspect-ratio:16/9}}
+
+/* ===== Controls with motion ===== */
+/* Wide track for the finger: − [ thumb with the value ] +  */
+.casa .rc{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:10px}
+.casa .rc .pm{all:unset;box-sizing:border-box;width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--s2);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.casa .rc .pm:hover{background:var(--s3)}.casa .rc .pm:disabled{opacity:.35;cursor:default}
+.casa .rc .pm:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.casa .rtrack{position:relative;height:44px;border-radius:14px;background:var(--s3);touch-action:none;cursor:pointer;overflow:hidden}
+.casa .rfill{position:absolute;left:0;top:0;bottom:0;border-radius:14px;background:color-mix(in srgb,var(--acc) 55%,transparent);pointer-events:none}
+.casa .rc.home .rfill{background:color-mix(in srgb,var(--home) 45%,transparent)}
+.casa .rknob{position:absolute;left:0;top:2px;width:56px;height:40px;border-radius:12px;background:#fff;color:#16121c;display:grid;place-items:center;font-weight:700;font-size:13.5px;box-shadow:0 2px 8px #0006;cursor:grab;touch-action:none;font-variant-numeric:tabular-nums}
+.casa .rknob:active{cursor:grabbing}
+.casa .rknob:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.casa .rc.off{opacity:.5}.casa .rc.off .rknob{cursor:default}
+.casa .tgtl{display:flex;align-items:baseline;justify-content:space-between;margin-top:12px;font-size:12.5px;color:var(--mu)}
+/* Blind with track: the bar goes on a second line at full width. */
+.casa .blind.wrap{flex-wrap:wrap}
+.casa .blind.wrap .rc{flex-basis:100%;margin-top:4px}
+/* Garage: compact size integrated with the rest of the buttons. */
+.casa .btn.slide .trk{width:44px;height:24px;border-radius:12px;background:color-mix(in srgb, var(--ink) 14%, var(--s1));border:1px solid var(--line);position:relative;margin-left:auto;flex-shrink:0}
+.casa .btn.slide .trk i{left:2px;top:2px;width:20px;height:20px;border-radius:10px;transition:none;cursor:grab;touch-action:none;display:grid;place-items:center;background:var(--acc);color:var(--acc-ink);box-shadow:0 1px 3px rgba(0,0,0,.22)}
+.casa .btn.slide .trk i .ms{font-size:12px;color:var(--acc-ink)}
+
+/* Window backdrop: appears at the same time as the window, fast. */
+.casa-dlg::backdrop{animation:casa-fade .14s ease-out}
+@keyframes casa-fade{from{opacity:0}}
+@media (prefers-reduced-motion: reduce){.casa-dlg::backdrop{animation:none}}
+
+/* Quick access of a device that is on: amber, like its tiles. */
+.casa .btn.qon{background:var(--lit-bg);border-color:#f2b54499;color:var(--lit)}
+.casa .btn.qon .ms{color:var(--lit)}
+
+/* Downloads pill in the actions row (placed at the far right) */
+/* Downloads pill in the actions row (placed at the far right) */
+.casa .dl-pill{margin-left:auto;display:inline-flex;gap:7px;align-items:center;height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font:600 12.5px/1 Manrope,sans-serif;cursor:pointer;transition:all .15s ease;white-space:nowrap}
+.casa .dl-pill:hover{background:var(--s2);border-color:var(--acc)}
+.casa .dl-pill:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.casa .dl-pill .ms{font-size:18px;color:var(--acc)}
+.casa .dl-pill .dl-num{font-size:13.5px;font-weight:750;color:var(--ink)}
+.casa .dl-pill .dl-sep{color:var(--mu);opacity:.5}
+.casa .dl-pill .dl-stat{display:inline-flex;align-items:center;gap:3px;font-size:12px;color:var(--ink2);font-family:var(--font-mono,monospace)}
+.casa .dl-pill .dl-pct{font-weight:700;color:var(--acc);margin-left:2px}
+.casa .dl-pill.active{border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
+.casa .dl-pill.active .ms{animation:casa-pulse 2.2s infinite ease-in-out}
+@keyframes casa-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@media (max-width: 1024px){.casa .dl-pill{margin-left:0}}
+
+/* Full-width horizontal movies and series section (below Outdoor and columns) */
+.casa .media-strip{margin-top:14px;padding-top:0;border-top:0;width:100%}
+.casa .media-strip-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.casa .media-strip-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.casa .media-strip-title{display:flex;align-items:center;gap:8px;margin:0;font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.casa .media-strip-title .ms{font-size:18px;color:var(--acc)}
+.casa .media-strip-actions{display:flex;align-items:center;gap:8px}
+.casa .media-strip-link{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--acc);text-decoration:none;cursor:pointer;background:none;border:none;padding:5px 9px;border-radius:8px;transition:background-color .15s ease}
+.casa .media-strip-link:hover{background:var(--s2)}
+.casa .media-strip-row{display:flex!important;gap:14px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.casa .media-strip-row::-webkit-scrollbar{display:none}
+.casa .media-strip-row > *{flex:0 0 160px!important;width:160px!important;min-width:160px!important;max-width:160px!important}
+@media (min-width: 768px){.casa .media-strip-row > *{flex:0 0 180px!important;width:180px!important;min-width:180px!important;max-width:180px!important}}
+.casa .media-strip .text-neutral-200{color:var(--ink)!important}
+.casa .media-strip .text-neutral-400{color:var(--mu)!important}
+
+
+/* Mobile · Security: clean left-aligned header actions, single-row scrollable status bar, and camera cells fitting cleanly. */
+@media (max-width: 767px) {
+  .casa .seg-page .hd { flex-wrap: wrap; gap: 10px; align-items: center; }
+  .casa .seg-page .hd .acts { margin-left: 0 !important; width: 100%; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px; }
+  .casa .seg-page .hd .acts::-webkit-scrollbar { display: none; }
+  .casa .seg-page .hd .acts .btn { flex: 0 0 auto; width: auto; height: 36px; padding: 0 12px; font-size: 12.5px; border-radius: 12px; }
+  .casa .seg-page .now { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px; -webkit-overflow-scrolling: touch; }
+  .casa .seg-page .now::-webkit-scrollbar { display: none; }
+  .casa .seg-page .now > * { flex: 0 0 auto; }
+  .casa .seg-page .now .btn,
+  .casa .seg-page .now .sens { height: 36px; padding: 0 11px; border-radius: 12px; font-size: 12.5px; }
+  .casa .cams.camfill .cam, .casa .cams.camfill .cambtn { height: auto; min-width: 0; width: 100%; }
+  .casa .cams.camfill .img { height: auto; width: 100%; aspect-ratio: 16 / 9; }
+  .casa .cams.camfill .cg { align-content: start; height: auto; flex: none; }
+}
+
+/* Mobile · Home (Boceto A — Panel Equilibrado): unified hero card (greeting + weather + energy + presence),
+   scrollable quick-action pills, cameras first (2 cols), then rooms (2 cols). */
+.casa .hd .wx-hd,
+.casa .hd .wx-mobile-hero { display: none; }
+@media (max-width: 767px) {
+  .casa,
+  .casa-page {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .casa .hd.hd-home,
+  .casa .hd.hd-home.hd-home-estado,
+  .casa .hd.hd-sys-top {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--acc) 16%, var(--s1)), var(--s1) 65%);
+    border: 1px solid color-mix(in srgb, var(--acc) 22%, var(--line));
+    border-radius: 20px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .casa .hd.hd-home .hd-brand {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+  .casa .hd.hd-home .hd-greet { flex: 1 1 0; min-width: 0; overflow: hidden; }
+  .casa .hd.hd-home .hd-greet h1 { font-size: 20px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .casa .hd.hd-home .hd-greet p { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .casa .hd .wx-mobile-hero { display: inline-flex; flex-shrink: 0; }
+  .casa .hd.hd-home .wx-card { padding: 6px 10px; border-radius: 14px; background: color-mix(in srgb, var(--s2) 72%, transparent); border-color: var(--line); }
+  .casa .hd.hd-home .wx-card-sub { display: none; }
+  .casa .hd.hd-home .hd-energy,
+  .casa .hd.hd-home.hd-home-estado .hd-energy {
+    order: 0;
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    display: block;
+  }
+  .casa .hd.hd-home .hd-energy .flow {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--s2) 72%, transparent);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .casa .hd.hd-home .hd-energy .flow::-webkit-scrollbar { display: none; }
+  .casa .hd.hd-home .hd-presence {
+    order: 0;
+    flex: 0 0 auto;
+    margin-left: 0;
+    width: 100%;
+    min-width: 0;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .casa .hd.hd-home .hd-presence::-webkit-scrollbar { display: none; }
+  .casa .hd.hd-home .people { margin-left: 0; flex-wrap: nowrap; gap: 6px; }
+  .casa .hd.hd-sys-top .hd-sys-right {
+    margin-left: 0;
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .casa .actrow .wx-row { display: none; }
+  .casa .actrow,
+  .casa .actrow.actrow-d {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    gap: 8px;
+    scrollbar-width: none;
+    margin-bottom: 12px;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+  .casa .actrow::-webkit-scrollbar,
+  .casa .actrow.actrow-d::-webkit-scrollbar { display: none; }
+  .casa .actrow.actrow-d .actrow-d-left,
+  .casa .actrow.actrow-d .actrow-d-center,
+  .casa .actrow.actrow-d .actrow-d-right {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+  .casa .actrow .acts {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    width: auto;
+    flex: 0 0 auto;
+  }
+  .casa .actrow .acts .btn {
+    flex: 0 0 auto;
+    width: auto;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 12px;
+    gap: 5px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .casa .actrow .actrow-right { flex: 0 0 auto; margin-left: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+  .casa .actrow .c-sys-pills,
+  .casa .actrow .c-sys-pills.inline { flex-wrap: nowrap; flex: 0 0 auto; gap: 6px; margin-bottom: 0; }
+  .casa .actrow .c-sys-pill,
+  .casa .actrow .dl-pill { height: 36px; padding: 0 10px; border-radius: 12px; align-self: center; }
+
+  /* Mobile order: Cameras first, then Rooms, then Server/Media side column */
+  .casa .cols {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+  }
+  .casa .casa-center-col,
+  .casa .casa-rooms-col,
+  .casa .casa-side-col {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .casa .casa-center-col { order: 1; }
+  .casa .casa-rooms-col { order: 2; }
+  .casa .casa-side-col { order: 3; }
+
+  .casa .cols .rooms { grid-template-columns: minmax(0, 1fr); }
+  .casa .cols .rooms.view-baldosas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .casa .cams .cg { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .casa .cams.mob-row .cg-mob-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .casa .cams.mob-row .cg-mob-row::-webkit-scrollbar { display: none; }
+  .casa .cams.mob-row .cg-mob-row .cam {
+    flex: 0 0 78%;
+    width: 78%;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  .casa .cams.mob-row .cg-arrows,
+  .casa .cams.mob-row .cg-dots { display: none !important; }
+}
+
+/* Lights: the number of lights on goes to the right of the title. */
+.casa .hd .ttl { display: flex; align-items: center; gap: 10px; }
+.casa .hd .ttl .t { height: 30px; padding: 0 10px; border-radius: 10px; font-size: 13px; }
+
+@media (max-width: 767px) {
+  /* Energy (Home pill): everything in a single row. */
+  .casa .flow { flex-wrap: nowrap; justify-content: space-between; padding: 6px 8px; }
+  .casa .fs { padding: 4px 2px; gap: 3px; font-size: 12.5px; white-space: nowrap; }
+  .casa .fl { width: 6px; flex: none; }
+  .casa .fsep { margin: 0 2px; flex: none; }
+  /* Downloads: compact pill, not full width. */
+  .casa .dl-pill { align-self: flex-start; height: 32px; padding: 0 10px; gap: 5px; border-radius: 10px; font-size: 12px; }
+  .casa .dl-pill .ms { font-size: 16px; }
+  .casa .dl-pill .dl-num { font-size: 12.5px; }
+  .casa .dl-pill .dl-stat { font-size: 11px; }
+
+  /* Energy (card): house at top left, solar over the panels and grid · battery · car below the drawing. */
+  .casa .hw { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "casa solar solar" "svg svg svg" "red bat ev"; gap: 6px 8px; }
+  .casa .hw .hsvg { grid-area: svg; }
+  .casa .hw .hl.home { grid-area: casa; text-align: left; }
+  .casa .hw .hl.sol { grid-area: solar; text-align: center; justify-self: center; }
+  .casa .hw .hl.off.l { grid-area: red; text-align: left; }
+  .casa .hw .hl.bat { grid-area: bat; text-align: center; justify-self: center; }
+  .casa .hw .hl.off.r { grid-area: ev; text-align: right; justify-self: end; }
+  .casa .hw .hl b { font-size: 17px; }
+}
+
+@media (max-width: 767px) {
+  /* Energy: "Inverter" below "Connected to the grid". */
+  .casa .hs .ph { gap: 4px 12px; }
+  .casa .hs .ph p, .casa .hs .ph .inv { flex-basis: 100%; margin-left: 0; }
+  /* Solar: over the drawing, at the top right of the panels (without covering them or touching "Home"). */
+  .casa .hw .hl.sol { grid-area: svg; align-self: start; justify-self: end; width: 23%; margin-top: 4px; text-align: right; z-index: 1; }
+  .casa .hw { grid-template-areas: "casa casa casa" "svg svg svg" "red bat ev"; }
+}
+@media (max-width: 767px) { .casa .hw .hl small { text-wrap: balance; } }
+
+/* Inverter: mobile only, above its box in the drawing (on desktop it stays in the header). */
+.casa .hw .hl.inv { display: none; }
+@media (max-width: 767px) {
+  .casa .hs .ph .inv { display: none; }
+  .casa .hw .hl.inv { display: block; grid-area: svg; justify-self: start; align-self: start; margin-left: 38.8%; margin-top: 29%; transform: translate(-50%, -100%); text-align: center; z-index: 1; }
+  .casa .hw .hl.inv .k { font-size: 10px; }
+  .casa .hw .hl.inv b { font-size: 14px; }
+  /* Home level with Solar, over the drawing. */
+  .casa .hw { grid-template-areas: "svg svg svg" "red bat ev"; }
+  .casa .hw .hl.home { grid-area: svg; align-self: start; justify-self: start; margin-top: 4px; text-align: left; z-index: 1; }
+}
+
+/* Shortcuts: no box of their own (does not alter the layout) */
+.casa .qa-wrap { display: contents; }
+@media (max-width: 767px) {
+  /* Solar status: "Connected to the grid" next to the title. */
+  .casa .hs .ph p { flex: 1 1 0; min-width: 0; font-size: 11.5px; }
+  .casa .hs .ph { flex-wrap: nowrap; align-items: center; }
+
+  /* Movies/series filter in recently added: hidden on mobile */
+  .casa .media-strip-left .seg,
+  .casa .c-media-cams-filter,
+  .casa .c-media-vert-filter {
+    display: none !important;
+  }
+}
+
+/* Carousel in blocks of 4 cameras when there are more than 4 */
+.casa .cg-carousel {
+  display: flex !important;
+  overflow-x: auto !important;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+}
+.casa .cg-carousel::-webkit-scrollbar {
+  display: none;
+}
+.casa .cg-page {
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  box-sizing: border-box;
+}
+.casa .cg-page .cg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+/* Mobile-only Energy tabs + responsive 2-line tables (desktop unchanged) */
+.casa .e-mob-tabs { display: none; }
+.casa .e-pane-coche { display: contents; }
+@media (max-width: 767px) {
+  .casa .e-mob-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    border-radius: 13px;
+    background: var(--s2);
+    border: 1px solid var(--line);
+  }
+  .casa .e-mob-tabs button {
+    all: unset;
+    box-sizing: border-box;
+    height: 32px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mu);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .casa .e-mob-tabs button.on {
+    background: var(--acc);
+    color: #fff;
+  }
+  .casa .energy-wrap:not([data-etab='resumen']) .e-pane-resumen,
+  .casa .energy-wrap:not([data-etab='hoy']) .e-pane-hoy,
+  .casa .energy-wrap:not([data-etab='bateria']) .e-pane-bateria,
+  .casa .energy-wrap:not([data-etab='coche']) .e-pane-coche {
+    display: none;
+  }
+  .casa .energy-wrap[data-etab='coche'] .e-pane-coche {
+    display: block;
+  }
+  /* Clean 2-line rows for Today & Now tables on narrow mobile screens */
+  .casa .led,
+  .casa .led tbody { display: block; width: 100%; }
+  .casa .led tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    align-items: baseline;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+  .casa .led tr:first-child { border-top: 0; padding-top: 0; }
+  .casa .led th,
+  .casa .led td { display: block; padding: 0; border: 0; }
+  .casa .led th { grid-column: 1; grid-row: 1; font-size: 13px; }
+  .casa .led td.num { grid-column: 2; grid-row: 1; text-align: right; font-size: 13px; }
+  .casa .led td:last-child { grid-column: 1 / -1; grid-row: 2; font-size: 11.5px; color: var(--mu); }
+}

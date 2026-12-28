@@ -1,0 +1,60 @@
+{
+  "hintIpPort": "http://IP:puerto",
+  "invalidUrl": "URL no válida (http:// o https://, sin usuario ni contraseña)",
+  "names": {
+    "ollama": "Ollama (IA Local)",
+    "openai": "OpenAI / LLM Compatible"
+  },
+  "keyLabels": {
+    "apiKey": "Clave de API",
+    "cleanuparr": "Clave de API (Cleanuparr › Ajustes)",
+    "plex": "Token de Plex",
+    "transmission": "Usuario:Contraseña (si tiene)",
+    "homeassistant": "Token de acceso de larga duración",
+    "apiKeyOptional": "Clave de API (opcional)",
+    "openai": "Clave de API (Bearer Token)"
+  },
+  "status": {
+    "connected": "Conectado",
+    "connectedDetail": "Conectado · {{detail}}",
+    "error": "Error: {{detail}}",
+    "noResponse": "sin respuesta",
+    "detected": "Detectado en contenedor",
+    "hostDirect": "Lectura directa del host (Glances opcional)",
+    "untested": "Sin probar",
+    "unset": "Sin configurar"
+  },
+  "testDetail": {
+    "saveFirst": "guarda la conexión primero",
+    "unavailable": "servidor no disponible"
+  },
+  "detectedSuffix": "{{url}} (detectado)",
+  "useDetected": "{{url}} (usar)",
+  "hide": "Ocultar",
+  "edit": "Editar",
+  "test": "Probar",
+  "noKey": "Sin clave",
+  "dockerSocket": "Socket local: Vigiarr habla con Docker por /var/run/docker.sock (montado en el compose).",
+  "glancesDirectNote": "Vigiarr ya está leyendo CPU, RAM, red, temperaturas y discos directamente del host Linux. Glances solo es necesario como respaldo opcional.",
+  "checkHint": "Revisa la URL y la clave; las claves de API están en los Ajustes de cada aplicación.",
+  "save": "Guardar",
+  "testConnection": "Probar conexión",
+  "keysEncrypted": "Las claves se guardan cifradas",
+  "summary": {
+    "connected_one": "{{count}} conectado",
+    "connected_other": "{{count}} conectados",
+    "withError_one": "{{count}} con error",
+    "withError_other": "{{count}} con error",
+    "unset_one": "{{count}} sin configurar",
+    "unset_other": "{{count}} sin configurar"
+  },
+  "mediaServer": {
+    "title": "Servidor Media",
+    "hint": "el que usa Vigiarr para «Recién añadido» y «En curso»"
+  },
+  "services": {
+    "title": "Servicios",
+    "hint": "pulsa una fila para editarla",
+    "testAll": "Probar todos"
+  }
+}

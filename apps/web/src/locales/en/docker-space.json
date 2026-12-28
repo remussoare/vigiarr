@@ -1,0 +1,179 @@
+{
+  "error": "Error: {{code}}",
+  "showing": "showing {{shown}} of {{total}}",
+  "noResults": "No results.",
+  "noResultsFor": "No results for “{{query}}”.",
+  "actions": {
+    "delete": "Delete",
+    "cancel": "Cancel"
+  },
+  "cols": {
+    "size": "Size",
+    "state": "State",
+    "name": "Name"
+  },
+  "filters": {
+    "all": "All",
+    "used": "In use",
+    "unused": "Unused",
+    "orphans": "Orphans"
+  },
+  "status": {
+    "inUse": "In use",
+    "unused": "Unused",
+    "orphan": "Orphan",
+    "free": "Free",
+    "builtin": "Built-in"
+  },
+  "state": {
+    "running": "running",
+    "exited": "stopped",
+    "created": "not started",
+    "dead": "dead",
+    "paused": "paused",
+    "restarting": "restarting"
+  },
+  "tabs": {
+    "aria": "Space sections",
+    "images": "Images",
+    "volumes": "Volumes",
+    "leftovers": "Leftovers",
+    "leftoversCount": "Leftovers ({{count}})"
+  },
+  "autoCleanupLink": "Auto-cleanup",
+  "loading": {
+    "errorNetworks": "Docker networks could not be loaded.",
+    "errorSpace": "Docker space could not be loaded.",
+    "networks": "Loading Docker networks…",
+    "space": "Loading Docker space…"
+  },
+  "leftovers": {
+    "title": "Leftovers",
+    "summary_one": "{{count}} leftover from updates, tasks or compose",
+    "summary_other": "{{count}} leftovers from updates, tasks or compose",
+    "none": "No leftovers",
+    "empty": "There are no leftovers. Vigiarr looks for them at startup and every 10 minutes, and cleans up only those with a safe fix.",
+    "cols": {
+      "container": "Container",
+      "state": "State"
+    },
+    "manual": "For manual review only: delete it from Containers if it is no longer needed.",
+    "restore": "Restore",
+    "restoreTitle": "Give the name “{{base}}” back to this container and start it",
+    "volumesNote": {
+      "title": "Volumes are never deleted from here",
+      "text": "Deleting a leftover keeps the data in its volumes where it is. Restoring deletes the half-made container and recovers the original."
+    },
+    "text": {
+      "old": "Copy from before an update · {{state}} · {{current}}",
+      "baseIs": "“{{base}}” is {{state}}",
+      "baseGone": "“{{base}}” no longer exists",
+      "task": "Maintenance task that was not deleted · {{state}}",
+      "taskAge": "Maintenance task that was not deleted · {{state}} · created {{ago}} ago",
+      "compose": "Possible leftover of “docker compose up --force-recreate” · {{state}} · “{{base}}” is the current one"
+    },
+    "restored": "“{{base}}” restored",
+    "deleted": "“{{name}}” deleted",
+    "restoreAsk": "Restore “{{base}}”?",
+    "deleteAsk": "Delete “{{name}}”?",
+    "restoreMessageReplace": "“{{base}}” is deleted as it is and “{{name}}” gets its name back and starts. Volumes are not touched.",
+    "restoreMessage": "“{{name}}” gets its name back and starts. Volumes are not touched.",
+    "deleteMessage": "The container is deleted; its volumes are not touched."
+  },
+  "create": {
+    "network": "Create network",
+    "volume": "Create volume",
+    "nameHint": "Name (letters, numbers and “_ . -”)",
+    "name": "Name",
+    "networkPlaceholder": "my_network",
+    "volumePlaceholder": "my_data",
+    "submit": "Create",
+    "networkDone": "Network “{{name}}” created",
+    "volumeDone": "Volume “{{name}}” created",
+    "taken": "One with that name already exists",
+    "invalid": "Invalid name"
+  },
+  "deleteVolume": {
+    "title": "Delete the volume {{name}}",
+    "note": "Deletes its data for good.",
+    "typeName": "Type the name to confirm",
+    "confirm": "Delete volume",
+    "done": "Volume “{{name}}” deleted",
+    "mismatch": "The name does not match; nothing was deleted."
+  },
+  "images": {
+    "title": "Images",
+    "summary_one": "{{count}} image · {{inUse}} in use · {{total}} in total · unused: {{unused}} · cache: {{cache}}",
+    "summary_other": "{{count}} images · {{inUse}} in use · {{total}} in total · unused: {{unused}} · cache: {{cache}}",
+    "clean": "Clean up",
+    "cleanTitle": "Clean up Docker space?",
+    "cleanMessage": "Images no container uses and the cache are deleted. Volumes are not touched.",
+    "freed": "Freed {{size}}",
+    "search": "Search image",
+    "searchPlaceholder": "Search image…",
+    "filterAria": "Image filter",
+    "cols": {
+      "tag": "Tag"
+    },
+    "untagged": "untagged since the last update",
+    "open": "Open {{tag}}",
+    "backups": "Saved previous versions ({{count}}) · {{total}} in total",
+    "unknownDate": "Unknown date",
+    "copyCreated": "Copy created:",
+    "rollbackTitle": "Go back to this saved version of {{container}}",
+    "rollback": "Go back to this version"
+  },
+  "remove": {
+    "imageTitle": "Delete the image {{name}}?",
+    "networkTitle": "Delete the network {{name}}?",
+    "imageDone": "The image {{name}} deleted",
+    "networkDone": "The network {{name}} deleted"
+  },
+  "rollback": {
+    "done": "Previous version restored successfully",
+    "error": "Error going back to the previous version",
+    "title": "Go back to the previous version of {{name}}?",
+    "message": "The container is recreated with the image saved in the backup.",
+    "confirm": "Go back to the previous version"
+  },
+  "volumes": {
+    "title": "Volumes",
+    "summary_one": "{{count}} volume · {{used}} in use · {{total}} in total",
+    "summary_other": "{{count}} volumes · {{used}} in use · {{total}} in total",
+    "cleanOrphans": "Clean up orphans",
+    "search": "Search volume",
+    "searchPlaceholder": "Search volume…",
+    "filterAria": "Volume filter",
+    "warning": {
+      "title": "Deleting a volume removes its data for good",
+      "text": "That is why you have to type its name to confirm. Your containers’ named volumes are never touched by “Clean up”."
+    },
+    "cleanTitle_one": "Delete {{count}} orphan volume?",
+    "cleanTitle_other": "Delete {{count}} orphan volumes?",
+    "orphansDeleted_one": "{{count}} orphan volume deleted",
+    "orphansDeleted_other": "{{count}} orphan volumes deleted"
+  },
+  "networks": {
+    "title": "Networks",
+    "summary": "{{total}} · {{own}} + {{builtin}}",
+    "total_one": "{{count}} network",
+    "total_other": "{{count}} networks",
+    "own_one": "{{count}} custom",
+    "own_other": "{{count}} custom",
+    "builtin_one": "{{count}} built-in",
+    "builtin_other": "{{count}} built-in",
+    "cleanFree": "Clean up free ones",
+    "search": "Search network",
+    "searchPlaceholder": "Search network…",
+    "cols": {
+      "id": "Identifier"
+    },
+    "builtinTitle": "Docker built-in",
+    "builtinNote": "created by Docker; they cannot be deleted",
+    "cleanTitle_one": "Delete {{count}} free network?",
+    "cleanTitle_other": "Delete {{count}} free networks?",
+    "cleanMessage": "Only those no container uses are deleted.",
+    "freeDeleted_one": "{{count}} free network deleted",
+    "freeDeleted_other": "{{count}} free networks deleted"
+  }
+}

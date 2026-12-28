@@ -1,0 +1,93 @@
+{
+  "save": "Save",
+  "saved": "Saved",
+  "error": "Error: {{code}}",
+  "days": {
+    "0": "Sunday",
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday"
+  },
+  "schedule": {
+    "title": "Disk maintenance",
+    "optDaily": "Every day",
+    "optWeekly": "Every week",
+    "optMonthly": "Every month",
+    "optOff": "Off",
+    "optOffF": "Off",
+    "smartShort": {
+      "title": "Short test",
+      "sub": "all disks · 1–2 min"
+    },
+    "smartLong": {
+      "title": "Long test",
+      "sub": "several hours; the disk keeps working"
+    },
+    "raid": {
+      "title": "RAID check",
+      "sub": "Ubuntu already does it every month",
+      "aria": "Check RAID"
+    },
+    "when": {
+      "title": "When",
+      "sub": "best in the small hours",
+      "day": "Day",
+      "hour": "Hour"
+    }
+  },
+  "link": {
+    "title": "“Open” links",
+    "host": "IP or name of the server at home",
+    "hint": "Used so that the ports and the icon of each container open the service. If you leave it empty, the address you use to open the panel is used.",
+    "invalid": "Enter an IP or a host name"
+  },
+  "leftovers": {
+    "title": "Docker leftovers and cleanup",
+    "hint": "Control how often Vigiarr scans for update/task leftovers and whether orphan volumes are pruned automatically.",
+    "sweep": {
+      "title": "Search and clean leftovers",
+      "sub": "-vigiarr-old containers, finished tasks and expired backups",
+      "m10": "Every 10 min",
+      "m30": "Every 30 min",
+      "h1": "Every hour (recommended)",
+      "h6": "Every 6 hours",
+      "h24": "Every 24 hours"
+    },
+    "prune": {
+      "title": "Prune orphan volumes and cache",
+      "sub": "only unused anonymous volumes and build cache",
+      "h24": "Every 24 hours",
+      "d3": "Every 3 days",
+      "weekly": "Every week (recommended)",
+      "monthly": "Every month"
+    }
+  },
+  "deploys": {
+    "title": "CI/CD deploy intervals",
+    "hint": "Default polling frequency for projects using Watch or Automatic deploy mode.",
+    "watchMinutes": "Watch (min):",
+    "autoHours": "Automatic (h):"
+  },
+  "backup": {
+    "title": "Vigiarr backup",
+    "hint": "Download a consistent hot backup of Vigiarr's SQLite database (settings, users, cameras, projects and rules).",
+    "download": "Download backup (.db)",
+    "downloading": "Creating backup…"
+  },
+  "sources": {
+    "title": "Metrics source",
+    "serverTitle": "Server metrics",
+    "host": "Linux host (/proc)",
+    "hostHint": "Direct kernel reading without Glances",
+    "glances": "Glances",
+    "glancesHint": "Reading metrics via the Glances API",
+    "unavailable": "No data",
+    "loading": "Checking…",
+    "dockerTitle": "Docker",
+    "dockerDirect": "Direct socket",
+    "dockerHint": "Direct reading via /var/run/docker.sock"
+  }
+}

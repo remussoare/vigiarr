@@ -1,0 +1,36 @@
+{
+  "title": "Mi cuenta",
+  "role": {
+    "admin": "Administrador",
+    "family": "Familia"
+  },
+  "twoFactor": "Doble factor: {{state}}",
+  "twoFactorOn": "activado",
+  "twoFactorPending": "pendiente",
+  "theme": {
+    "title": "Mi tema"
+  },
+  "password": {
+    "title": "Cambiar contraseña",
+    "current": "Contraseña actual",
+    "new": "Contraseña nueva",
+    "confirm": "Repetir contraseña nueva",
+    "mismatch": "Las contraseñas no coinciden.",
+    "submit": "Cambiar",
+    "changed": "Contraseña cambiada. Se han cerrado tus otras sesiones."
+  },
+  "sessions": {
+    "title": "Sesiones abiertas",
+    "thisDevice": " · este dispositivo",
+    "lastSeen": "última vez {{when}}",
+    "logoutHere": "Cerrar sesión en este dispositivo",
+    "close": "Cerrar",
+    "closeOthers": "Cerrar otras sesiones",
+    "loading": "Cargando sesiones…",
+    "error": "No se pudieron cargar las sesiones."
+  },
+  "device": {
+    "unknown": "Dispositivo desconocido",
+    "other": "Otro"
+  }
+}

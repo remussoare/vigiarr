@@ -1,0 +1,12 @@
+{
+  "_nota": "SIN VERIFICAR contra instancias reales: forma plausible del historial de Radarr/Sonarr v3 (GET /api/v3/history). Supuestos: eventType como texto «downloadFailed», motivo en data.message y los includes includeMovie / includeSeries+includeEpisode.",
+  "radarr": { "page": 1, "pageSize": 50, "totalRecords": 3, "records": [
+    { "id": 901, "eventType": "downloadFailed", "date": "2026-10-19T18:30:00Z", "sourceTitle": "Dune.2021.2160p", "movie": { "title": "Dune", "year": 2021 }, "data": { "message": "Manually marked as failed" } },
+    { "id": 900, "eventType": "grabbed", "date": "2026-10-19T17:00:00Z", "sourceTitle": "Dune.2021.2160p", "movie": { "title": "Dune", "year": 2021 }, "data": {} },
+    { "id": 899, "eventType": "downloadFailed", "date": "2026-10-18T10:00:00Z", "sourceTitle": "Otra.Peli.1080p", "data": {} }
+  ] },
+  "sonarr": { "page": 1, "pageSize": 50, "totalRecords": 2, "records": [
+    { "id": 77, "eventType": "downloadFailed", "date": "2026-10-19T18:31:00Z", "sourceTitle": "Serie.S02E05.720p", "series": { "title": "Serie" }, "episode": { "seasonNumber": 2, "episodeNumber": 5 }, "data": { "message": "Download removed from client" } },
+    { "id": 78, "eventType": 4, "date": "2026-10-19T18:32:00Z", "sourceTitle": "Numerico", "data": {} }
+  ] }
+}

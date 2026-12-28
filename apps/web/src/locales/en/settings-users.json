@@ -1,0 +1,73 @@
+{
+  "title": "Users",
+  "role": {
+    "admin": "Administrator",
+    "family": "Family"
+  },
+  "note": "“Family” can start, stop and restart containers and see everything, but cannot change settings, update or delete. Two-factor authentication is mandatory for administrators.",
+  "add": {
+    "button": "Add user",
+    "username": "Username",
+    "password": "Password",
+    "create": "Create",
+    "taken": "That username already exists"
+  },
+  "row": {
+    "you": "(you)",
+    "lastAdmin": "At least one administrator must remain",
+    "newPasswordPrompt": "New password for {{name}} (min. 10 characters)",
+    "passwordChanged": "Password changed; their sessions have been closed",
+    "totpReset": "Two-factor authentication reset",
+    "totpConfirm": {
+      "title": "Reset the two-factor authentication of {{name}}?",
+      "message": "They will have to set it up again from home.",
+      "confirm": "Reset"
+    },
+    "totpOn": "Two-factor on",
+    "totpOff": "No two-factor",
+    "hide": "Hide",
+    "edit": "Edit",
+    "role": "Role",
+    "roleAria": "Role of {{name}}",
+    "theme": "Theme",
+    "themeAria": "Theme of {{name}}",
+    "seerrUser": "Seerr user",
+    "seerrUserAria": "Seerr user of {{name}}",
+    "resetPassword": "Reset password",
+    "resetTotp": "Reset two-factor",
+    "sessions": "Sessions",
+    "sessionsAria": "Sessions of {{name}}"
+  },
+  "sessions": {
+    "none": "No open sessions.",
+    "unknownDevice": "unknown device",
+    "closeAria": "Close session of {{who}}",
+    "close": "Close"
+  },
+  "activityFamily": {
+    "title": "What the family sees in Activity",
+    "hint": "The administrator sees everything. The family never receives command output or technical errors, only plain-language notices.",
+    "categories": {
+      "casa": {
+        "name": "Home",
+        "note": "Lights, blinds, scenes and other devices"
+      },
+      "multimedia": {
+        "name": "Media",
+        "note": "Requests, downloads and clean-ups"
+      },
+      "docker": {
+        "name": "Docker",
+        "note": "Update, roll back, clean up and container actions"
+      },
+      "proyectos": {
+        "name": "Projects",
+        "note": "Deploy, build and operate projects"
+      },
+      "servidor": {
+        "name": "Server",
+        "note": "SMART tests, update checks and self-update"
+      }
+    }
+  }
+}

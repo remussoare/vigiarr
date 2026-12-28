@@ -1,0 +1,7 @@
+Personalities : [raid1] 
+md0 : active raid1 sdb1[1] sda1[0]
+      11718752256 blocks super 1.2 [2/2] [UU]
+      [==>..................]  check = 12.5% (1464844032/11718752256) finish=900.1min speed=190000K/sec
+      bitmap: 0/88 pages [0KB], 65536KB chunk
+
+unused devices: <none>

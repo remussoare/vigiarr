@@ -1,0 +1,36 @@
+{
+  "title": "My account",
+  "role": {
+    "admin": "Administrator",
+    "family": "Family"
+  },
+  "twoFactor": "Two-factor authentication: {{state}}",
+  "twoFactorOn": "on",
+  "twoFactorPending": "pending",
+  "theme": {
+    "title": "My theme"
+  },
+  "password": {
+    "title": "Change password",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "mismatch": "Passwords do not match.",
+    "submit": "Change",
+    "changed": "Password changed. Your other sessions have been signed out."
+  },
+  "sessions": {
+    "title": "Open sessions",
+    "thisDevice": " · this device",
+    "lastSeen": "last seen {{when}}",
+    "logoutHere": "Sign out on this device",
+    "close": "Close",
+    "closeOthers": "Sign out other sessions",
+    "loading": "Loading sessions…",
+    "error": "Could not load sessions."
+  },
+  "device": {
+    "unknown": "Unknown device",
+    "other": "Other"
+  }
+}

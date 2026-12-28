@@ -1,0 +1,50 @@
+/* "Create with AI": the terminal showing token spend (sketch 2026-10-19-automatizaciones-ia-compacto.html).
+   It is a terminal: dark and monospaced in any theme. */
+.ai-cli {
+  background: #0b0a0d;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font: 12.5px/1.65 'JetBrains Mono', ui-monospace, monospace;
+  color: #cfc8d6;
+  overflow-x: auto;
+  white-space: pre;
+}
+.ai-cli .dim { color: #6f6877; }
+.ai-cli .ok { color: #5ad48a; }
+.ai-cli .acc { color: var(--accent); }
+.ai-cli .warn { color: #f2b544; }
+.ai-cli .bad { color: #ef7b78; }
+.ai-cli .bar { color: var(--accent); letter-spacing: -1px; }
+.ai-cli .ai-row { display: flex; gap: 12px; }
+.ai-cli .ai-k { color: #8e8797; width: 98px; flex: none; }
+.ai-cli .ai-v { width: 84px; text-align: right; flex: none; }
+.ai-cur {
+  display: inline-block;
+  width: 8px;
+  height: 15px;
+  background: #cfc8d6;
+  vertical-align: -2px;
+  animation: ai-blink 1s steps(2) infinite;
+}
+@keyframes ai-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ai-cur { animation: none; }
+}
+/* Fixed line under the field. */
+.ai-status {
+  background: #0b0a0d;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 7px 12px;
+  font: 12px 'JetBrains Mono', ui-monospace, monospace;
+  color: #8e8797;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.ai-status .ok { color: #5ad48a; }
+.ai-status .acc { color: var(--accent); }
+.ai-status i { font-style: normal; color: #4d4753; }

@@ -1,0 +1,67 @@
+{
+  "myTheme": {
+    "title": "Your theme",
+    "note": "just for you · applied instantly on all your devices"
+  },
+  "themes": {
+    "auto": {
+      "label": "Automatic",
+      "note": "Nordic by day, Night when the device is in dark mode"
+    },
+    "nordic": {
+      "label": "Nordic",
+      "note": "Light, pastel and dark dock"
+    },
+    "soft-ui": {
+      "label": "Soft UI",
+      "note": "Soft neumorphism, indigo and raised cards"
+    },
+    "noche": {
+      "label": "Night",
+      "note": "Dark, almost colourless"
+    },
+    "ambar": {
+      "label": "Amber",
+      "note": "Warm dark"
+    },
+    "tesla-negro": {
+      "label": "Tesla black",
+      "note": "Dark, minimalist"
+    },
+    "grafito": {
+      "label": "Graphite",
+      "note": "Dark, violet and amber for what is on"
+    }
+  },
+  "autoDay": "Automatic by day",
+  "autoNight": "Automatic by night",
+  "language": {
+    "title": "Idioma / Language",
+    "sub": "for the whole panel and its notifications · chosen by the administrator",
+    "aria": "Idioma / Language"
+  },
+  "defaults": {
+    "title": "For new users",
+    "theme": {
+      "title": "Default theme",
+      "sub": "each user can change it later",
+      "aria": "Theme for new users"
+    },
+    "menu": {
+      "title": "Side menu",
+      "sub": "how it opens the first time",
+      "aria": "Side menu",
+      "open": "Expanded",
+      "closed": "Collapsed"
+    },
+    "containers": {
+      "title": "Containers view",
+      "sub": "the one they see on arrival",
+      "aria": "Containers view",
+      "rows": "Rows",
+      "cards": "Cards",
+      "tiles": "Tiles"
+    }
+  },
+  "preview": "Preview of {{name}}"
+}

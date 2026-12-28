@@ -1,0 +1,70 @@
+{
+  "title": "Activity",
+  "close": "Close activity",
+  "loading": "Loading…",
+  "nothingRunning": "Nothing running.",
+  "configureTasks": "Set up the tasks in Settings → Server",
+  "runningBadge_one": "{{count}} running",
+  "runningBadge_other": "{{count}} running",
+  "sections": {
+    "running": "Running",
+    "scheduled": "Scheduled",
+    "history": "History"
+  },
+  "ago": {
+    "minutes": "{{n}} min ago",
+    "hours": "{{n}} h ago",
+    "days_one": "{{count}} day ago",
+    "days_other": "{{count}} days ago"
+  },
+  "by": {
+    "scheduled": "scheduled",
+    "you": "launched by you",
+    "other": "launched by {{name}}"
+  },
+  "output": {
+    "show": "Show output",
+    "hide": "Hide output"
+  },
+  "status": {
+    "passed": "Success",
+    "failed": "Failure",
+    "noResult": "No result"
+  },
+  "filter": {
+    "aria": "Filter history",
+    "all": "All",
+    "passed": "Successes",
+    "failed": "Failures",
+    "scheduled": "Automatic"
+  },
+  "history": {
+    "buttonLine": "Button “{{button}}” · {{channel}} · rule “{{rule}}”",
+    "freed": "{{size}} freed",
+    "countOf": "{{shown}} of {{total}}",
+    "noResults": "No results with this filter.",
+    "empty": "No activity yet.",
+    "more": "Show more"
+  },
+  "scheduled": {
+    "inactive": "disabled",
+    "last": "last:",
+    "never": "never run",
+    "next": "next: {{when}}"
+  },
+  "when": {
+    "today": "today {{time}}",
+    "tomorrow": "tomorrow {{time}}",
+    "weekday": "{{day}} {{time}}",
+    "date": "{{m}}/{{d}} {{time}}"
+  },
+  "weekdays": {
+    "0": "Sunday",
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday"
+  }
+}

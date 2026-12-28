@@ -1,0 +1,47 @@
+[
+ {
+  "device_name": "/dev/nvme0n1p2",
+  "fs_type": "ext4",
+  "mnt_point": "/",
+  "size": 511101108224,
+  "used": 152470618112,
+  "free": 358630490112,
+  "percent": 29.8
+ },
+ {
+  "device_name": "/dev/md0",
+  "fs_type": "ext4",
+  "mnt_point": "/mnt/datos",
+  "size": 11544951619584,
+  "used": 9015914725376,
+  "free": 2529036894208,
+  "percent": 78.1
+ },
+ {
+  "device_name": "/dev/md0",
+  "fs_type": "ext4",
+  "mnt_point": "/mnt/datos/peliculas",
+  "size": 11544951619584,
+  "used": 9015914725376,
+  "free": 2529036894208,
+  "percent": 78.1
+ },
+ {
+  "device_name": "/dev/md0",
+  "fs_type": "ext4",
+  "mnt_point": "/srv/fotos",
+  "size": 11544951619584,
+  "used": 9015914725376,
+  "free": 2529036894208,
+  "percent": 78.1
+ },
+ {
+  "device_name": "overlay",
+  "fs_type": "overlay",
+  "mnt_point": "/var/lib/docker/overlay2/x/merged",
+  "size": 1,
+  "used": 1,
+  "free": 0,
+  "percent": 100
+ }
+]

@@ -1,0 +1,23 @@
+{
+  "name": "vigiarr",
+  "version": "0.3.0",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w packages/shared && npm run build -w apps/web --if-present && npm run build -w apps/server",
+    "test": "npm test --workspaces --if-present",
+    "dev": "npm run dev -w apps/server"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.0",
+    "otplib": "^13.5.0"
+  }
+}

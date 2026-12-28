@@ -1,0 +1,70 @@
+{
+  "title": "Alerts",
+  "refresh": "Refresh",
+  "configure": "Configure alerts",
+  "loading": "Loading alerts…",
+  "restore": {
+    "button": "Restore dismissed",
+    "confirmTitle": "Restore dismissed alerts?",
+    "confirmMessage": "Those that are still active will show up again.",
+    "confirm": "Restore"
+  },
+  "filters": {
+    "level": "Severity",
+    "source": "Source",
+    "all": "All"
+  },
+  "levels": {
+    "critico": { "plural": "Critical", "singular": "Critical" },
+    "grave": { "plural": "Severe", "singular": "Severe" },
+    "aviso": { "plural": "Warnings", "singular": "Warning" },
+    "info": { "plural": "Info", "singular": "Info" }
+  },
+  "sources": {
+    "casa": "Home",
+    "servidor": "Server",
+    "docker": "Docker",
+    "media": "Media"
+  },
+  "groups": {
+    "unavailable": "{{count}} disconnected devices",
+    "battery": "{{count}} devices with low battery",
+    "update": "{{count}} containers with an update",
+    "more": " and {{count}} more"
+  },
+  "ago": {
+    "now": "just now",
+    "minutes": "{{count}} min ago",
+    "hours": "{{count}} h ago",
+    "days_one": "{{count}} day ago",
+    "days_other": "{{count}} days ago"
+  },
+  "empty": {
+    "title": "All clear",
+    "message": "There are no issues at home, on the server, in Docker or in media.",
+    "filteredTitle": "Nothing matches these filters",
+    "filteredMessage": "Try removing a filter.",
+    "showAll": "Show all ({{count}})"
+  },
+  "row": {
+    "done": "Done",
+    "failed": "Could not do it",
+    "view": "View",
+    "deleted_one": "{{count}} deleted",
+    "deleted_other": "{{count}} deleted",
+    "deletedFreed_one": "{{count}} deleted · {{size}} freed",
+    "deletedFreed_other": "{{count}} deleted · {{size}} freed",
+    "dismissAria": "Dismiss: {{title}}",
+    "dismissTitle": "Dismiss (comes back if the problem reappears)"
+  },
+  "extras": {
+    "done": "Done",
+    "failed": "Could not do it",
+    "cameraPhoto": "Camera photo",
+    "expiresIn": "Buttons expire in {{count}} min"
+  },
+  "notified": {
+    "telegram": "Sent to Telegram",
+    "ntfy": "Sent to ntfy"
+  }
+}

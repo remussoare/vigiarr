@@ -1,0 +1,171 @@
+{
+  "title": "Servidor",
+  "tabs": {
+    "aria": "Secciones del servidor",
+    "summary": "Resumen",
+    "disks": "Discos y RAID",
+    "monitors": "Monitores"
+  },
+  "notFound": {
+    "title": "No encontrado",
+    "note": "Esta página no existe."
+  },
+  "raidState": {
+    "correcto": "correcto",
+    "degradado": "degradado",
+    "reconstruyendo": "reconstruyendo",
+    "comprobando": "comprobando"
+  },
+  "diskLevel": {
+    "ok": "ok",
+    "vigilar": "vigilar",
+    "fallo": "fallo"
+  },
+  "summary": {
+    "metrics": {
+      "cpu": "CPU",
+      "mem": "Memoria",
+      "gpu": "GPU",
+      "net": "Red",
+      "diskio": "Disco"
+    },
+    "ranges": {
+      "h24": "24 h",
+      "d7": "7 días",
+      "d30": "30 días"
+    },
+    "uptime": {
+      "days_one": "{{count}} día",
+      "days_other": "{{count}} días",
+      "hours": "{{count}} h"
+    },
+    "cores": {
+      "core": "Núcleo {{n}}",
+      "coreValue": "Núcleo {{n}}: {{value}} %",
+      "busiest": "más ocupado: núcleo {{n}} · {{value}} %"
+    },
+    "history": {
+      "title": "Historial",
+      "now": "ahora",
+      "empty": "Sin datos todavía",
+      "view": "Ver: {{metric}}",
+      "whatToSee": "Qué ver"
+    },
+    "io": {
+      "title": "Lectura / escritura",
+      "average": "media del último minuto",
+      "hide": "Ocultar",
+      "showAll": "Ver todos ({{count}})",
+      "none": "Ningún disco está leyendo ni escribiendo ahora.",
+      "idle_one": "{{count}} disco sin actividad: {{list}}",
+      "idle_other": "{{count}} discos sin actividad: {{list}}",
+      "missing_one": "{{count}} disco sin datos de actividad: {{list}}",
+      "missing_other": "{{count}} discos sin datos de actividad: {{list}}"
+    },
+    "growth": {
+      "calculating": "calculando el ritmo (hace falta 1 día de datos)",
+      "stable": "estable",
+      "overTwoYears": "más de 2 años",
+      "months_one": "~{{count}} meses",
+      "months_other": "~{{count}} meses",
+      "days_one": "~{{count}} días",
+      "days_other": "~{{count}} días",
+      "grows": "crece {{rate}}/mes",
+      "growsFull": "crece {{rate}}/mes · lleno en {{when}}"
+    },
+    "loadError": {
+      "title": "No se ha podido cargar el estado del servidor",
+      "note": "Se reintentará solo en unos segundos."
+    },
+    "glances": {
+      "unavailable": "Glances no disponible",
+      "configureAdmin": "Configúralo en Ajustes → Conexiones.",
+      "configureOther": "El administrador tiene que configurarlo en Ajustes → Conexiones.",
+      "reason": "Motivo: {{reason}}"
+    },
+    "host": {
+      "kernel": "kernel {{version}}",
+      "cores_one": "{{count}} núcleos",
+      "cores_other": "{{count}} núcleos"
+    },
+    "pills": {
+      "uptime": "encendido {{uptime}}",
+      "raidBad": "RAID {{state}}",
+      "raidOk": "RAID correcto",
+      "updated": "actualizado hace {{seconds}} s",
+      "connected": "Glances conectado"
+    },
+    "kpi": {
+      "coresLoad_one": "{{count}} núcleos · carga {{load}}",
+      "coresLoad_other": "{{count}} núcleos · carga {{load}}",
+      "memSub": "de {{total}} · swap {{swap}} %"
+    },
+    "space": {
+      "title": "Espacio",
+      "link": "Discos y RAID",
+      "usedOf": "{{used}} de {{total}}"
+    },
+    "temps": {
+      "title": "Temperaturas"
+    },
+    "fans": {
+      "title": "Ventiladores",
+      "rpm": "{{value}} rpm"
+    },
+    "disks": {
+      "title": "Discos y RAID",
+      "view": "Ver",
+      "raidOk": "Correcto {{pattern}}",
+      "raidBad": "{{state}} {{pattern}}",
+      "noData": "Sin datos",
+      "ok": "OK",
+      "watch": "Vigilar",
+      "fail": "Fallo"
+    },
+    "next": {
+      "title": "Próximo mantenimiento",
+      "short": "Test corto: {{when}}",
+      "long": "Test largo: {{when}}"
+    },
+    "processes": {
+      "title": "Procesos que más consumen",
+      "ram": "{{value}}% RAM"
+    },
+    "mounts": {
+      "none": "sin montar",
+      "system": "sistema",
+      "via": "{{mount}} · a través de {{via}}"
+    },
+    "monitors": {
+      "title": "Servicios externos",
+      "add": "Añadir",
+      "cancel": "Cancelar",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "Ej. Web principal",
+      "interval": "Intervalo",
+      "timeout": "Timeout",
+      "testUrl": "Probar URL",
+      "testing": "Probando…",
+      "save": "Guardar",
+      "saving": "Comprobando…",
+      "saveError": "No se pudo guardar el servicio",
+      "empty": "Añade URLs externas (HTTP/HTTPS) para vigilar su disponibilidad, latencia y caducidad del certificado SSL.",
+      "emptyFamily": "No hay servicios externos configurados.",
+      "sslExpired": "SSL caducado",
+      "sslExpiresAt": "Caduca el {{date}}",
+      "historyToggle": "Ver historial reciente",
+      "status": {
+        "up": "OK",
+        "down": "Caído",
+        "pending": "Pendiente",
+        "paused": "Pausado"
+      },
+      "checkNow": "Comprobar ahora",
+      "edit": "Editar",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "delete": "Eliminar",
+      "deleteConfirmTitle": "¿Eliminar monitor «{{name}}»?"
+    }
+  }
+}

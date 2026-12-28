@@ -1,0 +1,24 @@
+{
+  "format": {
+    "days_one": "{{count}} día",
+    "days_other": "{{count}} días",
+    "hours_one": "{{count}} h",
+    "hours_other": "{{count}} h"
+  },
+  "confirm": {
+    "cancel": "Cancelar"
+  },
+  "password": {
+    "show": "Mostrar contraseña",
+    "hide": "Ocultar contraseña"
+  },
+  "errorBoundary": {
+    "title": "Ha ocurrido un error inesperado",
+    "message": "La vista no pudo cargarse temporalmente.",
+    "retry": "Reintentar",
+    "reload": "Recargar página"
+  },
+  "placeholder": {
+    "note": "Esta sección llega en la siguiente fase."
+  }
+}

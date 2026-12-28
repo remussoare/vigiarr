@@ -1,0 +1,25 @@
+{
+  "errors": {
+    "invalid_credentials": "Wrong username or password",
+    "locked": "Too many attempts. Wait a few minutes.",
+    "password_too_short": "The password must be at least 10 characters long",
+    "invalid_code": "Wrong code",
+    "setup_requires_lan": "Setup can only be done from the home network",
+    "totp_setup_requires_lan": "Two-factor authentication can only be set up from home or over Tailscale",
+    "busy": "The server is busy, please try again",
+    "csrf": "Request blocked for security reasons. Reload the page.",
+    "network_error": "Cannot reach the server. Check your connection.",
+    "not_found": "It no longer exists",
+    "not_allowed": "Not allowed",
+    "forbidden": "Only the administrator can do this",
+    "ha_unavailable": "Home Assistant is not responding",
+    "not_configured": "Not configured",
+    "no_backup": "There is no backup to go back to",
+    "internal": "Server error",
+    "unknown": "Error: {{code}}"
+  },
+  "notFound": {
+    "title": "Not found",
+    "note": "This page does not exist."
+  }
+}

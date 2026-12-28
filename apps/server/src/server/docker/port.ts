@@ -1,0 +1,115 @@
+import type { Duplex, Readable } from 'node:stream';
+
+export interface RawPort {
+  PrivatePort: number;
+  PublicPort?: number;
+  Type: 'tcp' | 'udp' | string;
+  IP?: string;
+}
+export interface RawContainer {
+  Id: string;
+  Names: string[];
+  Image: string;
+  ImageID: string;
+  State: string;
+  Status: string;
+  Labels: Record<string, string>;
+  Ports: RawPort[];
+  Created: number;
+}
+/** Subset of `docker inspect` used by the panel (the rest is kept for cloning). */
+export interface ContainerInspect {
+  Id: string;
+  Name: string;
+  Image: string;
+  Created: string;
+  RestartCount: number;
+  State: { Status: string; Running: boolean; Restarting: boolean; StartedAt: string; FinishedAt: string; ExitCode: number; OOMKilled: boolean; Health?: { Status: string } };
+  Config: { Image: string; Env?: string[]; Labels?: Record<string, string>; [k: string]: unknown };
+  HostConfig: { RestartPolicy?: { Name: string }; PortBindings?: Record<string, { HostIp?: string; HostPort?: string }[]>; NetworkMode?: string; Binds?: string[] | null; Mounts?: { Type: string; Source?: string; Target: string }[] | null; VolumesFrom?: string[] | null; Links?: string[] | null; [k: string]: unknown };
+  NetworkSettings: { Networks?: Record<string, { Aliases?: string[] | null; IPAMConfig?: unknown; [k: string]: unknown }> };
+  Mounts?: { Type: string; Source: string; Destination: string; RW: boolean; Name?: string }[];
+}
+export interface ContainerStats {
+  cpuPercent: number;
+  memBytes: number;
+  memLimit: number;
+  rxBps: number;
+  txBps: number;
+}
+/** Built only by the functions in docker/tools.ts, never from a request. */
+export interface ExecSession {
+  stream: Duplex;
+  resize(cols: number, rows: number): Promise<void>;
+}
+export interface OneShotSpec {
+  Image: string;
+  User?: string;
+  /** Replaces the one from the image. */
+  Entrypoint?: string[];
+  Cmd: string[];
+  Labels: Record<string, string>;
+  HostConfig: Record<string, unknown>;
+}
+export interface DockerEvent {
+  Type: string;
+  Action: string;
+  Actor: { ID: string; Attributes: Record<string, string> };
+  time: number;
+}
+export interface ImageInfo {
+  Id: string;
+  RepoTags: string[];
+  RepoDigests: string[];
+  Size: number;
+  Created: number;
+  /** Platform of the local image (to pick its manifest inside a multi-architecture index). */
+  Architecture?: string;
+  Os?: string;
+  Containers?: number;
+  /** Default configuration of the image (only in inspectImage). */
+  Config?: { Env?: string[]; Cmd?: string[] | null; Entrypoint?: string[] | null; Labels?: Record<string, string> | null; ExposedPorts?: Record<string, unknown> | null; Volumes?: Record<string, unknown> | null; WorkingDir?: string; User?: string; Healthcheck?: unknown };
+}
+
+/** All the panel asks of Docker. There is a real adapter (dockerode) and a fake one for tests. */
+export interface DockerPort {
+  ping(): Promise<boolean>;
+  listContainers(): Promise<RawContainer[]>;
+  inspectContainer(id: string): Promise<ContainerInspect>;
+  stats(id: string): Promise<ContainerStats>;
+  start(id: string): Promise<void>;
+  stop(id: string): Promise<void>;
+  restart(id: string): Promise<void>;
+  pause(id: string): Promise<void>;
+  unpause(id: string): Promise<void>;
+  /** Force stop (SIGKILL, without waiting). */
+  kill(id: string): Promise<void>;
+  logs(id: string, opts: { tail: number; follow: boolean; since?: number }): Promise<Readable>;
+  /** Interactive session (docker exec with TTY): input/output stream and resize. */
+  exec(id: string, opts: { cmd: string[]; tty: boolean }): Promise<ExecSession>;
+  events(onEvent: (e: DockerEvent) => void): () => void;
+  pull(ref: string): Promise<void>;
+  inspectImage(ref: string): Promise<ImageInfo | null>;
+  tagImage(id: string, repo: string, tag: string): Promise<void>;
+  createContainer(opts: Record<string, unknown>): Promise<string>;
+  connectNetwork(network: string, containerId: string, config: Record<string, unknown>): Promise<void>;
+  renameContainer(id: string, name: string): Promise<void>;
+  /** Changes the restart policy of an existing container (`no`, `always`, `unless-stopped`, `on-failure`). */
+  updateRestartPolicy(id: string, name: string): Promise<void>;
+  removeContainer(id: string, opts: { force: boolean; volumes?: boolean }): Promise<void>;
+  listImages(): Promise<ImageInfo[]>;
+  removeImage(id: string): Promise<void>;
+  listVolumes(): Promise<{ Name: string; UsageData?: { Size: number; RefCount: number } }[]>;
+  removeVolume(name: string): Promise<void>;
+  createVolume(name: string): Promise<void>;
+  listNetworks(): Promise<{ Id: string; Name: string; Containers?: Record<string, unknown> }[]>;
+  removeNetwork(id: string): Promise<void>;
+  createNetwork(name: string): Promise<void>;
+  df(): Promise<{ Images: ImageInfo[]; Volumes: { Name: string; UsageData?: { Size: number; RefCount: number } }[]; BuildCache?: { Size: number }[] }>;
+  pruneBuildCache(): Promise<number>;
+  pruneVolumes(): Promise<{ deleted: string[]; freedBytes: number }>;
+  /** One-shot container with fixed configuration (maintenance): creates, starts, waits, collects the output and deletes. */
+  runOneShot(spec: OneShotSpec): Promise<{ exitCode: number; output: string }>;
+  /** Id (or prefix) of the container Vigiarr runs in, if it runs in Docker. */
+  selfId(): string | null;
+}

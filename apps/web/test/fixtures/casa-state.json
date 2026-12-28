@@ -1,0 +1,913 @@
+{
+ "status": "connected",
+ "floors": [
+  {
+   "id": "planta_baja",
+   "name": "Planta Baja",
+   "zones": [
+    {
+     "id": "salon",
+     "name": "Salón",
+     "floor": "planta_baja",
+     "icon": "weekend",
+     "temp": 22.9,
+     "devices": [
+      "media_player.yamaha_avr",
+      "media_player.yamaha_avr_zone2",
+      "media_player.samsung_tv",
+      "switch.luz_terraza",
+      "switch.luz_centro_salon",
+      "switch.luz_tv_salon",
+      "switch.luz_sofa_salon",
+      "cover.puerta_salon",
+      "cover.tv_salon",
+      "climate.netatmo_smart_thermostat",
+      "binary_sensor.salon",
+      "scene.activa_ver_pelicula"
+     ]
+    },
+    {
+     "id": "cocina",
+     "name": "Cocina",
+     "floor": "planta_baja",
+     "icon": "skillet",
+     "temp": null,
+     "devices": [
+      "switch.luz_cocina",
+      "switch.luz_comedor",
+      "cover.cocina"
+     ]
+    },
+    {
+     "id": "pasillo",
+     "name": "Pasillo",
+     "floor": "planta_baja",
+     "icon": "door_sliding",
+     "temp": null,
+     "devices": [
+      "binary_sensor.pasillo_cocina"
+     ]
+    }
+   ],
+   "outdoor": false
+  },
+  {
+   "id": "planta_alta",
+   "name": "Planta Alta",
+   "zones": [
+    {
+     "id": "dormitorio",
+     "name": "Dormitorio",
+     "floor": "planta_alta",
+     "icon": "bed",
+     "temp": 29,
+     "devices": [
+      "cover.bano_dormitorio",
+      "cover.dormitorio",
+      "light.lampara_izquierda_dormitorio",
+      "light.lampara_derecha",
+      "climate.dormitorio"
+     ]
+    },
+    {
+     "id": "infantil",
+     "name": "Habitación Infantil",
+     "floor": "planta_alta",
+     "icon": "child_care",
+     "temp": null,
+     "devices": [
+      "media_player.tv_dormitorio",
+      "media_player.infantil",
+      "binary_sensor.infantil_motion_alarm",
+      "camera.infantil"
+     ]
+    },
+    {
+     "id": "atico",
+     "name": "Ático",
+     "floor": "planta_alta",
+     "icon": "roofing",
+     "temp": 24,
+     "devices": [
+      "climate.ac_atico"
+     ]
+    }
+   ],
+   "outdoor": false
+  },
+  {
+   "id": "exterior",
+   "name": "Exterior",
+   "zones": [
+    {
+     "id": "entrada_escalera_0",
+     "name": "Entrada",
+     "floor": "exterior",
+     "icon": "door_front",
+     "temp": null,
+     "devices": [
+      "switch.luz_valla",
+      "switch.luz_pasillo_0",
+      "switch.luz_entrada_casa",
+      "binary_sensor.exterior_entrada",
+      "cover.puerta_garaje"
+     ]
+    },
+    {
+     "id": "jardin",
+     "name": "Jardín",
+     "floor": "exterior",
+     "icon": "yard",
+     "temp": null,
+     "devices": [
+      "switch.riego_plantas_jardin",
+      "binary_sensor.exterior_jardin",
+      "binary_sensor.exterior_lateral",
+      "switch.riego_cesped_jardin",
+      "binary_sensor.jardin_cell_motion_detection",
+      "binary_sensor.jardin_motion_alarm_2",
+      "camera.jardin",
+      "switch.depuradora",
+      "switch.termo",
+      "switch.nebulizador",
+      "binary_sensor.camara_jardin_2_motion_alarm",
+      "camera.camara_jardin_2"
+     ]
+    },
+    {
+     "id": "calle",
+     "name": "Calle",
+     "floor": "exterior",
+     "icon": "road",
+     "temp": null,
+     "devices": [
+      "binary_sensor.calle_motion_alarm",
+      "camera.calle"
+     ]
+    }
+   ],
+   "outdoor": true
+  }
+ ],
+ "devices": {
+  "person.ana_ejemplo": {
+   "id": "person.ana_ejemplo",
+   "name": "Ana Ejemplo",
+   "kind": "person",
+   "zone": null,
+   "available": true,
+   "state": "home",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "media_player.yamaha_avr": {
+   "id": "media_player.yamaha_avr",
+   "name": "AVR",
+   "kind": "media",
+   "zone": "salon",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "media_player.yamaha_avr_zone2": {
+   "id": "media_player.yamaha_avr_zone2",
+   "name": "Amplificador Salón (Zona 2) Zone2",
+   "kind": "media",
+   "zone": "salon",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "climate.ac_atico": {
+   "id": "climate.ac_atico",
+   "name": "A/C",
+   "kind": "climate",
+   "zone": "atico",
+   "available": true,
+   "state": "off",
+   "caps": {
+    "hvacModes": [
+     "off",
+     "heat",
+     "dry",
+     "cool",
+     "fan_only",
+     "heat_cool"
+    ],
+    "minTemp": 10,
+    "maxTemp": 31,
+    "step": 0.5,
+    "fanModes": [
+     "auto",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5"
+    ],
+    "swingModes": [
+     "auto",
+     "1_up",
+     "2",
+     "3",
+     "4",
+     "5_down",
+     "swing"
+    ]
+   },
+   "attrs": {
+    "current": 24,
+    "target": 30,
+    "fan": "5",
+    "swing": "1_up"
+   },
+   "isNew": true
+  },
+  "media_player.samsung_tv": {
+   "id": "media_player.samsung_tv",
+   "name": "TV Salón",
+   "kind": "media",
+   "zone": "salon",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.luz_terraza": {
+   "id": "switch.luz_terraza",
+   "name": "Terraza",
+   "kind": "light",
+   "zone": "salon",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.luz_centro_salon": {
+   "id": "switch.luz_centro_salon",
+   "name": "Centro",
+   "kind": "light",
+   "zone": "salon",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.luz_valla": {
+   "id": "switch.luz_valla",
+   "name": "Valla",
+   "kind": "light",
+   "zone": "entrada_escalera_0",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.luz_pasillo_0": {
+   "id": "switch.luz_pasillo_0",
+   "name": "Pasillo Entrada",
+   "kind": "light",
+   "zone": "entrada_escalera_0",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.luz_tv_salon": {
+   "id": "switch.luz_tv_salon",
+   "name": "TV",
+   "kind": "light",
+   "zone": "salon",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.luz_sofa_salon": {
+   "id": "switch.luz_sofa_salon",
+   "name": "Sofá",
+   "kind": "light",
+   "zone": "salon",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.luz_entrada_casa": {
+   "id": "switch.luz_entrada_casa",
+   "name": "Porche",
+   "kind": "light",
+   "zone": "entrada_escalera_0",
+   "available": false,
+   "state": "unavailable",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.luz_cocina": {
+   "id": "switch.luz_cocina",
+   "name": "Cocina",
+   "kind": "light",
+   "zone": "cocina",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.luz_comedor": {
+   "id": "switch.luz_comedor",
+   "name": "Comedor",
+   "kind": "light",
+   "zone": "cocina",
+   "available": true,
+   "state": "on",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "cover.bano_dormitorio": {
+   "id": "cover.bano_dormitorio",
+   "name": "Baño",
+   "kind": "blind",
+   "zone": "dormitorio",
+   "available": true,
+   "state": "open",
+   "caps": {
+    "position": true
+   },
+   "attrs": {
+    "position": 72
+   },
+   "isNew": true
+  },
+  "cover.cocina": {
+   "id": "cover.cocina",
+   "name": "Cocina",
+   "kind": "blind",
+   "zone": "cocina",
+   "available": true,
+   "state": "open",
+   "caps": {
+    "position": true
+   },
+   "attrs": {
+    "position": 97
+   },
+   "isNew": true
+  },
+  "cover.dormitorio": {
+   "id": "cover.dormitorio",
+   "name": "Dormitorio",
+   "kind": "blind",
+   "zone": "dormitorio",
+   "available": true,
+   "state": "open",
+   "caps": {
+    "position": true
+   },
+   "attrs": {
+    "position": 51
+   },
+   "isNew": true
+  },
+  "cover.puerta_salon": {
+   "id": "cover.puerta_salon",
+   "name": "Puerta",
+   "kind": "blind",
+   "zone": "salon",
+   "available": true,
+   "state": "open",
+   "caps": {
+    "position": true
+   },
+   "attrs": {
+    "position": 100
+   },
+   "isNew": true
+  },
+  "cover.tv_salon": {
+   "id": "cover.tv_salon",
+   "name": "TV",
+   "kind": "blind",
+   "zone": "salon",
+   "available": true,
+   "state": "open",
+   "caps": {
+    "position": true
+   },
+   "attrs": {
+    "position": 100
+   },
+   "isNew": true
+  },
+  "switch.riego_plantas_jardin": {
+   "id": "switch.riego_plantas_jardin",
+   "name": "Plantas",
+   "kind": "appliance",
+   "zone": "jardin",
+   "available": false,
+   "state": "unavailable",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "climate.netatmo_smart_thermostat": {
+   "id": "climate.netatmo_smart_thermostat",
+   "name": "Calefacción",
+   "kind": "climate",
+   "zone": "salon",
+   "available": true,
+   "state": "off",
+   "caps": {
+    "hvacModes": [
+     "off",
+     "heat"
+    ],
+    "minTemp": 7,
+    "maxTemp": 35,
+    "step": 0.5,
+    "fanModes": [],
+    "swingModes": []
+   },
+   "attrs": {
+    "current": 22.9,
+    "target": null,
+    "hvacAction": "idle"
+   },
+   "isNew": true
+  },
+  "binary_sensor.salon": {
+   "id": "binary_sensor.salon",
+   "name": "Movimiento Salón",
+   "kind": "sensor",
+   "zone": "salon",
+   "available": false,
+   "state": "unavailable",
+   "caps": {},
+   "attrs": {
+    "deviceClass": "motion"
+   },
+   "isNew": true
+  },
+  "binary_sensor.pasillo_cocina": {
+   "id": "binary_sensor.pasillo_cocina",
+   "name": "Movimiento Pasillo-Cocina",
+   "kind": "sensor",
+   "zone": "pasillo",
+   "available": false,
+   "state": "unavailable",
+   "caps": {},
+   "attrs": {
+    "deviceClass": "motion"
+   },
+   "isNew": true
+  },
+  "binary_sensor.exterior_jardin": {
+   "id": "binary_sensor.exterior_jardin",
+   "name": "Movimiento Jardín",
+   "kind": "sensor",
+   "zone": "jardin",
+   "available": false,
+   "state": "unavailable",
+   "caps": {},
+   "attrs": {
+    "deviceClass": "motion"
+   },
+   "isNew": true
+  },
+  "binary_sensor.exterior_lateral": {
+   "id": "binary_sensor.exterior_lateral",
+   "name": "Movimiento Lateral",
+   "kind": "sensor",
+   "zone": "jardin",
+   "available": false,
+   "state": "unavailable",
+   "caps": {},
+   "attrs": {
+    "deviceClass": "motion"
+   },
+   "isNew": true
+  },
+  "binary_sensor.exterior_entrada": {
+   "id": "binary_sensor.exterior_entrada",
+   "name": "Movimiento Entrada",
+   "kind": "sensor",
+   "zone": "entrada_escalera_0",
+   "available": false,
+   "state": "unavailable",
+   "caps": {},
+   "attrs": {
+    "deviceClass": "motion"
+   },
+   "isNew": true
+  },
+  "scene.activa_ver_pelicula": {
+   "id": "scene.activa_ver_pelicula",
+   "name": "activa ver película",
+   "kind": "scene",
+   "zone": "salon",
+   "available": true,
+   "state": "2023-02-15T19:13:37.080504+00:00",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "cover.puerta_garaje": {
+   "id": "cover.puerta_garaje",
+   "name": "Shelly Puerta Entrada",
+   "kind": "garage",
+   "zone": "entrada_escalera_0",
+   "available": true,
+   "state": "closed",
+   "caps": {
+    "position": false
+   },
+   "attrs": {},
+   "isNew": true
+  },
+  "person.luis_ejemplo": {
+   "id": "person.luis_ejemplo",
+   "name": "Luis Ejemplo",
+   "kind": "person",
+   "zone": null,
+   "available": true,
+   "state": "unknown",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "light.lampara_izquierda_dormitorio": {
+   "id": "light.lampara_izquierda_dormitorio",
+   "name": "Lámpara izquierda",
+   "kind": "light",
+   "zone": "dormitorio",
+   "available": false,
+   "state": "unavailable",
+   "caps": {
+    "brightness": true,
+    "color": true
+   },
+   "attrs": {},
+   "isNew": true
+  },
+  "light.lampara_derecha": {
+   "id": "light.lampara_derecha",
+   "name": "Lámpara derecha",
+   "kind": "light",
+   "zone": "dormitorio",
+   "available": false,
+   "state": "unavailable",
+   "caps": {
+    "brightness": true,
+    "color": true
+   },
+   "attrs": {},
+   "isNew": true
+  },
+  "media_player.tv_dormitorio": {
+   "id": "media_player.tv_dormitorio",
+   "name": "Apple TV Habitación Infantil",
+   "kind": "media",
+   "zone": "infantil",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "weather.casa": {
+   "id": "weather.casa",
+   "name": "Casa",
+   "kind": "weather",
+   "zone": "various",
+   "available": true,
+   "state": "clear-night",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.riego_cesped_jardin": {
+   "id": "switch.riego_cesped_jardin",
+   "name": "Césped",
+   "kind": "appliance",
+   "zone": "jardin",
+   "available": false,
+   "state": "unavailable",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "media_player.infantil": {
+   "id": "media_player.infantil",
+   "name": "Apple TV Infantil",
+   "kind": "media",
+   "zone": "infantil",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "binary_sensor.jardin_cell_motion_detection": {
+   "id": "binary_sensor.jardin_cell_motion_detection",
+   "name": "Cámara Jardín Cell Motion Detection",
+   "kind": "sensor",
+   "zone": "jardin",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {
+    "deviceClass": "motion"
+   },
+   "isNew": true
+  },
+  "binary_sensor.jardin_motion_alarm_2": {
+   "id": "binary_sensor.jardin_motion_alarm_2",
+   "name": "Cámara Jardín Motion Alarm",
+   "kind": "sensor",
+   "zone": "jardin",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {
+    "deviceClass": "motion"
+   },
+   "isNew": true
+  },
+  "binary_sensor.calle_motion_alarm": {
+   "id": "binary_sensor.calle_motion_alarm",
+   "name": "Cámara Calle Motion Alarm",
+   "kind": "sensor",
+   "zone": "calle",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {
+    "deviceClass": "motion"
+   },
+   "isNew": true
+  },
+  "binary_sensor.infantil_motion_alarm": {
+   "id": "binary_sensor.infantil_motion_alarm",
+   "name": "Cámara Garaje Motion Alarm",
+   "kind": "sensor",
+   "zone": "infantil",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {
+    "deviceClass": "motion"
+   },
+   "isNew": true
+  },
+  "camera.jardin": {
+   "id": "camera.jardin",
+   "name": "Camara Jardin",
+   "kind": "camera",
+   "zone": "jardin",
+   "available": true,
+   "state": "idle",
+   "caps": {},
+   "attrs": {
+    "motionSensor": "binary_sensor.jardin_cell_motion_detection"
+   },
+   "isNew": true
+  },
+  "camera.calle": {
+   "id": "camera.calle",
+   "name": "Camara Calle",
+   "kind": "camera",
+   "zone": "calle",
+   "available": true,
+   "state": "idle",
+   "caps": {},
+   "attrs": {
+    "motionSensor": "binary_sensor.calle_motion_alarm"
+   },
+   "isNew": true
+  },
+  "camera.infantil": {
+   "id": "camera.infantil",
+   "name": "Camara Infantil",
+   "kind": "camera",
+   "zone": "infantil",
+   "available": true,
+   "state": "idle",
+   "caps": {},
+   "attrs": {
+    "motionSensor": "binary_sensor.infantil_motion_alarm"
+   },
+   "isNew": true
+  },
+  "switch.transmission_interruptor_2": {
+   "id": "switch.transmission_interruptor_2",
+   "name": "Transmission Interruptor",
+   "kind": "appliance",
+   "zone": "various",
+   "available": true,
+   "state": "on",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.transmission_modo_tortuga_2": {
+   "id": "switch.transmission_modo_tortuga_2",
+   "name": "Transmission Modo tortuga",
+   "kind": "appliance",
+   "zone": "various",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.depuradora": {
+   "id": "switch.depuradora",
+   "name": "Depuradora",
+   "kind": "appliance",
+   "zone": "jardin",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.termo": {
+   "id": "switch.termo",
+   "name": "Termo",
+   "kind": "appliance",
+   "zone": "jardin",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.nebulizador": {
+   "id": "switch.nebulizador",
+   "name": "Nebulizador",
+   "kind": "appliance",
+   "zone": "jardin",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "switch.usb_stick": {
+   "id": "switch.usb_stick",
+   "name": "Stick Z-Wave (controlador)",
+   "kind": "appliance",
+   "zone": "various",
+   "available": true,
+   "state": "unknown",
+   "caps": {},
+   "attrs": {},
+   "isNew": true
+  },
+  "binary_sensor.camara_jardin_2_motion_alarm": {
+   "id": "binary_sensor.camara_jardin_2_motion_alarm",
+   "name": "Jardín 2 Motion Alarm",
+   "kind": "sensor",
+   "zone": "jardin",
+   "available": true,
+   "state": "off",
+   "caps": {},
+   "attrs": {
+    "deviceClass": "motion"
+   },
+   "isNew": true
+  },
+  "camera.camara_jardin_2": {
+   "id": "camera.camara_jardin_2",
+   "name": "Jardín 2",
+   "kind": "camera",
+   "zone": "jardin",
+   "available": true,
+   "state": "idle",
+   "caps": {},
+   "attrs": {
+    "motionSensor": "binary_sensor.camara_jardin_2_motion_alarm"
+   },
+   "isNew": true
+  },
+  "climate.dormitorio": {
+   "id": "climate.dormitorio",
+   "name": "A/C Dormitorio",
+   "kind": "climate",
+   "zone": "dormitorio",
+   "available": true,
+   "state": "off",
+   "caps": {
+    "hvacModes": [
+     "auto",
+     "cool",
+     "dry",
+     "fan_only",
+     "heat",
+     "off"
+    ],
+    "minTemp": 16,
+    "maxTemp": 30,
+    "step": 1,
+    "fanModes": [
+     "auto",
+     "low",
+     "medium_low",
+     "medium",
+     "medium_high",
+     "high",
+     "turbo",
+     "quiet"
+    ],
+    "swingModes": [
+     "default",
+     "swing_full",
+     "fixed_upmost",
+     "fixed_middle_up",
+     "fixed_middle",
+     "fixed_middle_low",
+     "fixed_lowest",
+     "swing_downmost",
+     "swing_middle_low",
+     "swing_middle",
+     "swing_middle_up",
+     "swing_upmost"
+    ]
+   },
+   "attrs": {
+    "current": 29,
+    "target": 30,
+    "fan": "high",
+    "swing": "swing_downmost"
+   },
+   "isNew": true
+  }
+ },
+ "people": [
+  {
+   "id": "person.ana_ejemplo",
+   "name": "Ana Ejemplo",
+   "home": true
+  },
+  {
+   "id": "person.luis_ejemplo",
+   "name": "Luis Ejemplo",
+   "home": null
+  }
+ ],
+ "weather": {
+  "temp": 18.7,
+  "feels": 17.3,
+  "condition": "clear-night",
+  "humidity": 57,
+  "wind": 7.2
+ },
+ "quick": [
+  {
+   "id": "lights-off",
+   "kind": "lights-off",
+   "label": "Apagar luces",
+   "icon": "lightbulb",
+   "sub": "1 encendida"
+  },
+  {
+   "id": "cover.puerta_garaje",
+   "kind": "garage",
+   "label": "Shelly Puerta Entrada",
+   "icon": "garage",
+   "entityId": "cover.puerta_garaje",
+   "sub": "cerrado"
+  },
+  {
+   "id": "scene.activa_ver_pelicula",
+   "kind": "scene",
+   "label": "activa ver película",
+   "icon": "movie",
+   "entityId": "scene.activa_ver_pelicula",
+   "sub": ""
+  },
+  {
+   "id": "switch.termo",
+   "kind": "toggle",
+   "label": "Termo",
+   "icon": "",
+   "entityId": "switch.termo",
+   "sub": "",
+   "on": false
+  }
+ ]
+}

@@ -1,0 +1,109 @@
+{
+  "title": "Artificial intelligence",
+  "subtitle": "to create automations",
+  "invalidUrl": "Invalid URL (http:// or https://, without username or password)",
+  "connectFirst": "Connect a provider to use AI and choose its model.",
+  "use": {
+    "label": "Use",
+    "auto": "Automatic"
+  },
+  "model": {
+    "label": "Model",
+    "loading": "Loading models…",
+    "recommended": "Recommended · {{model}}",
+    "failed": "Could not load the list",
+    "now": "Now: {{name}} with its recommended model"
+  },
+  "providers": {
+    "claude": "Cloud",
+    "gemini": "Cloud",
+    "openrouter": "Cloud · several models",
+    "opencode": "Subscription · open models",
+    "ollama": "Local and private",
+    "openai": "Cloud or compatible"
+  },
+  "row": {
+    "key": "Key {{hint}}",
+    "noKey": "No key",
+    "inUse": "In use",
+    "month_one": "this month: {{tokens}} tok · {{count}} generation",
+    "month_other": "this month: {{tokens}} tok · {{count}} generations",
+    "notConnected": "Not connected",
+    "hide": "Hide",
+    "edit": "Edit"
+  },
+  "form": {
+    "apiKey": "API key",
+    "keySaved": "Saved ({{hint}}) · type another one to change it",
+    "keyOptional": "Optional (only if you use a proxy with a key)",
+    "keyPaste": "Paste your key here",
+    "getKey": "Get a key",
+    "advanced": "Advanced",
+    "checkKey": "Check the key.",
+    "checkKeyOllama": "Check the key and that Ollama is running at that URL.",
+    "testing": "Testing…",
+    "saveAndTest": "Save and test",
+    "disconnect": "Disconnect",
+    "keysEncrypted": "Keys are stored encrypted"
+  },
+  "terminal": {
+    "command": "vigiarr ai generate",
+    "counts": {
+      "devices_one": "{{n}} device",
+      "devices_other": "{{n}} devices",
+      "containers_one": "{{n}} container",
+      "containers_other": "{{n}} containers",
+      "rules_one": "{{n}} rule",
+      "rules_other": "{{n}} rules",
+      "calls_one": "{{n}} call",
+      "calls_other": "{{n}} calls",
+      "corrections_one": "{{n}} correction",
+      "corrections_other": "{{n}} corrections",
+      "rulesReady_one": "{{n}} rule ready",
+      "rulesReady_other": "{{n}} rules ready"
+    },
+    "status": {
+      "context": "context ≈ {{tokens}} tok",
+      "counts": "{{devices}} · {{containers}} · {{rules}}"
+    },
+    "live": {
+      "context": "context {{tokens}} tok",
+      "sending": "sending…"
+    },
+    "result": {
+      "aria": "AI usage",
+      "modelFlag": "--model",
+      "detail": "{{devices}}, {{containers}}, {{rules}}",
+      "context": "context",
+      "response": "response",
+      "reasoning": "reasoning",
+      "total": "total",
+      "time": "time",
+      "cost": "cost",
+      "calls": "{{calls}}, {{corrections}}",
+      "noCorrection": "no corrections",
+      "noCost": "no cost data"
+    },
+    "error": {
+      "usage": "context {{approx}}{{tokens}} tok · {{calls}}",
+      "tryAnother": "try another model in <l>Settings › Connections</l>"
+    }
+  },
+  "ideas": {
+    "aria": "Ideas",
+    "new": "NEW",
+    "groups": {
+      "casa": "Home",
+      "servidor": "Server",
+      "multimedia": "Media"
+    },
+    "items": {
+      "garage": "Close the garage when the last person leaves home",
+      "garden": "Turn on the garden light at sunset and turn it off when I leave",
+      "disk": "Notify me on Telegram if a disk goes over 90%",
+      "container": "If a container goes down, restart it",
+      "movie": "Notify me when a new movie is imported",
+      "download": "Notify me if a download fails"
+    }
+  }
+}

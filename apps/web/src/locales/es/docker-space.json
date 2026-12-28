@@ -1,0 +1,179 @@
+{
+  "error": "Error: {{code}}",
+  "showing": "mostrando {{shown}} de {{total}}",
+  "noResults": "Sin resultados.",
+  "noResultsFor": "Sin resultados para «{{query}}».",
+  "actions": {
+    "delete": "Borrar",
+    "cancel": "Cancelar"
+  },
+  "cols": {
+    "size": "Tamaño",
+    "state": "Estado",
+    "name": "Nombre"
+  },
+  "filters": {
+    "all": "Todas",
+    "used": "En uso",
+    "unused": "Sin usar",
+    "orphans": "Huérfanos"
+  },
+  "status": {
+    "inUse": "En uso",
+    "unused": "Sin usar",
+    "orphan": "Huérfano",
+    "free": "Libre",
+    "builtin": "Predefinida"
+  },
+  "state": {
+    "running": "en marcha",
+    "exited": "parado",
+    "created": "sin arrancar",
+    "dead": "muerto",
+    "paused": "en pausa",
+    "restarting": "reiniciándose"
+  },
+  "tabs": {
+    "aria": "Secciones de espacio",
+    "images": "Imágenes",
+    "volumes": "Volúmenes",
+    "leftovers": "Restos",
+    "leftoversCount": "Restos ({{count}})"
+  },
+  "autoCleanupLink": "Limpieza automática",
+  "loading": {
+    "errorNetworks": "No se han podido cargar las redes de Docker.",
+    "errorSpace": "No se ha podido cargar el espacio de Docker.",
+    "networks": "Cargando redes de Docker…",
+    "space": "Cargando espacio de Docker…"
+  },
+  "leftovers": {
+    "title": "Restos",
+    "summary_one": "{{count}} resto de actualizaciones, tareas o compose",
+    "summary_other": "{{count}} restos de actualizaciones, tareas o compose",
+    "none": "Sin restos",
+    "empty": "No hay restos. Vigiarr los busca al arrancar y cada 10 minutos, y limpia solo los que tienen arreglo seguro.",
+    "cols": {
+      "container": "Contenedor",
+      "state": "Estado"
+    },
+    "manual": "Solo para revisar a mano: bórralo desde Contenedores si ya no hace falta.",
+    "restore": "Restaurar",
+    "restoreTitle": "Devolver el nombre «{{base}}» a este contenedor y arrancarlo",
+    "volumesNote": {
+      "title": "Los volúmenes no se borran nunca desde aquí",
+      "text": "Al borrar un resto, los datos de sus volúmenes se quedan donde están. Restaurar borra el contenedor a medias y recupera el original."
+    },
+    "text": {
+      "old": "Copia de antes de una actualización · {{state}} · {{current}}",
+      "baseIs": "«{{base}}» está {{state}}",
+      "baseGone": "«{{base}}» ya no existe",
+      "task": "Tarea de mantenimiento que no se borró · {{state}}",
+      "taskAge": "Tarea de mantenimiento que no se borró · {{state}} · creado hace {{ago}}",
+      "compose": "Posible resto de «docker compose up --force-recreate» · {{state}} · «{{base}}» es el actual"
+    },
+    "restored": "«{{base}}» restaurado",
+    "deleted": "«{{name}}» borrado",
+    "restoreAsk": "¿Restaurar «{{base}}»?",
+    "deleteAsk": "¿Borrar «{{name}}»?",
+    "restoreMessageReplace": "Se borra «{{base}}» tal como está y «{{name}}» recupera su nombre y arranca. Los volúmenes no se tocan.",
+    "restoreMessage": "«{{name}}» recupera su nombre y arranca. Los volúmenes no se tocan.",
+    "deleteMessage": "Se borra el contenedor; sus volúmenes no se tocan."
+  },
+  "create": {
+    "network": "Crear red",
+    "volume": "Crear volumen",
+    "nameHint": "Nombre (letras, números y «_ . -»)",
+    "name": "Nombre",
+    "networkPlaceholder": "mi_red",
+    "volumePlaceholder": "mis_datos",
+    "submit": "Crear",
+    "networkDone": "Red «{{name}}» creada",
+    "volumeDone": "Volumen «{{name}}» creado",
+    "taken": "Ya existe una con ese nombre",
+    "invalid": "Nombre no válido"
+  },
+  "deleteVolume": {
+    "title": "Borrar el volumen {{name}}",
+    "note": "Elimina sus datos para siempre.",
+    "typeName": "Escribe el nombre para confirmar",
+    "confirm": "Borrar volumen",
+    "done": "Volumen «{{name}}» borrado",
+    "mismatch": "El nombre no coincide; no se ha borrado."
+  },
+  "images": {
+    "title": "Imágenes",
+    "summary_one": "{{count}} imagen · {{inUse}} en uso · {{total}} en total · sin usar: {{unused}} · caché: {{cache}}",
+    "summary_other": "{{count}} imágenes · {{inUse}} en uso · {{total}} en total · sin usar: {{unused}} · caché: {{cache}}",
+    "clean": "Limpiar",
+    "cleanTitle": "¿Limpiar el espacio de Docker?",
+    "cleanMessage": "Se borran imágenes que no usa ningún contenedor y la caché. Los volúmenes no se tocan.",
+    "freed": "Liberados {{size}}",
+    "search": "Buscar imagen",
+    "searchPlaceholder": "Buscar imagen…",
+    "filterAria": "Filtro de imágenes",
+    "cols": {
+      "tag": "Etiqueta"
+    },
+    "untagged": "sin etiqueta desde la última actualización",
+    "open": "Abrir {{tag}}",
+    "backups": "Versiones anteriores guardadas ({{count}}) · {{total}} en total",
+    "unknownDate": "Fecha desconocida",
+    "copyCreated": "Copia creada:",
+    "rollbackTitle": "Volver a esta versión guardada de {{container}}",
+    "rollback": "Volver a esta versión"
+  },
+  "remove": {
+    "imageTitle": "¿Borrar la imagen {{name}}?",
+    "networkTitle": "¿Borrar la red {{name}}?",
+    "imageDone": "La imagen {{name}} borrada",
+    "networkDone": "La red {{name}} borrada"
+  },
+  "rollback": {
+    "done": "Versión anterior restaurada con éxito",
+    "error": "Error al volver a la versión anterior",
+    "title": "¿Volver a la versión anterior de {{name}}?",
+    "message": "Se recreará el contenedor con la imagen guardada en el respaldo.",
+    "confirm": "Volver a la versión anterior"
+  },
+  "volumes": {
+    "title": "Volúmenes",
+    "summary_one": "{{count}} volumen · {{used}} en uso · {{total}} en total",
+    "summary_other": "{{count}} volúmenes · {{used}} en uso · {{total}} en total",
+    "cleanOrphans": "Limpiar huérfanos",
+    "search": "Buscar volumen",
+    "searchPlaceholder": "Buscar volumen…",
+    "filterAria": "Filtro de volúmenes",
+    "warning": {
+      "title": "Borrar un volumen elimina sus datos para siempre",
+      "text": "Por eso hay que escribir su nombre para confirmar. Los volúmenes con nombre de tus contenedores no se tocan nunca desde «Limpiar»."
+    },
+    "cleanTitle_one": "¿Borrar {{count}} volumen huérfano?",
+    "cleanTitle_other": "¿Borrar {{count}} volúmenes huérfanos?",
+    "orphansDeleted_one": "{{count}} volumen huérfano borrado",
+    "orphansDeleted_other": "{{count}} volúmenes huérfanos borrados"
+  },
+  "networks": {
+    "title": "Redes",
+    "summary": "{{total}} · {{own}} + {{builtin}}",
+    "total_one": "{{count}} red",
+    "total_other": "{{count}} redes",
+    "own_one": "{{count}} propia",
+    "own_other": "{{count}} propias",
+    "builtin_one": "{{count}} predefinida",
+    "builtin_other": "{{count}} predefinidas",
+    "cleanFree": "Limpiar libres",
+    "search": "Buscar red",
+    "searchPlaceholder": "Buscar red…",
+    "cols": {
+      "id": "Identificador"
+    },
+    "builtinTitle": "Predefinidas de Docker",
+    "builtinNote": "las crea Docker; no se pueden borrar",
+    "cleanTitle_one": "¿Borrar {{count}} red libre?",
+    "cleanTitle_other": "¿Borrar {{count}} redes libres?",
+    "cleanMessage": "Solo se borran las que no usa ningún contenedor.",
+    "freeDeleted_one": "{{count}} red libre borrada",
+    "freeDeleted_other": "{{count}} redes libres borradas"
+  }
+}

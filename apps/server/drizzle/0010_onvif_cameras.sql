@@ -1,0 +1,20 @@
+CREATE TABLE `onvif_cameras` (
+	`id` text PRIMARY KEY NOT NULL,
+	`name` text NOT NULL,
+	`host` text NOT NULL,
+	`port` integer DEFAULT 80 NOT NULL,
+	`username` text DEFAULT '' NOT NULL,
+	`password_enc` text,
+	`outdoor` integer DEFAULT 0 NOT NULL,
+	`manufacturer` text,
+	`model` text,
+	`profile_token` text,
+	`rtsp_main` text,
+	`rtsp_sub` text,
+	`snapshot_uri` text,
+	`ptz_uri` text,
+	`ptz_supported` integer DEFAULT 0 NOT NULL,
+	`enabled` integer DEFAULT 1 NOT NULL,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL
+);

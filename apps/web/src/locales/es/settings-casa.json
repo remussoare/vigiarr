@@ -1,0 +1,332 @@
+{
+  "save": "Guardar",
+  "loading": "Cargando…",
+  "floorNone": "Sin planta",
+  "quickHome": "Acceso rápido en Inicio",
+  "tabsAria": "Apartados de Casa",
+  "tabGroups": {
+    "ha": "Home Assistant",
+    "integrations": "Integraciones",
+    "home": "Vista"
+  },
+  "tabs": {
+    "dispositivos": "Dispositivos",
+    "zonas": "Zonas",
+    "camaras": "Cámaras",
+    "inicio": "Inicio",
+    "energia": "Energía"
+  },
+  "kinds": {
+    "light": "Luz",
+    "blind": "Persiana",
+    "garage": "Garaje",
+    "climate": "Clima",
+    "media": "Media",
+    "appliance": "Aparato",
+    "camera": "Cámara",
+    "sensor": "Sensor",
+    "scene": "Escena",
+    "weather": "Tiempo",
+    "person": "Persona"
+  },
+  "states": {
+    "on": "Encendido",
+    "off": "Apagado",
+    "open": "Abierta",
+    "opening": "Abriendo",
+    "closed": "Cerrada",
+    "closing": "Cerrando",
+    "playing": "Reproduciendo",
+    "paused": "En pausa",
+    "idle": "Inactivo",
+    "standby": "En espera",
+    "home": "En casa",
+    "not_home": "Fuera",
+    "unavailable": "No disponible",
+    "unknown": "Desconocido",
+    "heat": "Calor",
+    "cool": "Frío",
+    "auto": "Auto",
+    "dry": "Seco",
+    "fan_only": "Ventilador"
+  },
+  "fields": {
+    "pv1W": "Placas 1 · potencia",
+    "pv2W": "Placas 2 · potencia",
+    "pv1Day": "Placas 1 · hoy",
+    "pv2Day": "Placas 2 · hoy",
+    "prodDay": "Producción de hoy",
+    "batSoc": "Batería · nivel",
+    "batW": "Batería · potencia (negativo = cargando)",
+    "batTemp": "Batería · temperatura",
+    "batInDay": "Batería · cargada hoy",
+    "batOutDay": "Batería · usada hoy",
+    "gridW": "Red · potencia (positivo = compra)",
+    "boughtDay": "Comprado hoy",
+    "soldDay": "Vendido hoy",
+    "loadW": "Casa · potencia",
+    "loadDay": "Casa · consumo de hoy",
+    "invTempAc": "Inversor · temperatura AC",
+    "invTempDc": "Inversor · temperatura DC",
+    "evW": "Coche · potencia del cargador",
+    "evDay": "Coche · energía de hoy",
+    "evConnected": "Coche · conectado"
+  },
+  "devices": {
+    "title": "Dispositivos",
+    "notFoundGroup": "No encontrados",
+    "noZone": "Sin zona",
+    "notInHome": "No están en la casa",
+    "connectHa": "Conecta Home Assistant en Conexiones para ver aquí sus dispositivos.",
+    "searchAria": "Buscar dispositivo",
+    "searchPlaceholder": "Buscar por nombre o id (también los ocultos)",
+    "showHidden": "Mostrar ocultos",
+    "haDown": "Home Assistant no responde ahora mismo: solo se muestran los dispositivos guardados sin conexión hasta que reconecte.",
+    "filters": {
+      "statusAria": "Filtrar por estado",
+      "kindAria": "Filtrar por tipo",
+      "allKinds": "Todos los tipos",
+      "all": "Todos",
+      "active": "Activos",
+      "problems": "Con problemas"
+    },
+    "new": "Nuevos",
+    "unreviewed_one": "{{count}} sin revisar",
+    "unreviewed_other": "{{count}} sin revisar",
+    "addAll": "Añadir todos",
+    "noMatch": "Nada coincide con «{{term}}»."
+  },
+  "row": {
+    "new": "nuevo",
+    "notFound": "no encontrado",
+    "hidden": "oculto",
+    "name": "Nombre",
+    "nameAria": "Nombre de {{id}}",
+    "zone": "Zona",
+    "zoneAria": "Zona de {{id}}",
+    "zoneAuto": "Automática",
+    "type": "Tipo",
+    "typeAria": "Tipo de {{id}}",
+    "typeAuto": "Automático",
+    "addToHome": "Añadir a la casa",
+    "hide": "Ocultar",
+    "backToAuto": "Volver a automático"
+  },
+  "zones": {
+    "title": "Zonas",
+    "hint": "Son las áreas de Home Assistant. Aquí cambias cómo se ven en Vigiarr; en Home Assistant siguen como están.",
+    "groupAria": "Zona {{name}}",
+    "nameAria": "Nombre de la zona {{name}}",
+    "floorAria": "Planta de {{name}}",
+    "mergeAria": "Fusionar {{name}} con",
+    "noMerge": "No fusionar",
+    "inside": "Dentro de {{name}}",
+    "floors": {
+      "title": "Plantas",
+      "hint": "Son las plantas de Home Assistant. Marca las que son exterior: sus cámaras salen en «Exterior» y muestran la temperatura de fuera.",
+      "outdoorAria": "{{name}} es exterior",
+      "outdoor": "{{name}} · exterior"
+    }
+  },
+  "quick": {
+    "title": "Accesos rápidos",
+    "hint": "Hasta 4, bajo el tiempo en Inicio. Para añadir un dispositivo (garaje, escena, luz, enchufe…), márcalo en Dispositivos: «Acceso rápido en Inicio».",
+    "lightsOff": "Apagar luces",
+    "lightsOffNote": "(todas las de la casa)",
+    "remove": "Quitar"
+  },
+  "energy": {
+    "title": "Sensores de energía",
+    "hint": "Si lo dejas vacío se usa el sensor por defecto. El coche no tiene sensor por defecto: elígelo cuando tengas cargador.",
+    "noSensor": "Sin sensor",
+    "price": "Precio del kWh (€)",
+    "priceAria": "Precio del kWh",
+    "groups": {
+      "solar": "Placas solares",
+      "battery": "Batería",
+      "grid": "Red eléctrica",
+      "home": "Casa e inversor",
+      "ev": "Coche eléctrico",
+      "tariff": "Tarifa",
+      "other": "Otros sensores"
+    }
+  },
+  "options": {
+    "saving": "Guardando preferencia…",
+    "header": {
+      "title": "Cabecera y píldoras de Inicio",
+      "hint": "Elige cómo distribuir el clima, las placas solares, los accesos rápidos y el resumen de sistema arriba.",
+      "actual": {
+        "label": "Clásica",
+        "note": "Placas centradas arriba; clima y accesos a la izquierda, sistema y descargas a la derecha."
+      },
+      "estado": {
+        "label": "Estado centrado",
+        "note": "Clima y placas juntos en el centro arriba; accesos a la izquierda, sistema y descargas a la derecha."
+      },
+      "sistemaArriba": {
+        "label": "Sistema arriba",
+        "note": "Servidor, Docker y descargas en la cabecera; clima, placas centradas y accesos en la segunda fila."
+      }
+    },
+    "homeTitle": {
+      "title": "Nombre en Inicio",
+      "hint": "Personaliza el título principal que aparece arriba en Home. Déjalo vacío para usar el saludo con tu nombre de usuario.",
+      "placeholder": "Ej. Mi Casa o Hola, Remus",
+      "save": "Guardar",
+      "saved": "Guardado ✓"
+    },
+    "weather": {
+      "title": "Proveedor de clima",
+      "hint": "Elige entre la entidad weather de Home Assistant o Open-Meteo (gratuito, sin API key, con previsión por horas y 7 días).",
+      "providers": {
+        "ha": "Home Assistant",
+        "open-meteo": "Open-Meteo (gratis)"
+      },
+      "searchPlaceholder": "Buscar ciudad o pueblo (ej. Madrid)…",
+      "searching": "Buscando ubicación…"
+    },
+    "rooms": {
+      "title": "Vista de habitaciones en Inicio",
+      "hint": "Elige cómo se muestran los botones de las habitaciones (cocina, salón, etc.) en la página principal.",
+      "colsLabel": "Baldosas por fila",
+      "uniformSize": "Mismo tamaño en todas las plantas",
+      "previewRoom": "Salón",
+      "v1": {
+        "label": "Baldosas (V1)",
+        "note": "Icono y temperatura arriba, nombre en el centro y dispositivos activos abajo."
+      },
+      "v3": {
+        "label": "Baldosas (V3)",
+        "note": "Icono y temperatura arriba, dispositivos activos en el medio y nombre abajo."
+      },
+      "cards": {
+        "label": "Tarjetas",
+        "note": "Fichas horizontales tradicionales con nombre completo, temperatura y flecha."
+      },
+      "cards2": {
+        "label": "Tarjetas (2 filas)",
+        "note": "Título y temperatura arriba; dispositivos activos en la segunda fila."
+      }
+    },
+    "cameras": {
+      "title": "Cámaras en Inicio y Seguridad",
+      "hint": "Elige cuántas cámaras ver por página en Inicio y su orden tanto en Inicio como en Seguridad.",
+      "limit": "Cámaras en Inicio",
+      "liveHome": "Ver cámaras en directo en Inicio",
+      "liveHomeHint": "Desactivado muestra fotogramas cada 10 s y abre en directo al pulsar (como la app Casa). Activado transmite vídeo en directo en las tarjetas de Inicio.",
+      "mobileLayout": "Cámaras en móvil (Inicio)",
+      "mobileLayoutHint": "Elige entre cuadrícula de 2 columnas o una sola fila con scroll horizontal.",
+      "mobileLayouts": {
+        "grid": "Cuadrícula (2 cols)",
+        "row": "1 fila deslizable"
+      },
+      "historyTitle": "Historial local de detecciones",
+      "historyHint": "Controla cuánto tiempo y cuántos clips locales guarda Vigiarr en el servidor.",
+      "retentionDays": "Retención",
+      "maxEvents": "Máx. eventos",
+      "recordClip": "Grabar clips MP4 (mientras dure el movimiento, máx. 2 min)",
+      "orderTitle": "Orden de las cámaras",
+      "orderHint": "Se aplica igual en la página de Inicio y en el apartado de Seguridad.",
+      "empty": "No hay cámaras visibles configuradas.",
+      "moveUp": "Subir {{name}}",
+      "moveDown": "Bajar {{name}}"
+    },
+    "server": {
+      "title": "Resumen de Servidor y Contenedores",
+      "hint": "Elige cómo mostrar el estado del servidor y de Docker en la pantalla de Inicio.",
+      "horizontal": {
+        "label": "Barra horizontal",
+        "note": "Píldoras separadas arriba con servidor, contenedores y descargas torrent."
+      },
+      "lateral": {
+        "label": "Columna lateral",
+        "note": "Bloque vertical a la derecha con gráficas circulares y tarjetas de contenedores."
+      },
+      "hidden": {
+        "label": "Oculto",
+        "note": "No mostrar el resumen de servidor ni contenedores en Inicio."
+      }
+    },
+    "media": {
+      "title": "Películas y series recién añadidas",
+      "hint": "Elige cómo y dónde mostrar los títulos recién añadidos a la biblioteca en Inicio.",
+      "limit": "Títulos en Inicio",
+      "limitAuto": "El carrusel muestra todos los títulos disponibles",
+      "below": {
+        "label": "Debajo cámaras",
+        "note": "Tarjeta compacta bajo las cámaras, alineada con el bloque de contenedores."
+      },
+      "carousel": {
+        "label": "Carrusel (abajo)",
+        "note": "Carrusel horizontal a todo el ancho al pie de la página con desplazamiento táctil."
+      },
+      "vertical": {
+        "label": "Vertical (derecha)",
+        "note": "Tarjeta vertical en la columna derecha junto al servidor y contenedores."
+      },
+      "hidden": {
+        "label": "Oculto",
+        "note": "No mostrar la sección de novedades de Media en la pantalla de Inicio."
+      }
+    }
+  },
+  "onvif": {
+    "title": "Cámaras ONVIF directas",
+    "hint": "Conecta cámaras IP directamente por ONVIF (Profile S) con vídeo en directo (go2rtc), audio y control PTZ, sin pasar por Home Assistant.",
+    "go2rtcReady": "go2rtc activo",
+    "go2rtcOffline": "go2rtc no detectado",
+    "discover": "Buscar en red",
+    "discovering": "Buscando…",
+    "delete": "Eliminar",
+    "deleteConfirmTitle": "¿Eliminar cámara «{{name}}»?",
+    "subnetsAria": "Subredes o IPs a escanear",
+    "subnetsPlaceholder": "Subredes opcionales: 10.0.0.0/24, 192.168.0.0/24",
+    "discoverEmpty": "No se encontraron cámaras ONVIF. Prueba indicando el rango de subred (ej. 10.0.0.0/24, 192.168.0.0/24) o añádela manualmente por IP.",
+    "discoveredTitle": "Cámaras encontradas en la red ({{count}})",
+    "name": "Nombre",
+    "namePlaceholder": "Ej. Entrada, Jardín…",
+    "host": "IP o host",
+    "port": "Puerto ONVIF",
+    "username": "Usuario",
+    "password": "Contraseña",
+    "passwordKeep": "Dejar vacío para conservar la actual",
+    "zone": "Zona / habitación",
+    "zoneNone": "Sin zona asignada",
+    "portHint": "Puertos habituales: 80, 2020 (Tapo), 8000 (Reolink/Hikvision), 8899.",
+    "outdoor": "Cámara exterior",
+    "outdoorBadge": "Exterior",
+    "motionAlerts": "Enviar avisos al detectar movimiento",
+    "motionBadge": "Avisos activos",
+    "model": "Modelo",
+    "yes": "Sí",
+    "no": "No",
+    "probe": "Probar ONVIF",
+    "probing": "Probando…",
+    "probeOk": "Conexión ONVIF correcta",
+    "probeError": "No se pudo conectar por ONVIF",
+    "add": "Añadir cámara",
+    "update": "Actualizar cámara",
+    "cancel": "Cancelar",
+    "saved": "Cámara guardada",
+    "error": "No se pudo guardar la cámara",
+    "listTitle": "Cámaras ONVIF configuradas ({{count}})",
+    "empty": "Todavía no has añadido ninguna cámara ONVIF.",
+    "reboot": "Reiniciar cámara",
+    "rebootConfirm": "¿Reiniciar la cámara {{name}}? Tardará unos segundos en volver a estar disponible.",
+    "rebootOk": "Orden de reinicio enviada a la cámara",
+    "swapHdSd": "Invertir HD / SD",
+    "swappedOk": "Streams HD y SD intercambiados",
+    "eventsListening": "Sensor ONVIF conectado",
+    "eventsError": "Sensor ONVIF sin conexión",
+    "lastEvent": "Último: {{kind}} ({{time}})",
+    "eventKind": {
+      "person": "Persona",
+      "vehicle": "Vehículo",
+      "line": "Cruce de línea",
+      "intrusion": "Intrusión",
+      "tamper": "Manipulación",
+      "motion": "Movimiento"
+    }
+  }
+}

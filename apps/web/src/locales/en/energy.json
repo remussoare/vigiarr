@@ -1,0 +1,125 @@
+{
+  "title": "Energy",
+  "subtitle": "Deye inverter",
+  "subtitleSeconds": "Deye inverter · updated {{value}} s ago",
+  "subtitleMinutes": "Deye inverter · updated {{value}} min ago",
+  "haDown": "Home Assistant is not responding. Showing the last known state.",
+  "mobileTabs": {
+    "aria": "Energy sections",
+    "summary": "Summary",
+    "today": "Today",
+    "battery": "Battery",
+    "car": "Car"
+  },
+  "status": {
+    "waiting": "Waiting for inverter data",
+    "buying": "Connected to the grid · buying {{power}}",
+    "battery": "Connected to the grid · the battery covers the house",
+    "solar": "Connected to the grid · the panels cover the house",
+    "idle": "Connected to the grid · no grid consumption"
+  },
+  "solar": {
+    "title": "Solar status",
+    "inverter": "Inverter ≈ {{power}} (estimated)"
+  },
+  "pill": {
+    "aria": "Energy now: solar {{pv}}, battery {{bat}}, home {{load}}, grid {{grid}}. Today {{today}} produced",
+    "ariaDischarging": "Energy now: solar {{pv}}, battery {{bat}} supplying {{batPower}}, home {{load}}, grid {{grid}}. Today {{today}} produced",
+    "ariaCharging": "Energy now: solar {{pv}}, battery {{bat}} charging {{batPower}}, home {{load}}, grid {{grid}}. Today {{today}} produced",
+    "solar": "solar",
+    "home": "home",
+    "grid": "grid",
+    "today": "today"
+  },
+  "flow": {
+    "noData": "no data",
+    "batDischarging": "{{power}} · discharging",
+    "batCharging": "{{power}} · charging",
+    "idle": "idle",
+    "buying": "buying",
+    "selling": "selling",
+    "gridIdle": "connected · unused",
+    "noCharger": "no charger",
+    "charging": "charging",
+    "notConnected": "not connected",
+    "svgAria": "House with solar panels, inverter, battery, grid and car charger. The lines move where energy flows.",
+    "solar": "Solar",
+    "inverterAria": "Inverter {{power}}",
+    "home": "Home",
+    "consumptionNow": "consumption now",
+    "grid": "Grid",
+    "battery": "Battery",
+    "car": "Car"
+  },
+  "origin": {
+    "title": "Where the energy came from today",
+    "own": "{{value}}% own",
+    "stackAria": "Solar {{sun}} kWh, battery {{battery}} kWh, grid {{grid}} kWh",
+    "sun": "solar {{value}}",
+    "battery": "battery {{value}}",
+    "grid": "grid {{value}}",
+    "note": "{{load}} kWh consumed: {{own}} from the panels and the battery, {{grid}} bought from the grid.",
+    "empty": "No data for today yet."
+  },
+  "week": {
+    "title": "Last 7 days",
+    "consumption": "consumption",
+    "today": "Today",
+    "dayTitle": "{{date}}: PV1 {{pv1}} · PV2 {{pv2}} · consumption {{load}} kWh"
+  },
+  "today": {
+    "title": "Today",
+    "production": "Production",
+    "consumption": "Consumption",
+    "homeNow": "home {{power}} now",
+    "bought": "Bought from the grid",
+    "boughtNote": "{{cost}} · sold {{sold}}",
+    "saving": "Savings from solar",
+    "savingNote": "{{kwh}} kWh at {{price}} €/kWh",
+    "battery": "Battery",
+    "batteryNote": "charged / used · {{temp}}",
+    "inverter": "Inverter (estimated)",
+    "inverterNote": "{{kwh}} today · AC {{ac}} · DC {{dc}}"
+  },
+  "now": {
+    "title": "Using now",
+    "note": "Only metered devices; the rest goes under “Rest of the house”.",
+    "rest": "Rest of the house"
+  },
+  "battery": {
+    "now": "now",
+    "title": "Battery today",
+    "charging": "charging {{from}}–{{to}}",
+    "chargingKwh": "charging {{from}}–{{to}} · +{{kwh}} kWh",
+    "discharging": "discharging since {{from}}",
+    "dischargingKwh": "discharging since {{from}} · −{{kwh}} kWh",
+    "levelAria": "Battery level today: from {{from}}% to {{to}}% now",
+    "empty": "No battery data yet."
+  },
+  "temps": {
+    "title": "Temperatures",
+    "names": {
+      "inverterDc": "DC",
+      "inverterAc": "AC",
+      "battery": "battery"
+    },
+    "max": "{{name}} max {{value}}",
+    "svgAria": "Inverter and battery temperatures over the last 24 hours",
+    "empty": "No temperature sensors configured. Choose them in Settings › Home."
+  },
+  "ev": {
+    "title": "Car charging",
+    "month": "Month",
+    "year": "Year",
+    "noCharger": "There is no charger yet. Once you add it to Home Assistant, choose it in Settings › Home and you will see each charge here, how much came from the panels and what it cost.",
+    "noSessions": "There are no charges in this period.",
+    "summary_one": "{{count}} charge · <b>{{kwh}}</b> · <b>{{solar}}</b> from the panels · cost <b>{{cost}}</b> · savings <b>{{saving}}</b>",
+    "summary_other": "{{count}} charges · <b>{{kwh}}</b> · <b>{{solar}}</b> from the panels · cost <b>{{cost}}</b> · savings <b>{{saving}}</b>",
+    "day": "Day",
+    "schedule": "Time",
+    "energy": "Energy",
+    "origin": "Source",
+    "cost": "Cost",
+    "solarPct": "{{value}}% solar"
+  }
+}

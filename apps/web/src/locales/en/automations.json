@@ -1,0 +1,988 @@
+{
+  "action": {
+    "alert": {
+      "detail": "Detail",
+      "level": "Severity",
+      "levels": {
+        "aviso": "Warning",
+        "critico": "Critical",
+        "grave": "Serious",
+        "info": "Info"
+      },
+      "title": "Title"
+    },
+    "buttons": {
+      "add": "Add button",
+      "down": "Move button down",
+      "expire": "Buttons expire after",
+      "link": "Link",
+      "linkPlaceholder": "https://… (empty: Vigiarr link)",
+      "next": "Next button",
+      "nextPlaceholder": "Close door",
+      "nothing": "Nothing, just remove the buttons",
+      "onPress": "On press",
+      "openLink": "Open a link",
+      "remove": "Remove button",
+      "text": "Text",
+      "textPlaceholder": "Open door",
+      "then": "After pressing, switch to another button",
+      "thenHint": "If the device is a switch that opens and closes, choose “Activate” again. If it has separate open and close (blind, gate), choose “Close”.",
+      "title": "Buttons",
+      "up": "Move button up"
+    },
+    "cameraMotion": {
+      "camera": "ONVIF camera",
+      "chooseCamera": "Choose camera…",
+      "disable": "Disable alerts",
+      "enable": "Enable alerts",
+      "scope": "Cameras",
+      "scopes": {
+        "all": "All cameras",
+        "camera": "A specific camera",
+        "indoor": "Indoor cameras",
+        "outdoor": "Outdoor cameras"
+      },
+      "state": "Motion alerts"
+    },
+    "device": {
+      "asBefore": "As it was",
+      "brightness": "Brightness",
+      "fan": "Fan",
+      "mode": "Mode",
+      "position": "Position",
+      "positionHint": "0 = closed",
+      "preset": "Preset",
+      "swing": "Swing",
+      "temperature": "Temperature",
+      "what": "What to do"
+    },
+    "docker": {
+      "choose": "Choose container…",
+      "container": "Container",
+      "fallen": "The one that went down"
+    },
+    "hints": {
+      "cameraMotion": "Enables or pauses motion alerts and notifications (detections keep being saved in history).",
+      "cleanup": "This action no longer works: Cleanuparr offers no command to clean up from outside. The rule will fail when it runs; remove it.",
+      "lightsOff": "Turns off all the lights that are on in the house.",
+      "pause": "Pauses all downloads in progress.",
+      "resume": "Resumes all paused downloads."
+    },
+    "image": {
+      "camera": "Camera…",
+      "cameraLabel": "Camera",
+      "label": "Image",
+      "none": "No image",
+      "poster": "Poster of the movie or series",
+      "posterHint": "Poster: only with Media triggers"
+    },
+    "insert": "Insert {{variable}}",
+    "insertVariable": "Insert variable",
+    "message": "Message",
+    "ntfy": {
+      "click": "Open on press",
+      "icon": "Icon (URL)",
+      "markdown": "Markdown format",
+      "priorities": {
+        "default": "Normal",
+        "high": "High",
+        "low": "Low",
+        "min": "Minimum",
+        "urgent": "Urgent"
+      },
+      "priority": "Priority",
+      "tags": "Tags",
+      "tagsPlaceholder": "warning, tada (max. 5)",
+      "title": "Title (optional)",
+      "topicAlerts": "Alerts topic",
+      "topicHome": "Home topic"
+    },
+    "sendTo": "Send to",
+    "telegram": {
+      "chatAlerts": "Alerts chat",
+      "chatHome": "Home chat",
+      "silent": "Silent"
+    },
+    "wait": {
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "none": "No wait"
+    },
+    "waitAlerts": "Wait between alerts",
+    "waitMessages": "Wait between messages"
+  },
+  "card": {
+    "kind": {
+      "action": "action",
+      "condition": "condition",
+      "trigger": "trigger"
+    },
+    "moreActions": "More actions for {{kind}}: {{title}}"
+  },
+  "catalog": {
+    "action": {
+      "activate": "Activate",
+      "close": "Close",
+      "fan": "Change fan",
+      "mode": "Change mode",
+      "off": "Turn off",
+      "on": "Turn on",
+      "open": "Open",
+      "position": "Position",
+      "preset": "Change preset",
+      "stop": "Stop",
+      "swing": "Change swing",
+      "temperature": "Change temperature",
+      "toggle": "Toggle"
+    },
+    "any": "Any",
+    "binary": {
+      "carbon_monoxide": {
+        "off": "No carbon monoxide",
+        "on": "Carbon monoxide"
+      },
+      "cold": {
+        "off": "Normal",
+        "on": "Cold"
+      },
+      "default": {
+        "off": "Off",
+        "on": "On"
+      },
+      "door": {
+        "off": "Closed",
+        "on": "Open"
+      },
+      "garage_door": {
+        "off": "Closed",
+        "on": "Open"
+      },
+      "gas": {
+        "off": "No gas",
+        "on": "Gas"
+      },
+      "heat": {
+        "off": "Normal",
+        "on": "Hot"
+      },
+      "moisture": {
+        "off": "Dry",
+        "on": "Leak"
+      },
+      "motion": {
+        "off": "No motion",
+        "on": "Motion"
+      },
+      "occupancy": {
+        "off": "No presence",
+        "on": "Presence"
+      },
+      "opening": {
+        "off": "Closed",
+        "on": "Open"
+      },
+      "presence": {
+        "off": "No presence",
+        "on": "Presence"
+      },
+      "problem": {
+        "off": "No problem",
+        "on": "Problem"
+      },
+      "safety": {
+        "off": "Safe",
+        "on": "Unsafe"
+      },
+      "smoke": {
+        "off": "No smoke",
+        "on": "Smoke"
+      },
+      "tamper": {
+        "off": "Normal",
+        "on": "Tampered"
+      },
+      "window": {
+        "off": "Closed",
+        "on": "Open"
+      }
+    },
+    "climate": {
+      "activity": "Activity",
+      "auto": "Auto",
+      "away": "Away",
+      "boost": "Boost",
+      "both": "Both",
+      "comfort": "Comfort",
+      "eco": "Eco",
+      "high": "High",
+      "home": "Home",
+      "horizontal": "Horizontal",
+      "low": "Low",
+      "medium": "Medium",
+      "middle": "Middle",
+      "mute": "Mute",
+      "none": "None",
+      "off": "Off",
+      "on": "On",
+      "quiet": "Quiet",
+      "sleep": "Sleep",
+      "swing": "Swing",
+      "top": "Top",
+      "turbo": "Turbo",
+      "vertical": "Vertical"
+    },
+    "group": {
+      "noRoom": "No room",
+      "people": "People"
+    },
+    "hvac": {
+      "auto": "Auto",
+      "cool": "Cool",
+      "dry": "Dry",
+      "fan_only": "Fan only",
+      "heat": "Heat",
+      "heat_cool": "Heat/cool",
+      "off": "Off"
+    },
+    "kind": {
+      "appliance": "Plug",
+      "blind": "Blind",
+      "camera": "Camera",
+      "climate": "Climate",
+      "garage": "Garage",
+      "light": "Light",
+      "media": "Media",
+      "person": "Person",
+      "scene": "Scene",
+      "sensor": "Sensor",
+      "weather": "Weather"
+    },
+    "sensor": {
+      "carbon_monoxide": "Carbon monoxide sensor",
+      "cold": "Cold sensor",
+      "door": "Door sensor",
+      "garage_door": "Garage sensor",
+      "gas": "Gas sensor",
+      "heat": "Heat sensor",
+      "moisture": "Leak sensor",
+      "motion": "Motion sensor",
+      "occupancy": "Presence sensor",
+      "opening": "Opening sensor",
+      "presence": "Presence sensor",
+      "problem": "Problem sensor",
+      "safety": "Safety sensor",
+      "smoke": "Smoke sensor",
+      "tamper": "Tamper sensor",
+      "window": "Window sensor"
+    },
+    "state": {
+      "closed": "Closed",
+      "closing": "Closing",
+      "home": "Home",
+      "idle": "Idle",
+      "not_home": "Away",
+      "off": "Off",
+      "on": "On",
+      "open": "Open",
+      "opening": "Opening",
+      "paused": "Paused",
+      "playing": "Playing",
+      "unavailable": "Offline",
+      "unknown": "Unknown"
+    },
+    "stateWord": {
+      "off": "off",
+      "off_masculine": "off",
+      "on": "on",
+      "on_masculine": "on"
+    }
+  },
+  "common": {
+    "above": "Above",
+    "below": "Below",
+    "days": "Days",
+    "device": "Device",
+    "optional": "optional",
+    "sensor": "Sensor",
+    "state": "State",
+    "when": "When"
+  },
+  "condition": {
+    "device": {
+      "is": "Is",
+      "isNot": "Is not",
+      "label": "Condition"
+    },
+    "disk": {
+      "atLeast": "At least",
+      "below": "Below",
+      "label": "Fullest disk",
+      "percent": "Percentage"
+    },
+    "presence": {
+      "away": "Nobody is home",
+      "home": "Someone is home",
+      "label": "Presence"
+    },
+    "sun": {
+      "day": "Daytime",
+      "night": "Night"
+    },
+    "timeRange": {
+      "from": "From",
+      "to": "Until"
+    }
+  },
+  "editor": {
+    "active": "Active",
+    "backToList": "Back to Automations",
+    "cancel": "Cancel",
+    "copyName": "{{name}} (copy)",
+    "delete": {
+      "confirm": "Delete rule",
+      "message": "“{{name}}” will be deleted.",
+      "title": "Delete automation?"
+    },
+    "deleted": "Automation deleted",
+    "description": "Description",
+    "descriptionPlaceholder": "Add a description",
+    "discard": {
+      "confirm": "Discard",
+      "message": "What you changed in this automation will not be saved.",
+      "title": "Discard the changes?"
+    },
+    "if": {
+      "add": "Add condition",
+      "hint": "optional, all must be met",
+      "title": "And if"
+    },
+    "loading": "Loading…",
+    "menu": {
+      "backToEditor": "Back to the editor",
+      "delete": "Delete",
+      "down": "Move down",
+      "duplicate": "Duplicate",
+      "editYaml": "Edit as YAML",
+      "up": "Move up"
+    },
+    "moreActions": "More automation actions",
+    "name": "Name",
+    "namePlaceholder": "Automation name",
+    "newName": "New automation",
+    "noActionToTest": "The rule has no action to test.",
+    "notFound": "This automation no longer exists.",
+    "reason": {
+      "code": "Could not save ({{code}}).",
+      "forbidden": "Only the administrator can save automations.",
+      "generic": "Could not save.",
+      "invalidRule": "The rule is not valid. Check the fields.",
+      "network": "Cannot connect to the server. Check the connection."
+    },
+    "save": "Save",
+    "saved": "“{{name}}” saved",
+    "savedPaused": "“{{name}}” saved (paused)",
+    "saving": "Saving…",
+    "test": "Test",
+    "testConfirm": {
+      "confirm": "Test",
+      "message": "The test runs the actions now: {{actions}}.",
+      "title": "Really run the test?"
+    },
+    "testResults": "Test result",
+    "testTitle": "Runs the actions now with sample data",
+    "testing": "Testing…",
+    "then": {
+      "add": "Add action",
+      "hint": "in this order",
+      "title": "Then"
+    },
+    "when": {
+      "add": "Add trigger",
+      "hint": "fires on any of these",
+      "title": "When"
+    },
+    "yamlError": {
+      "invalidField": "Error in {{path}}: {{message}}",
+      "notObject": "The YAML content must be a valid object.",
+      "rule": "rule",
+      "syntax": "YAML syntax error: {{message}}",
+      "syntaxHint": "Check the spaces and indentation"
+    },
+    "yamlInvalid": "Invalid YAML",
+    "yamlNote": "Editing as YAML: the name, the description and whether it is active are part of the text."
+  },
+  "fields": {
+    "weekdays": {
+      "full": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      },
+      "hint": "If none is chosen, it fires every day",
+      "short": {
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat",
+        "7": "Sun"
+      }
+    }
+  },
+  "list": {
+    "activateNamed": "Activate {{name}}",
+    "ago": {
+      "days": "{{n}} d ago",
+      "hours": "{{n}} h ago",
+      "minutes": "{{n}} min ago",
+      "moment": "A moment ago",
+      "never": "Never"
+    },
+    "ai": {
+      "discard": "Discard",
+      "discardAll": "Discard all",
+      "discardNamed": "Discard {{name}}",
+      "edit": "Edit",
+      "generate": "Generate",
+      "ideas": "Ideas",
+      "notConnected": "No AI connected · <conn>connect it in Connections</conn>",
+      "pausedReview": "Stays paused: review it and activate it yourself.",
+      "pausedUntilFixed": "Stays paused until fixed: {{problems}}",
+      "promptLabel": "What do you want to automate",
+      "promptPlaceholder": "Write what you want to automate… e.g. “if nobody is home and a window opens, notify me”",
+      "reviewFirst": "Review first",
+      "saveActive": "Save and activate",
+      "saveAll": "Save all",
+      "savePaused": "Save paused",
+      "timeout": "The AI took more than {{seconds}} s to answer. The provider is probably not responding: try again or try another model in Settings › Connections.",
+      "title": "Create with AI"
+    },
+    "aiCreated": "Created with AI",
+    "categories": {
+      "casa": "Home",
+      "docker": "Docker",
+      "hibrido": "Other",
+      "media": "Media",
+      "seguridad": "Security",
+      "servidor": "Server",
+      "todas": "All"
+    },
+    "category": "Category",
+    "close": "Close",
+    "delete": {
+      "confirm": "Delete rule",
+      "message": "“{{name}}” will be deleted.",
+      "title": "Delete automation?"
+    },
+    "deleteNamed": "Delete {{name}}",
+    "deleteRule": "Delete rule",
+    "deleted": "Automation deleted",
+    "editNamed": "Edit {{name}}",
+    "editRule": "Edit rule",
+    "empty": "There are no automations yet. Start with a template, the AI or “New rule”.",
+    "lastTime": "Last time: {{when}}",
+    "newRule": "New rule",
+    "noMatch": "No rule matches the filter.",
+    "paused": "Paused",
+    "rules": "Rules",
+    "savedActive": "“{{name}}” saved and active",
+    "savedMany_one": "{{count}} rule saved",
+    "savedMany_other": "{{count}} rules saved",
+    "savedPaused": "“{{name}}” saved (paused)",
+    "search": "Search…",
+    "searchRule": "Search rule",
+    "subtitle": "When something happens at home, on the server or in media, Vigiarr acts or notifies you.",
+    "templates": "Templates",
+    "templatesNote": "Each template creates a new rule that you can adjust before saving.",
+    "times_one": "{{count}} time",
+    "times_other": "{{count}} times",
+    "title": "Automations",
+    "toggled": {
+      "off": "“{{name}}” paused",
+      "on": "“{{name}}” activated"
+    },
+    "use": "Use"
+  },
+  "model": {
+    "action": {
+      "alert": "Vigiarr alert",
+      "camera_motion": "Camera motion alerts",
+      "cleanup_run": "Clean up with Cleanuparr",
+      "device": "Do something with a device",
+      "docker_restart": "Restart a container",
+      "docker_start": "Start a container",
+      "docker_stop": "Stop a container",
+      "lights_off": "Turn off all lights",
+      "media_pause_torrents": "Pause downloads",
+      "media_resume_torrents": "Resume downloads",
+      "ntfy": "Send via ntfy",
+      "telegram": "Send a Telegram message"
+    },
+    "condition": {
+      "device_state": "A device is in a state",
+      "disk_percent": "The fullest disk is above a %",
+      "numeric_state": "A sensor is above or below a value",
+      "presence": "Someone is home",
+      "sun": "It is day or night",
+      "time_range": "Time range"
+    },
+    "extras": {
+      "buttons_one": "{{count}} button",
+      "buttons_other": "{{count}} buttons",
+      "cameraPhoto": "camera photo",
+      "poster": "the poster"
+    },
+    "noDetail": "No detail",
+    "noMessage": "No message",
+    "quote": "“{{text}}”",
+    "subtitle": {
+      "cleanupDead": "No longer works: remove it",
+      "device": "Device",
+      "deviceAction": "Device action",
+      "downloads": "Downloads",
+      "interval": "Interval",
+      "media": "Media",
+      "presence": "Presence",
+      "security": "Security",
+      "sensor": "Sensor",
+      "server": "Server",
+      "sun": "Sun",
+      "time": "Time",
+      "timeRange": "Time range"
+    },
+    "target": {
+      "chatAlerts": "Alerts chat",
+      "chatHome": "Home chat",
+      "topicAlerts": "Alerts topic",
+      "topicHome": "Home topic"
+    },
+    "trigger": {
+      "away": {
+        "label": "Activity while the house is empty"
+      },
+      "cu_cleaned": {
+        "hint": "maximum seeding time or ratio reached",
+        "label": "Cleanuparr cleans up finished seeding downloads"
+      },
+      "cu_job": {
+        "hint": "queue cleaner, malware blocker…",
+        "label": "A Cleanuparr job fails"
+      },
+      "cu_removed": {
+        "hint": "blocked file, stalled, no progress…",
+        "label": "Cleanuparr removes downloads"
+      },
+      "cu_strikes": {
+        "hint": "stalled, slow or failed-import downloads",
+        "label": "Cleanuparr gives strikes"
+      },
+      "cu_unhealthy": {
+        "hint": "Transmission, Sonarr, Radarr… with its name",
+        "label": "A download client or an Arr is not responding"
+      },
+      "disk": {
+        "label": "A disk exceeds a %"
+      },
+      "down": {
+        "label": "A container goes down"
+      },
+      "download_failed": {
+        "hint": "Radarr or Sonarr reject it, also when Cleanuparr removes it",
+        "label": "Radarr or Sonarr reject a download"
+      },
+      "gone": {
+        "label": "Someone leaves home"
+      },
+      "home": {
+        "label": "Someone arrives home"
+      },
+      "interval": {
+        "label": "Every so often"
+      },
+      "left": {
+        "label": "The last person leaves home"
+      },
+      "media": {
+        "label": "A movie or series arrives"
+      },
+      "numeric": {
+        "label": "A sensor crosses a value"
+      },
+      "state": {
+        "label": "A device changes state"
+      },
+      "sun": {
+        "label": "Sunrise or sunset"
+      },
+      "time": {
+        "label": "At a time"
+      }
+    },
+    "triggerGroup": {
+      "cleanuparr": "Cleanuparr",
+      "media": "Media"
+    },
+    "vars": {
+      "away": {
+        "device": "active sensors"
+      },
+      "cu_cleaned": {
+        "count": "how many",
+        "reason": "reason"
+      },
+      "cu_job": {
+        "count": "how many times",
+        "job": "job"
+      },
+      "cu_removed": {
+        "count": "how many",
+        "reason": "reason"
+      },
+      "cu_strikes": {
+        "count": "how many",
+        "kind": "what kind"
+      },
+      "cu_unhealthy": {
+        "device": "name",
+        "error": "error",
+        "kind": "type (Transmission, Radarr…)"
+      },
+      "disk": {
+        "mount": "disk",
+        "percent": "% used",
+        "threshold": "threshold"
+      },
+      "down": {
+        "container": "container",
+        "state": "state"
+      },
+      "download_failed": {
+        "by": "“Cleanuparr” if it removed it",
+        "origin": "Radarr or Sonarr",
+        "reason": "reason",
+        "title": "title"
+      },
+      "global": {
+        "date": "date",
+        "ruleName": "rule name",
+        "time": "time",
+        "weekday": "day of the week"
+      },
+      "gone": {
+        "device": "who leaves"
+      },
+      "home": {
+        "device": "who arrives"
+      },
+      "media": {
+        "link": "link to its page",
+        "rating": "rating",
+        "source": "where from",
+        "synopsis": "synopsis (trimmed)",
+        "title": "title",
+        "type": "movie or series",
+        "year": "year"
+      },
+      "numeric": {
+        "device": "sensor",
+        "entityId": "entity_id",
+        "unit": "unit",
+        "value": "value"
+      },
+      "state": {
+        "device": "device name",
+        "entityId": "entity_id",
+        "previousState": "previous state",
+        "room": "room",
+        "state": "new state",
+        "zone": "zone"
+      }
+    }
+  },
+  "picker": {
+    "choose": "Choose device",
+    "devices": "Devices",
+    "noMatch": "No device matches.",
+    "notInHome": "Not in the Vigiarr home",
+    "search": "Search device",
+    "typeToSearch": "Type to search"
+  },
+  "ruleText": {
+    "action": {
+      "aDevice": "a device",
+      "atTemp": "at {{value}} °C",
+      "brightnessTo": "at {{value}}%",
+      "cameraMotionScope": {
+        "all": "all cameras",
+        "indoor": "indoor cameras",
+        "missingCamera": "a camera (still to be chosen)",
+        "outdoor": "outdoor cameras"
+      },
+      "fallenContainer": "the failed container",
+      "missingDevice": "(device still to be chosen)",
+      "positionTo": "to {{value}}%",
+      "sentence": {
+        "alert": "raises the alert {{title}}{{extras}}",
+        "alertPlain": "raises an alert",
+        "brightness": "turns on {{who}}{{value}}{{miss}}",
+        "cameraMotionOff": "disables motion alerts on {{target}}",
+        "cameraMotionOn": "enables motion alerts on {{target}}",
+        "casaIncomplete": "home action (incomplete)",
+        "cleanupRun": "cleans up with Cleanuparr (no longer works: remove it)",
+        "dockerRestart": "restarts {{target}}",
+        "dockerStart": "starts {{target}}",
+        "dockerStop": "stops {{target}}",
+        "lightsOff": "turns off all lights",
+        "ntfy": "sends via ntfy{{extras}}",
+        "pauseDownloads": "pauses downloads",
+        "put": "sets {{who}}{{rest}}{{miss}}",
+        "resumeDownloads": "resumes downloads",
+        "setting": "sets {{what}} of {{who}}{{value}}{{miss}}",
+        "telegram": "sends a Telegram message{{silent}}{{extras}}",
+        "verb": {
+          "activate": "activates",
+          "close": "closes",
+          "open": "opens",
+          "stop": "stops",
+          "toggle": "toggles",
+          "turn_off": "turns off",
+          "turn_on": "turns on"
+        }
+      },
+      "silent": "silently",
+      "title": {
+        "alert": "Alert {{title}}{{extras}}",
+        "alertPlain": "Alert",
+        "brightness": "Turn on {{who}}{{value}}{{miss}}",
+        "cameraMotionOff": "Disable motion alerts on {{target}}",
+        "cameraMotionOn": "Enable motion alerts on {{target}}",
+        "casaIncomplete": "Home action (incomplete)",
+        "cleanupRun": "Clean up with Cleanuparr (no longer works)",
+        "dockerRestart": "Restart {{target}}",
+        "dockerStart": "Start {{target}}",
+        "dockerStop": "Stop {{target}}",
+        "lightsOff": "Turn off all lights",
+        "ntfy": "Send via ntfy{{extras}}",
+        "pauseDownloads": "Pause downloads",
+        "put": "Set {{who}}{{rest}}{{miss}}",
+        "resumeDownloads": "Resume downloads",
+        "setting": "Set {{what}} of {{who}}{{value}}{{miss}}",
+        "telegram": "Send a Telegram message{{silent}}{{extras}}",
+        "verb": {
+          "activate": "Activate",
+          "close": "Close",
+          "open": "Open",
+          "stop": "Stop",
+          "toggle": "Toggle",
+          "turn_off": "Turn off",
+          "turn_on": "Turn on"
+        }
+      },
+      "toTemp": "to {{value}} °C",
+      "toValue": "to {{value}}",
+      "what": {
+        "fan": "the fan",
+        "preset": "the preset",
+        "swing": "the swing"
+      }
+    },
+    "condition": {
+      "day": "it is daytime",
+      "deviceIs": "{{who}} is {{state}}",
+      "deviceIsNot": "{{who}} is not {{state}}",
+      "diskAtLeast": "the fullest disk is at {{value}}% or more",
+      "diskBelow": "the fullest disk is below {{value}}%",
+      "night": "it is night",
+      "nobodyHome": "nobody is home",
+      "numeric": {
+        "above": "{{who}} is above {{above}}",
+        "below": "{{who}} is below {{below}}",
+        "between": "{{who}} is between {{above}} and {{below}}",
+        "none": "{{who}} (value missing)"
+      },
+      "someoneHome": "someone is home",
+      "timeRange": "it is between {{after}} and {{before}}{{days}}",
+      "timeRangeTitle": "between {{after}} and {{before}}{{days}}"
+    },
+    "extras": {
+      "aCamera": "a camera",
+      "button": "the {{label}} button",
+      "buttons": "the buttons {{list}} and {{last}}",
+      "photo": "photo from {{camera}}",
+      "poster": "the poster",
+      "with": "with {{parts}}"
+    },
+    "list": {
+      "and": "{{list}} and {{last}}"
+    },
+    "quote": "“{{text}}”",
+    "rule": {
+      "and": " and ",
+      "ifConditions": ", and if {{list}}",
+      "missingTrigger": "Trigger missing",
+      "noActions": "does nothing",
+      "or": " or ",
+      "when": "When {{text}}"
+    },
+    "state": {
+      "auto": "auto",
+      "closed": "closed",
+      "closing": "closing",
+      "cool": "cool",
+      "heat": "heat",
+      "home": "home",
+      "idle": "idle",
+      "not_home": "away",
+      "off": "off",
+      "on": "on",
+      "open": "open",
+      "opening": "opening",
+      "paused": "paused",
+      "playing": "playing",
+      "unavailable": "offline"
+    },
+    "trigger": {
+      "aContainer": "a container",
+      "aDisk": "a disk",
+      "at": "at {{at}}{{days}}",
+      "atMissing": "at a time (still to be chosen)",
+      "awayAny": "there is motion or something opens while the house is empty",
+      "awayDevice": "{{who}} triggers while the house is empty",
+      "containerDown": "{{name}} goes down with an error",
+      "disk": "{{mount}} exceeds {{threshold}}%",
+      "every": "every {{interval}}",
+      "everyMissing": "every so often (interval missing)",
+      "forAtLeast": "for at least {{minutes}} min",
+      "homeAny": "someone arrives home",
+      "homeWho": "{{who}} arrives home",
+      "lastLeft": "the last person leaves home",
+      "leftAny": "someone leaves home",
+      "leftWho": "{{who}} leaves home",
+      "media": {
+        "cuCleaned": "Cleanuparr cleans up downloads that have finished seeding",
+        "cuJob": "a Cleanuparr job fails",
+        "cuRemoved": "Cleanuparr removes downloads",
+        "cuStrikes": "Cleanuparr gives strikes",
+        "cuUnhealthy": "a download client or an Arr is not responding",
+        "failedAny": "Radarr or Sonarr reject a download",
+        "failedRadarr": "Radarr rejects a download",
+        "failedSonarr": "Sonarr rejects a download",
+        "movie": "movie",
+        "movieOrSeries": "movie or series",
+        "new": "a new {{what}} arrives{{where}}",
+        "series": "series",
+        "where": "in {{source}}"
+      },
+      "numeric": {
+        "above": "{{who}} goes above {{above}}{{for}}",
+        "below": "{{who}} drops below {{below}}{{for}}",
+        "between": "{{who}} stays between {{above}} and {{below}}{{for}}",
+        "for": "for {{minutes}} min",
+        "none": "{{who}} crosses a value (still to be chosen)"
+      },
+      "state": {
+        "any": "{{who}} changes state{{for}}",
+        "fromTo": "{{who}} changes from {{from}} to {{to}}{{for}}",
+        "leaves": "{{who}} is no longer {{from}}{{for}}",
+        "to": "{{who}} changes to {{to}}{{for}}"
+      },
+      "sunAfter": "{{min}} min after {{what}}",
+      "sunAt": "at {{what}}",
+      "sunBefore": "{{min}} min before {{what}}",
+      "sunrise": "sunrise",
+      "sunset": "sunset",
+      "unknownDevice": "a device (still to be chosen)",
+      "unknownSensor": "a sensor (still to be chosen)",
+      "verb": {
+        "closed": "closes",
+        "off": "turns off",
+        "on": "turns on",
+        "onOrOpen": "turns on or opens",
+        "open": "opens",
+        "other": "changes to {{state}}",
+        "sentence": "{{who}} {{verb}}"
+      }
+    },
+    "weekdays": {
+      "day": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      },
+      "list": "on {{list}}",
+      "plural": {
+        "1": "Mondays",
+        "2": "Tuesdays",
+        "3": "Wednesdays",
+        "4": "Thursdays",
+        "5": "Fridays",
+        "6": "Saturdays",
+        "7": "Sundays"
+      },
+      "range": "from {{from}} to {{to}}",
+      "weekend": "on weekends"
+    }
+  },
+  "sensorPicker": {
+    "choose": "Choose sensor…",
+    "none": "No sensor matches",
+    "search": "Search sensor…",
+    "searchAria": "Search {{label}}"
+  },
+  "trigger": {
+    "away": {
+      "anySensor": "Any sensor",
+      "onlySensor": "Only this sensor (optional)"
+    },
+    "container": "Container",
+    "disk": {
+      "mount": "Disk (optional)",
+      "threshold": "Threshold"
+    },
+    "forAtLeast": "For at least",
+    "from": "From",
+    "interval": {
+      "every": "Every",
+      "hours": "hours",
+      "minutes": "minutes",
+      "seconds": "seconds",
+      "unit": "Unit"
+    },
+    "media": {
+      "all": "Movies and series",
+      "movies": "Movies",
+      "radarrOrSonarr": "Radarr or Sonarr",
+      "series": "Series",
+      "what": "What",
+      "where": "Where"
+    },
+    "messageData": "Data for messages:",
+    "person": "Person",
+    "sun": {
+      "offset": "Offset",
+      "offsetHint": "negative = before",
+      "sunrise": "Sunrise",
+      "sunset": "Sunset"
+    },
+    "time": {
+      "at": "Time"
+    },
+    "to": "To",
+    "type": "Type"
+  },
+  "ui": {
+    "stepper": {
+      "decrease": "Decrease {{label}}",
+      "increase": "Increase {{label}}"
+    }
+  }
+}

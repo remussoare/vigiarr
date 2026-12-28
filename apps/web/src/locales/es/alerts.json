@@ -1,0 +1,70 @@
+{
+  "title": "Avisos",
+  "refresh": "Refrescar",
+  "configure": "Configurar alertas",
+  "loading": "Cargando avisos…",
+  "restore": {
+    "button": "Restaurar descartados",
+    "confirmTitle": "¿Restaurar los avisos descartados?",
+    "confirmMessage": "Volverán a verse los que sigan activos.",
+    "confirm": "Restaurar"
+  },
+  "filters": {
+    "level": "Gravedad",
+    "source": "Origen",
+    "all": "Todos"
+  },
+  "levels": {
+    "critico": { "plural": "Críticos", "singular": "Crítico" },
+    "grave": { "plural": "Graves", "singular": "Grave" },
+    "aviso": { "plural": "Avisos", "singular": "Aviso" },
+    "info": { "plural": "Info", "singular": "Info" }
+  },
+  "sources": {
+    "casa": "Casa",
+    "servidor": "Servidor",
+    "docker": "Docker",
+    "media": "Media"
+  },
+  "groups": {
+    "unavailable": "{{count}} dispositivos desconectados",
+    "battery": "{{count}} dispositivos con batería baja",
+    "update": "{{count}} contenedores con actualización",
+    "more": " y {{count}} más"
+  },
+  "ago": {
+    "now": "ahora",
+    "minutes": "hace {{count}} min",
+    "hours": "hace {{count}} h",
+    "days_one": "hace {{count}} día",
+    "days_other": "hace {{count}} días"
+  },
+  "empty": {
+    "title": "Todo en orden",
+    "message": "No hay ninguna incidencia en la casa, el servidor, Docker ni Media.",
+    "filteredTitle": "Nada con estos filtros",
+    "filteredMessage": "Prueba a quitar algún filtro.",
+    "showAll": "Ver todos ({{count}})"
+  },
+  "row": {
+    "done": "Hecho",
+    "failed": "No se pudo hacer",
+    "view": "Ver",
+    "deleted_one": "{{count}} borrado",
+    "deleted_other": "{{count}} borrados",
+    "deletedFreed_one": "{{count}} borrado · {{size}} liberados",
+    "deletedFreed_other": "{{count}} borrados · {{size}} liberados",
+    "dismissAria": "Descartar: {{title}}",
+    "dismissTitle": "Descartar (vuelve si el problema reaparece)"
+  },
+  "extras": {
+    "done": "Hecho",
+    "failed": "No se pudo hacer",
+    "cameraPhoto": "Foto de la cámara",
+    "expiresIn": "Los botones caducan en {{count}} min"
+  },
+  "notified": {
+    "telegram": "Avisado por Telegram",
+    "ntfy": "Avisado por ntfy"
+  }
+}

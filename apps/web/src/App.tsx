@@ -1,0 +1,68 @@
+import { lazy, useEffect } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import type { PublicUser } from '@vigiarr/shared';
+import { Gate } from './auth/Gate';
+import { Shell } from './layout/Shell';
+import { Placeholder } from './pages/Placeholder';
+import { Inicio } from './pages/casa/Inicio';
+import { LanguageProvider } from './i18n/LanguageProvider';
+import { ErrorBoundary } from './ui/ErrorBoundary';
+import {
+  loadAccount,
+  loadAvisosPage,
+  loadDockerRoutes,
+  loadMediaPage,
+  loadMore,
+  loadServerRoutes,
+  loadSettingsRoutes,
+  prefetchAllRoutes,
+} from './routes-preload';
+
+const MediaPage = lazy(() => loadMediaPage().then((m) => ({ default: m.MediaPage })));
+const CasaLayout = lazy(() => import('./pages/casa/CasaLayout').then((m) => ({ default: m.CasaLayout })));
+const Account = lazy(() => loadAccount().then((m) => ({ default: m.Account })));
+const More = lazy(() => loadMore().then((m) => ({ default: m.More })));
+const ServerRoutes = lazy(() => loadServerRoutes().then((m) => ({ default: m.ServerRoutes })));
+const DockerRoutes = lazy(() => loadDockerRoutes().then((m) => ({ default: m.DockerRoutes })));
+const SettingsRoutes = lazy(() => loadSettingsRoutes().then((m) => ({ default: m.SettingsRoutes })));
+const AvisosPage = lazy(() => loadAvisosPage().then((m) => ({ default: m.AvisosPage })));
+
+function AppRoutes({ user }: { user: PublicUser }) {
+  const { t } = useTranslation('common');
+  const qc = useQueryClient();
+
+  useEffect(() => prefetchAllRoutes(user.role === 'admin'), [user.role]);
+
+  return (
+    <Routes>
+      <Route element={<Shell user={user} />}>
+        <Route index element={<Inicio user={user} />} />
+        <Route path="energia" element={<Navigate to="/casa/energia" replace />} />
+        <Route path="casa/*" element={<CasaLayout user={user} />} />
+        <Route path="multimedia" element={<MediaPage />} />
+        <Route path="media" element={<Navigate to="/multimedia" replace />} />
+        <Route path="servidor/*" element={<ServerRoutes user={user} />} />
+        <Route path="docker/*" element={<DockerRoutes user={user} />} />
+        <Route path="avisos" element={<AvisosPage user={user} />} />
+        <Route path="mas" element={<More user={user} onLoggedOut={() => qc.invalidateQueries()} />} />
+        <Route path="ajustes/*" element={<SettingsRoutes user={user} />} />
+        <Route path="cuenta" element={<Account user={user} onLoggedOut={() => qc.invalidateQueries()} />} />
+        <Route path="*" element={<Placeholder title={t('notFound.title')} note={t('notFound.note')} />} />
+      </Route>
+    </Routes>
+  );
+}
+
+export function App() {
+  return (
+    <ErrorBoundary>
+      <LanguageProvider>
+        <Gate>
+          {(user) => <AppRoutes user={user} />}
+        </Gate>
+      </LanguageProvider>
+    </ErrorBoundary>
+  );
+}

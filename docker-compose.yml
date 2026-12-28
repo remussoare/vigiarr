@@ -1,0 +1,77 @@
+# Vigiarr — Docker Compose deployment.
+#   docker compose pull && docker compose up -d   (no .env needed to get started)
+#
+# Image published at ghcr.io/remussoare/vigiarr (if you use a fork, change the owner).
+#
+# WARNING — SECURITY: mounting /var/run/docker.sock and / (even read-only) is equivalent to giving
+# ROOT access to the server to whoever controls Vigiarr: with the Docker socket one can start a
+# privileged container that mounts any host folder. Deploy it only on a trusted machine,
+# do not expose it to the Internet without additional authentication, and keep two-factor authentication enabled.
+# If you do not need Docker/disk management, remove those mounts (the corresponding sections
+# will show as unavailable).
+services:
+  vigiarr:
+    # :latest is the latest published version; pin a tag (e.g. VIGIARR_TAG=0.3) to avoid updating by accident.
+    image: ghcr.io/remussoare/vigiarr:${VIGIARR_TAG:-latest}
+    container_name: vigiarr
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:8080:8080"               # IPv4 only (prevents IPv6 from coming in through the Docker gateway); access at home: http://SERVER-IP:8080
+    environment:
+      VIGIARR_SECRET_KEY: ${VIGIARR_SECRET_KEY:-}          # optional: if you leave it out, it is generated automatically and stored in the data volume
+      VIGIARR_PUBLIC_URL: ${VIGIARR_PUBLIC_URL:-}          # e.g. https://vigiarr.example.com (required if you use a tunnel or reverse proxy)
+      VIGIARR_TRUSTED_PROXIES: ${VIGIARR_TRUSTED_PROXIES:-}  # IP of the proxy or tunnel (e.g. the cloudflared container, see below)
+      VIGIARR_ADMIN_TOTP: ${VIGIARR_ADMIN_TOTP:-true}       # admin two-factor authentication; false ONLY for testing
+      VIGIARR_LAN_CIDRS: ${VIGIARR_LAN_CIDRS:-}            # optional: extra home networks (e.g. global IPv6)
+      VIGIARR_SESSION_IDLE_DAYS: ${VIGIARR_SESSION_IDLE_DAYS:-30}  # days of inactivity after which a session expires
+      TZ: ${TZ:-Europe/Madrid}
+    volumes:
+      - vigiarr-data:/data
+      - /opt/stacks:/opt/stacks                            # Compose projects (created automatically on first start)
+      - /var/run/docker.sock:/var/run/docker.sock          # DANGER: equivalent to root on the host (see the warning above)
+      - /proc/mdstat:/host/proc/mdstat:ro                  # RAID status (read-only)
+      - /sys:/host/sys:ro                                  # disks, RAID and sensors (read-only)
+      - /:/host/root:ro,rslave                             # direct host metrics (CPU/RAM/net/disks, Glances optional; read-only)
+    networks:
+      edge:
+        ipv4_address: ${VIGIARR_IP:-10.89.0.3}
+
+  # Local ntfy notification server (private push alerts on phone and PC).
+  # Published on 127.0.0.1 only: to use it from your phone, put it behind your reverse proxy with HTTPS
+  # (or change the port to "SERVER-IP:8089:80" if you only use it on your trusted local network).
+  ntfy:
+    image: binwiederhier/ntfy:v2.11.0
+    container_name: ntfy
+    restart: unless-stopped
+    command: serve
+    environment:
+      - NTFY_BASE_URL=${NTFY_BASE_URL:-http://localhost:8089}
+    volumes:
+      - ntfy-cache:/var/cache/ntfy
+    ports:
+      - "127.0.0.1:8089:80"
+    networks:
+      - edge
+
+  # If you already run cloudflared in another compose file, connect it to the "vigiarr-edge" network with the IP from VIGIARR_TRUSTED_PROXIES
+  # and point the tunnel to http://<VIGIARR_IP>:8080. If you prefer, uncomment this service:
+  # cloudflared:
+  #   image: cloudflare/cloudflared:latest
+  #   restart: unless-stopped
+  #   command: tunnel --no-autoupdate run
+  #   environment:
+  #     TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+  #   networks:
+  #     edge:
+  #       ipv4_address: ${VIGIARR_TRUSTED_PROXIES:-10.89.0.2}
+
+volumes:
+  vigiarr-data:
+  ntfy-cache:
+
+networks:
+  edge:
+    name: vigiarr-edge
+    ipam:
+      config:
+        - subnet: ${VIGIARR_SUBNET:-10.89.0.0/24}           # change it if it clashes with another Docker network

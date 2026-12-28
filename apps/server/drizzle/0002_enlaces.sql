@@ -1,0 +1,1 @@
+ALTER TABLE `container_meta` ADD `links` text;
