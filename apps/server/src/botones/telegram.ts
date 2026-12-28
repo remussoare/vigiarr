@@ -7,7 +7,7 @@ import type { Photo } from './photo.js';
 import { outcomeText, pressButton, type PressOutcome } from './press.js';
 import { t } from '../i18n/index.js';
 import { getButton, groupOf, liveOf, metaOf, type ButtonRow, type Link } from './store.js';
-import { handleMenuCallback, handleMenuMessage, type TgMessage } from './menu.js';
+import { ensureBotCommandsRegistered, handleMenuCallback, handleMenuMessage, type TgMessage } from './menu.js';
 
 const OFFSET_KEY = 'botones.telegram.offset';
 /** Telegram allows up to 1024 characters in a photo caption. */
@@ -162,6 +162,7 @@ export type PollResult = 'ok' | 'conflict' | 'error' | 'unset';
 export async function pollOnce(deps: AppDeps, timeoutSec = 30, signal?: AbortSignal): Promise<PollResult> {
   const token = getNotificationSettings(deps.db, deps.config.secretKey).telegram?.botToken?.trim();
   if (!token) return 'unset';
+  void ensureBotCommandsRegistered(deps, token).catch(() => undefined);
   const r = await tg(deps, token, 'getUpdates', { offset: readOffset(deps), timeout: timeoutSec, allowed_updates: ['callback_query', 'message'] }, signal);
   if (r.status === 409) return 'conflict';
   if (!r.ok || !Array.isArray(r.json?.result)) return 'error';
