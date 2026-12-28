@@ -8,6 +8,21 @@ import type {
   CleanuparrNotice,
 } from '@vigiarr/shared';
 
+function demoPoster(title: string, subtitle: string, c1: string, c2: string, glow: string): string {
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient><radialGradient id="g" cx="50%" cy="38%" r="55%"><stop offset="0%" stop-color="${glow}" stop-opacity=".55"/><stop offset="100%" stop-color="${glow}" stop-opacity="0"/></radialGradient></defs><rect width="400" height="600" fill="url(#bg)"/><rect width="400" height="600" fill="url(#g)"/><circle cx="200" cy="225" r="118" fill="none" stroke="${glow}" stroke-opacity=".28" stroke-width="2"/><circle cx="200" cy="225" r="76" fill="${glow}" fill-opacity=".12"/><path d="M0 440 Q200 385 400 440 L400 600 L0 600 Z" fill="#09090d" fill-opacity=".55"/><text x="200" y="492" text-anchor="middle" fill="#ffffff" font-family="system-ui,-apple-system,sans-serif" font-size="30" font-weight="800" letter-spacing="1">${esc(title)}</text><text x="200" y="528" text-anchor="middle" fill="${glow}" font-family="system-ui,-apple-system,sans-serif" font-size="15" font-weight="600" letter-spacing="3">${esc(subtitle)}</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+const POSTER_DUNE = demoPoster('DUNE: PART II', '2024 · SCI-FI', '#3b1f0b', '#120b08', '#f59e0b');
+const POSTER_SEVERANCE = demoPoster('SEVERANCE', 'SERIES · THRILLER', '#0a2538', '#09111a', '#38bdf8');
+const POSTER_DEADPOOL = demoPoster('DEADPOOL', '2024 · ACTION', '#4c0d14', '#14080a', '#f43f5e');
+const POSTER_SHOGUN = demoPoster('SHŌGUN', 'SERIES · DRAMA', '#3b1616', '#140b0e', '#fb923c');
+const POSTER_ALIEN = demoPoster('ALIEN', 'ROMULUS · 2024', '#0b2b22', '#070f0d', '#34d399');
+const POSTER_ARCANE = demoPoster('ARCANE', 'SERIES · ANIMATION', '#2b124c', '#0d0919', '#c084fc');
+const POSTER_GLADIATOR = demoPoster('GLADIATOR II', '2024 · EPIC', '#3d2410', '#120d0a', '#fbbf24');
+const POSTER_NOIR = demoPoster('CINEMA', '4K UHD · HDR', '#1e1b4b', '#090914', '#818cf8');
+
 export function createInitialMockDownloads(): DownloadItem[] {
   return [
     {
@@ -70,7 +85,7 @@ export function createInitialMockCalendar(): CalendarItem[] {
       airDate: '2026-10-14',
       dayLabel: t('media.date.today', { day: 14, month: t('media.date.month.9') }),
       isToday: true,
-      thumb: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=100&auto=format&fit=crop',
+      thumb: POSTER_NOIR,
       client: 'sonarr',
       inLibrary: true,
     },
@@ -80,7 +95,7 @@ export function createInitialMockCalendar(): CalendarItem[] {
       episodeInfo: 'S02E04 • The Aftermath',
       airDate: '2026-10-18',
       dayLabel: t('media.date.weekday', { weekday: t('media.date.weekday.5'), day: 18, month: t('media.date.month.9') }),
-      thumb: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=100&auto=format&fit=crop',
+      thumb: POSTER_SEVERANCE,
       client: 'sonarr',
       inLibrary: true,
     },
@@ -90,7 +105,7 @@ export function createInitialMockCalendar(): CalendarItem[] {
       episodeInfo: 'S01E01 • Premiere',
       airDate: '2026-10-20',
       dayLabel: t('media.date.weekday', { weekday: t('media.date.weekday.0'), day: 20, month: t('media.date.month.9') }),
-      thumb: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=100&auto=format&fit=crop',
+      thumb: POSTER_DUNE,
       client: 'sonarr',
       inLibrary: false,
     },
@@ -105,7 +120,7 @@ export function createInitialMockRecentlyAdded(): MediaItem[] {
       title: 'Dune: Parte Dos',
       year: 2024,
       type: 'movie',
-      poster: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=400&auto=format&fit=crop',
+      poster: POSTER_DUNE,
       rating: 8.6,
       isWatched: false,
       specs: {
@@ -127,7 +142,7 @@ export function createInitialMockRecentlyAdded(): MediaItem[] {
       title: 'Severance',
       year: 2024,
       type: 'tv',
-      poster: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=400&auto=format&fit=crop',
+      poster: POSTER_SEVERANCE,
       rating: 8.7,
       episodesCount: 3,
       isWatched: true,
@@ -150,7 +165,7 @@ export function createInitialMockRecentlyAdded(): MediaItem[] {
       title: 'Deadpool y Lobezno',
       year: 2024,
       type: 'movie',
-      poster: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=400&auto=format&fit=crop',
+      poster: POSTER_DEADPOOL,
       rating: 7.8,
       isWatched: false,
       specs: {
@@ -172,7 +187,7 @@ export function createInitialMockRecentlyAdded(): MediaItem[] {
       title: 'Shōgun',
       year: 2024,
       type: 'tv',
-      poster: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=400&auto=format&fit=crop',
+      poster: POSTER_SHOGUN,
       rating: 8.9,
       episodesCount: 10,
       isWatched: false,
@@ -195,7 +210,7 @@ export function createInitialMockRecentlyAdded(): MediaItem[] {
       title: 'Alien: Romulus',
       year: 2024,
       type: 'movie',
-      poster: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=400&auto=format&fit=crop',
+      poster: POSTER_ALIEN,
       rating: 7.3,
       isWatched: true,
       specs: {
@@ -217,7 +232,7 @@ export function createInitialMockRecentlyAdded(): MediaItem[] {
       title: 'Arcane',
       year: 2024,
       type: 'tv',
-      poster: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=400&auto=format&fit=crop',
+      poster: POSTER_ARCANE,
       rating: 9.0,
       episodesCount: 9,
       isWatched: false,
@@ -246,7 +261,7 @@ export function createInitialMockTrending(): SeerrDiscoverItem[] {
       title: 'Gladiator II',
       year: 2024,
       type: 'movie',
-      poster: 'https://images.unsplash.com/photo-1533928298208-27ff66555d8d?w=400&auto=format&fit=crop',
+      poster: POSTER_GLADIATOR,
       rating: 7.9,
       status: 'requested',
       trailerKey: '4rgYUipGJNo',
@@ -258,7 +273,7 @@ export function createInitialMockTrending(): SeerrDiscoverItem[] {
       title: 'La sustancia',
       year: 2024,
       type: 'movie',
-      poster: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&auto=format&fit=crop',
+      poster: POSTER_NOIR,
       rating: 8.1,
       status: 'not_requested',
       trailerKey: 'LNlrGhPNO4o',
@@ -270,7 +285,7 @@ export function createInitialMockTrending(): SeerrDiscoverItem[] {
       title: 'Agatha, ¿quién si no?',
       year: 2024,
       type: 'tv',
-      poster: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=400&auto=format&fit=crop',
+      poster: POSTER_ARCANE,
       rating: 7.4,
       status: 'not_requested',
       trailerKey: 'Rnn_4Y7A4Gg',
@@ -282,7 +297,7 @@ export function createInitialMockTrending(): SeerrDiscoverItem[] {
       title: 'El Pingüino',
       year: 2024,
       type: 'tv',
-      poster: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=400&auto=format&fit=crop',
+      poster: POSTER_ARCANE,
       rating: 8.8,
       status: 'available',
       trailerKey: '4rgYUipGJNo',
@@ -299,7 +314,7 @@ export function createInitialMockPopular(): SeerrDiscoverItem[] {
       title: 'Joker: Folie à Deux',
       year: 2024,
       type: 'movie',
-      poster: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=400&auto=format&fit=crop',
+      poster: POSTER_SHOGUN,
       rating: 5.6,
       status: 'not_requested',
       trailerKey: '_OKAwz2NiJs',
@@ -311,7 +326,7 @@ export function createInitialMockPopular(): SeerrDiscoverItem[] {
       title: 'Bitelchús Bitelchús',
       year: 2024,
       type: 'movie',
-      poster: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=400&auto=format&fit=crop',
+      poster: POSTER_ARCANE,
       rating: 7.1,
       status: 'not_requested',
       trailerKey: 'As-vKW4ZboU',
@@ -323,7 +338,7 @@ export function createInitialMockPopular(): SeerrDiscoverItem[] {
       title: 'Robot salvaje',
       year: 2024,
       type: 'movie',
-      poster: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=400&auto=format&fit=crop',
+      poster: POSTER_DUNE,
       rating: 8.5,
       status: 'not_requested',
       trailerKey: '67vbA5ZJb3s',
@@ -335,7 +350,7 @@ export function createInitialMockPopular(): SeerrDiscoverItem[] {
       title: 'Slow Horses',
       year: 2024,
       type: 'tv',
-      poster: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=400&auto=format&fit=crop',
+      poster: POSTER_ALIEN,
       rating: 8.2,
       status: 'available',
       trailerKey: 'O9_t5WnEvpA',
@@ -352,7 +367,7 @@ export function createInitialMockUpcomingMovies(): SeerrDiscoverItem[] {
       title: 'Nosferatu',
       year: 2024,
       type: 'movie',
-      poster: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&auto=format&fit=crop',
+      poster: POSTER_NOIR,
       rating: 8.0,
       status: 'not_requested',
       trailerKey: 'nulvWqYUM8k',
@@ -364,7 +379,7 @@ export function createInitialMockUpcomingMovies(): SeerrDiscoverItem[] {
       title: 'Vaiana 2',
       year: 2024,
       type: 'movie',
-      poster: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=400&auto=format&fit=crop',
+      poster: POSTER_DUNE,
       rating: 7.2,
       status: 'not_requested',
       trailerKey: 'hDZ7y8RP5HE',
@@ -376,7 +391,7 @@ export function createInitialMockUpcomingMovies(): SeerrDiscoverItem[] {
       title: 'Wicked',
       year: 2024,
       type: 'movie',
-      poster: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=400&auto=format&fit=crop',
+      poster: POSTER_SHOGUN,
       rating: 7.6,
       status: 'not_requested',
       trailerKey: '6COmYeLsz4c',
@@ -393,7 +408,7 @@ export function createInitialMockUpcomingSeries(): SeerrDiscoverItem[] {
       title: 'Dune: La Profecía',
       year: 2024,
       type: 'tv',
-      poster: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=400&auto=format&fit=crop',
+      poster: POSTER_DUNE,
       rating: 8.3,
       status: 'requested',
       trailerKey: 'Way9Dexny3w',
@@ -405,7 +420,7 @@ export function createInitialMockUpcomingSeries(): SeerrDiscoverItem[] {
       title: 'Stranger Things (Temporada 5)',
       year: 2025,
       type: 'tv',
-      poster: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=400&auto=format&fit=crop',
+      poster: POSTER_ARCANE,
       rating: 8.6,
       status: 'not_requested',
       trailerKey: 'b9EkMc79ZSU',
@@ -417,7 +432,7 @@ export function createInitialMockUpcomingSeries(): SeerrDiscoverItem[] {
       title: 'El Juego del Calamar (T2)',
       year: 2024,
       type: 'tv',
-      poster: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=400&auto=format&fit=crop',
+      poster: POSTER_ARCANE,
       rating: 8.1,
       status: 'not_requested',
       trailerKey: 'lQBmZkPr0k8',
