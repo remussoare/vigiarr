@@ -3,7 +3,7 @@ import { rmSync, existsSync } from 'node:fs';
 import type { AppDeps } from '../../app.js';
 import type { User } from '../../users/repo.js';
 import { logAudit } from '../../audit/log.js';
-import { DockerBusyError } from '../docker/actions.js';
+import { DockerBusyError, isInternal, isSelfContainer } from '../docker/actions.js';
 import { explainPortConflict } from '../docker/port-conflict.js';
 import { startActivityRun } from '../activity/store.js';
 import { FsConflictError, FsInvalidError, FsNotFoundError, PROJECT_NAME, readTextFile, renameProjectDir, resolveProjectDir, writeTextFile } from './fs.js';
@@ -230,11 +230,24 @@ export async function deleteProject(
     try {
       const composeFile = summarizeProject(stacksDir, name)?.composeFile;
       if (composeFile) {
-        const extraArgs = opts.volumes ? ['--volumes'] : [];
+        const extraArgs = ['--remove-orphans', ...(opts.volumes ? ['--volumes'] : [])];
         downOut = await composeOp(runner, dir, composeFile, 'down', [], extraArgs);
       }
     } catch {
-      // If compose down fails (e.g. corrupt compose.yaml), we continue to delete the folder
+      // If compose down fails (e.g. corrupt compose.yaml), we still clean up containers and delete the folder
+    }
+    if (deps.docker) {
+      try {
+        const selfId = deps.docker.selfId();
+        const remaining = (await deps.docker.listContainers()).filter(
+          (c) => c.Labels?.['com.docker.compose.project'] === name && !isSelfContainer(c, selfId) && !isInternal(c),
+        );
+        for (const c of remaining) {
+          await deps.docker.removeContainer(c.Id, { force: true, volumes: Boolean(opts.volumes) }).catch(() => undefined);
+        }
+      } catch {
+        /* non-fatal */
+      }
     }
     rmSync(dir, { recursive: true, force: true });
     logAudit(deps.db, {

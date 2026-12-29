@@ -1,13 +1,18 @@
+import { existsSync, rmSync } from 'node:fs';
 import { t } from '../../i18n/index.js';
 import type { AppDeps } from '../../app.js';
 import { logAudit } from '../../audit/log.js';
 import { updateBackups } from '../../db/schema.js';
 import type { User } from '../../users/repo.js';
-import { SelfProtectedError, DockerBusyError, NotFoundError, OLD_SUFFIX, dockerCall, findContainer, nameOf } from './actions.js';
+import { SelfProtectedError, DockerBusyError, NotFoundError, OLD_SUFFIX, dockerCall, findContainer, isInternal, isSelfContainer, nameOf } from './actions.js';
 import type { DockerPort } from './port.js';
 import { BACKUP_DAYS } from './update-run.js';
 import { markPanelAction } from './watcher.js';
 import { startActivityRun, type ActivityHandle, type ActivityKind } from '../activity/store.js';
+import { stacksOf, summarizeProject } from '../projects/scanner.js';
+import { resolveProjectDir } from '../projects/fs.js';
+import { composeOp } from '../projects/compose.js';
+import { deleteProjectRecord } from '../projects/store.js';
 
 type Deps = AppDeps & { docker: DockerPort };
 export class ConfirmMismatchError extends Error {}
@@ -69,11 +74,21 @@ export async function dockerUsage(deps: Deps) {
   const backups = deps.db.select().from(updateBackups).all();
   const networks = await deps.docker.listNetworks();
   const netsUsed = await networksInUse(deps);
+  const listedVolumes = await deps.docker.listVolumes().catch(() => []);
+  const volMap = new Map<string, { name: string; sizeBytes: number; inUse: boolean }>();
+  for (const v of df.Volumes ?? []) {
+    volMap.set(v.Name, { name: v.Name, sizeBytes: v.UsageData?.Size ?? 0, inUse: (v.UsageData?.RefCount ?? 0) > 0 });
+  }
+  for (const v of listedVolumes) {
+    if (!volMap.has(v.Name)) {
+      volMap.set(v.Name, { name: v.Name, sizeBytes: v.UsageData?.Size ?? 0, inUse: (v.UsageData?.RefCount ?? 0) > 0 });
+    }
+  }
   return {
     imageList: images.map((i) => ({ id: i.Id, tags: i.RepoTags ?? [], sizeBytes: i.Size, inUse: !!i.Containers })),
     networks: networks.map((n) => ({ id: n.Id, name: n.Name, builtin: BUILTIN_NETWORKS.has(n.Name), inUse: netsUsed.has(n.Name) || Object.keys(n.Containers ?? {}).length > 0 })),
     images: { total: images.length, unusedBytes: images.filter((i) => !i.Containers).reduce((a, i) => a + i.Size, 0) },
-    volumes: (df.Volumes ?? []).map((v) => ({ name: v.Name, sizeBytes: v.UsageData?.Size ?? 0, inUse: (v.UsageData?.RefCount ?? 0) > 0 })),
+    volumes: [...volMap.values()],
     buildCacheBytes: (df.BuildCache ?? []).reduce((a, b) => a + (b.Size ?? 0), 0),
     backups: backups.map((b) => {
       const img = images.find((i) => i.Id === b.imageId);
@@ -196,4 +211,136 @@ export async function createNetwork(deps: Deps, user: User, name: string) {
   if ((await deps.docker.listNetworks()).some((n) => n.Name === name)) throw new NameTakenError();
   await dockerCall(() => deps.docker.createNetwork(name));
   logAudit(deps.db, { userId: user.id, action: 'docker.create_network', target: `network:${name}`, details: {} }, deps.clock);
+}
+
+export interface DeleteStackOptions {
+  confirm: unknown;
+  deleteVolumes?: boolean;
+  deleteDataFolder?: boolean;
+}
+
+/**
+ * Permanently deletes an entire stack: all its containers, optionally its Docker named volumes
+ * and its project data folder under stacksDir (`/opt/stacks/<stack>`). Never touches Vigiarr itself.
+ */
+export async function deleteStack(deps: Deps, user: User, stack: string, opts: DeleteStackOptions) {
+  if (!stack || opts.confirm !== stack) throw new ConfirmMismatchError();
+
+  const all = await deps.docker.listContainers();
+  const selfId = deps.docker.selfId();
+  const members = all.filter((c) => c.Labels?.['com.docker.compose.project'] === stack && !isInternal(c));
+
+  if (members.some((c) => isSelfContainer(c, selfId))) throw new SelfProtectedError();
+  if (members.some((c) => deps.dockerLocks?.has(nameOf(c)))) throw new DockerBusyError();
+
+  const stacksDir = stacksOf(deps.config);
+  let projectDir: string | null = null;
+  try {
+    const candidate = resolveProjectDir(stacksDir, stack);
+    if (existsSync(candidate)) projectDir = candidate;
+  } catch {
+    /* stack name is not a valid project folder under stacksDir */
+  }
+
+  if (!members.length && !projectDir) throw new NotFoundError();
+
+  const deleteVolumes = Boolean(opts.deleteVolumes);
+  const deleteDataFolder = Boolean(opts.deleteDataFolder);
+
+  return tracked(deps, user, 'delete', `stack:${stack}`, async (run) => {
+    // 1. Collect named volumes used by stack containers before removal.
+    const namedVolumes = new Set<string>();
+    if (deleteVolumes) {
+      for (const c of members) {
+        const ins = await deps.docker.inspectContainer(c.Id).catch(() => null);
+        for (const m of ins?.Mounts ?? []) {
+          if (m.Type === 'volume' && m.Name) namedVolumes.add(m.Name);
+        }
+      }
+    }
+
+    // 2. If a compose project folder exists, try `docker compose down --remove-orphans` first.
+    if (projectDir && deps.compose) {
+      const composeFile = summarizeProject(stacksDir, stack)?.composeFile;
+      if (composeFile) {
+        run.step(`Deteniendo stack ${stack}`);
+        try {
+          const extra = ['--remove-orphans', ...(deleteVolumes ? ['--volumes'] : [])];
+          await composeOp(deps.compose, projectDir, composeFile, 'down', [], extra);
+        } catch {
+          /* fall through to direct container/volume cleanup */
+        }
+      }
+    }
+
+    // 3. Remove any remaining containers belonging to the stack.
+    const remaining = (await deps.docker.listContainers().catch(() => members)).filter(
+      (c) => c.Labels?.['com.docker.compose.project'] === stack && !isSelfContainer(c, selfId) && !isInternal(c),
+    );
+    const removedContainers: string[] = [];
+    for (let i = 0; i < remaining.length; i++) {
+      const c = remaining[i];
+      const n = nameOf(c);
+      run.step(`Eliminando contenedor ${n} (${i + 1}/${remaining.length})`);
+      markPanelAction(deps, n, 'delete');
+      try {
+        await dockerCall(() => deps.docker.removeContainer(c.Id, { force: true, volumes: deleteVolumes }));
+        removedContainers.push(n);
+      } catch (e) {
+        deps.panelActions?.delete(n);
+        throw e;
+      }
+    }
+
+    // 4. Remove collected named volumes if requested.
+    const removedVolumes: string[] = [];
+    if (deleteVolumes && namedVolumes.size > 0) {
+      run.step(`Eliminando volúmenes (${namedVolumes.size})`);
+      for (const vol of namedVolumes) {
+        try {
+          await deps.docker.removeVolume(vol);
+          removedVolumes.push(vol);
+        } catch {
+          /* already removed by compose down or shared with another container */
+        }
+      }
+    }
+
+    // 5. Permanently delete project data folder under stacksDir if requested.
+    let deletedFolder: string | null = null;
+    if (deleteDataFolder && projectDir && existsSync(projectDir)) {
+      run.step(`Eliminando carpeta de datos (${stack})`);
+      rmSync(projectDir, { recursive: true, force: true });
+      deletedFolder = projectDir;
+      try {
+        deleteProjectRecord(deps.db, stack);
+      } catch {
+        /* non-fatal */
+      }
+    }
+
+    logAudit(
+      deps.db,
+      {
+        userId: user.id,
+        action: 'docker.delete_stack',
+        target: `stack:${stack}`,
+        details: {
+          removedContainers: removedContainers.length || members.length,
+          removedVolumes,
+          deletedFolder,
+          deleteVolumes,
+          deleteDataFolder,
+        },
+      },
+      deps.clock,
+    );
+    return {
+      ok: true as const,
+      stack,
+      removedContainers: removedContainers.length || members.length,
+      removedVolumes,
+      deletedFolder,
+    };
+  });
 }

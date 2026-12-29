@@ -492,9 +492,49 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
       await api(`/server/stacks/${encodeURIComponent(stack)}/restart`, { method: 'POST' });
       setStackMsg((m) => ({ ...m, [stack]: '' }));
     } catch (e) {
-      setStackMsg((m) => ({ ...m, [stack]: errorMsg((e as ApiError).code) }));
+      setStackMsg((m) => ({ ...m, [stack]: errorMsg((e as ApiError).code, (e as ApiError).detail) }));
     }
     qc.invalidateQueries({ queryKey: ['server', 'containers'] });
+  }
+
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deleteVolumes, setDeleteVolumes] = useState(true);
+  const [deleteDataFolder, setDeleteDataFolder] = useState(true);
+  const [deletePending, setDeletePending] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  function openDeleteStack(stack: string) {
+    setDeleteTarget(stack);
+    setDeleteConfirm('');
+    setDeleteVolumes(true);
+    setDeleteDataFolder(true);
+    setDeleteError(null);
+  }
+
+  async function confirmDeleteStack() {
+    if (!deleteTarget || deleteConfirm !== deleteTarget || deletePending) return;
+    setDeletePending(true);
+    setDeleteError(null);
+    try {
+      await api(`/admin/docker/stacks/${encodeURIComponent(deleteTarget)}`, {
+        method: 'DELETE',
+        json: {
+          confirm: deleteConfirm,
+          deleteVolumes,
+          deleteDataFolder,
+        },
+      });
+      setDeleteTarget(null);
+      qc.invalidateQueries({ queryKey: ['server', 'containers'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'projects'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'docker', 'usage'] });
+    } catch (e) {
+      const err = e as ApiError;
+      setDeleteError(errorMsg(err.code, err.detail));
+    } finally {
+      setDeletePending(false);
+    }
   }
 
   const running = all.filter(isRunning).length;
@@ -590,6 +630,15 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
                     </span>
                   )}
                   {stack !== NO_STACK && <button type="button" className="text-xs text-muted hover:text-ink" onClick={() => restartStack(stack)}>{t('list.restartStack')}</button>}
+                  {stack !== NO_STACK && isAdmin && !items.some((c) => c.isSelf) && (
+                    <button
+                      type="button"
+                      className="text-xs text-[var(--error)]/80 hover:text-[var(--error)] transition-colors cursor-pointer"
+                      onClick={() => openDeleteStack(stack)}
+                    >
+                      Eliminar stack
+                    </button>
+                  )}
                   {stackMsg[stack] && <span role="status" className="text-xs text-muted">{stackMsg[stack]}</span>}
                 </div>
               )}
@@ -599,6 +648,93 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
         })}
         {visible.length === 0 && q.data && <p className="text-sm text-muted">{t('list.empty')}</p>}
       </Card>
+
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => !deletePending && setDeleteTarget(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-5 flex flex-col gap-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-title text-base font-bold text-[var(--ink)]">Eliminar stack «{deleteTarget}»</h3>
+                <p className="text-xs text-[var(--muted)] mt-1">
+                  Se detendrán y eliminarán todos los contenedores de este stack. Esta acción no se puede deshacer.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={deletePending}
+                onClick={() => setDeleteTarget(null)}
+                className="w-8 h-8 rounded-lg grid place-items-center text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer"
+                aria-label="Cerrar"
+              >
+                <span className="ms text-[18px]">close</span>
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-2.5 text-sm">
+              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={deleteVolumes}
+                  onChange={(e) => setDeleteVolumes(e.target.checked)}
+                  disabled={deletePending}
+                  className="mt-0.5 accent-[var(--error)]"
+                />
+                <span>Eliminar también los volúmenes de Docker asociados</span>
+              </label>
+              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={deleteDataFolder}
+                  onChange={(e) => setDeleteDataFolder(e.target.checked)}
+                  disabled={deletePending}
+                  className="mt-0.5 accent-[var(--error)]"
+                />
+                <span>
+                  Eliminar para siempre la carpeta de datos (<code className="text-xs">/opt/stacks/{deleteTarget}</code>)
+                </span>
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs text-[var(--muted)]">
+                Escribe <strong className="text-[var(--ink)]">{deleteTarget}</strong> para confirmar:
+              </label>
+              <input
+                type="text"
+                value={deleteConfirm}
+                onChange={(e) => setDeleteConfirm(e.target.value)}
+                disabled={deletePending}
+                placeholder={deleteTarget}
+                autoFocus
+                className="w-full px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--error)]"
+              />
+            </div>
+
+            {deleteError && <p className="text-xs text-[var(--error)]">{deleteError}</p>}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <Button variant="ghost" disabled={deletePending} onClick={() => setDeleteTarget(null)}>
+                Cancelar
+              </Button>
+              <Button
+                className="!bg-[var(--error)] !text-white hover:opacity-90"
+                disabled={deleteConfirm !== deleteTarget || deletePending}
+                onClick={() => void confirmDeleteStack()}
+              >
+                {deletePending ? 'Eliminando…' : 'Eliminar para siempre'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
     </HostContext.Provider>
   );

@@ -4,7 +4,7 @@ import type { DockerPort } from '../server/docker/port.js';
 import { HasDependentsError, LeftoverOldError, NoBackupError, StuckNewError, rollbackContainer, updateContainer } from '../server/docker/update-run.js';
 import { dockerError } from './server.js';
 import { z } from 'zod';
-import { BuiltinNetworkError, ConfirmMismatchError, NAME, NameTakenError, cleanDocker, createNetwork, createVolume, deleteContainer, deleteImage, deleteNetwork, deleteVolume, dockerUsage, pruneOrphanVolumes } from '../server/docker/cleanup.js';
+import { BuiltinNetworkError, ConfirmMismatchError, NAME, NameTakenError, cleanDocker, createNetwork, createVolume, deleteContainer, deleteImage, deleteNetwork, deleteStack, deleteVolume, dockerUsage, pruneOrphanVolumes } from '../server/docker/cleanup.js';
 import { LeftoverNotAllowedError, actOnLeftover, listLeftovers } from '../server/docker/leftovers.js';
 import {
   deleteVolumeEntry,
@@ -249,6 +249,20 @@ export async function adminDockerRoutes(app: FastifyInstance, deps: AppDeps & { 
   });
   app.delete('/docker/volumes/:name', (req, reply) =>
     run(() => deleteVolume(deps, req.user!, (req.params as { name: string }).name, (req.body as { confirm?: unknown } | undefined)?.confirm))(req, reply));
+  app.delete('/docker/stacks/:stack', async (req, reply) => {
+    const stack = (req.params as { stack: string }).stack;
+    const body = (req.body as { confirm?: unknown; deleteVolumes?: boolean; deleteDataFolder?: boolean } | undefined) ?? {};
+    try {
+      return await deleteStack(deps, req.user!, stack, {
+        confirm: body.confirm,
+        deleteVolumes: Boolean(body.deleteVolumes),
+        deleteDataFolder: Boolean(body.deleteDataFolder),
+      });
+    } catch (e) {
+      if (e instanceof ConfirmMismatchError) return reply.code(400).send({ error: 'confirm_mismatch' });
+      return dockerError(e, reply);
+    }
+  });
   app.delete('/docker/networks/:id', (req, reply) => run(() => deleteNetwork(deps, req.user!, (req.params as { id: string }).id))(req, reply));
 
   app.patch('/docker/containers/:name/meta', async (req, reply) => {
