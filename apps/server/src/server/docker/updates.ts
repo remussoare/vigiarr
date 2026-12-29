@@ -7,7 +7,7 @@ import type { Db } from '../../db/index.js';
 import { imageUpdates } from '../../db/schema.js';
 import { recordEvent } from '../../events/store.js';
 import { listDeployConfigs } from '../projects/deploy-store.js';
-import type { DockerPort } from './port.js';
+import type { DockerPort, RawContainer } from './port.js';
 
 export const CHECK_EVERY_MS = 6 * 3600_000;
 const ACCEPT_ANY = [
@@ -64,9 +64,22 @@ interface Platform {
   arch?: string;
 }
 
-/** Resolves a `Basic ...` Authorization header for a private registry from deploy configs or Docker config.json. */
-export function resolveRegistryBasicAuth(deps: Pick<AppDeps, 'db' | 'config'>, registry: string): string | undefined {
+/** Resolves ordered `Basic ...` Authorization headers for a private registry (best project/repo match first, then same host, then ~/.docker/config.json). */
+export function resolveRegistryAuthCandidates(
+  deps: Pick<AppDeps, 'db' | 'config'>,
+  registry: string,
+  repository?: string,
+  projectName?: string,
+): string[] {
   const target = registry.toLowerCase();
+  const repoLower = (repository ?? '').toLowerCase();
+  const projLower = (projectName ?? '').toLowerCase();
+  const prioritized: string[] = [];
+  const secondary: string[] = [];
+  const pushUnique = (arr: string[], val: string) => {
+    if (!prioritized.includes(val) && !secondary.includes(val)) arr.push(val);
+  };
+
   // 1. Credentials saved in CI/CD deploy configs (e.g. Forgejo / GHCR private repo token).
   try {
     if (deps.config?.secretKey) {
@@ -75,9 +88,19 @@ export function resolveRegistryBasicAuth(deps: Pick<AppDeps, 'db' | 'config'>, r
         try {
           const u = new URL(cfg.repoUrl);
           if (u.host.toLowerCase() !== target) continue;
-          const ownerFromPath = u.pathname.replace(/^\/+/, '').split('/')[0] || '';
+          const pathSegs = u.pathname.replace(/^\/+/, '').replace(/\.git$/i, '').split('/');
+          const ownerFromPath = pathSegs[0] || '';
+          const repoFromPath = (pathSegs[1] || '').toLowerCase();
           const user = cfg.registryUser || ownerFromPath || 'x-access-token';
-          return `Basic ${Buffer.from(`${user}:${cfg.token}`).toString('base64')}`;
+          const hdr = `Basic ${Buffer.from(`${user}:${cfg.token}`).toString('base64')}`;
+          const cfgProj = cfg.projectName.toLowerCase();
+          const normProj = cfgProj.replace(/[^a-z0-9]/g, '');
+          const normRepo = repoLower.replace(/[^a-z0-9]/g, '');
+          const isExactMatch =
+            (projLower && cfgProj === projLower) ||
+            (repoFromPath && repoLower.includes(repoFromPath)) ||
+            (normProj && normRepo.includes(normProj));
+          pushUnique(isExactMatch ? prioritized : secondary, hdr);
         } catch {
           /* ignore invalid URL */
         }
@@ -96,14 +119,19 @@ export function resolveRegistryBasicAuth(deps: Pick<AppDeps, 'db' | 'config'>, r
         if (!val?.auth) continue;
         const cleanKey = key.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
         if (cleanKey === target || (target === 'registry-1.docker.io' && cleanKey === 'index.docker.io')) {
-          return `Basic ${val.auth}`;
+          pushUnique(secondary, `Basic ${val.auth}`);
         }
       }
     }
   } catch {
     /* ignore unreadable docker config */
   }
-  return undefined;
+  return [...prioritized, ...secondary];
+}
+
+/** Resolves the first `Basic ...` Authorization header for a private registry (kept for backwards compatibility). */
+export function resolveRegistryBasicAuth(deps: Pick<AppDeps, 'db' | 'config'>, registry: string): string | undefined {
+  return resolveRegistryAuthCandidates(deps, registry)[0];
 }
 
 /** GET to a registry; if it asks for a token, requests one (using basicAuth if available) and retries. */
@@ -181,12 +209,24 @@ export async function remoteConfig(
   ref: string,
   platform: Platform = {},
   fetchImpl: typeof fetch = fetch,
-  basicAuth?: string,
+  basicAuth?: string | string[],
 ): Promise<RemoteConfig | null> {
+  const candidates = Array.isArray(basicAuth) ? (basicAuth.length ? basicAuth : [undefined]) : [basicAuth];
   const r = parseImageRef(ref);
   if (r.digest) return null;
   const base = `https://${r.registry}/v2/${r.repository}`;
-  const res = await registryGet(`${base}/manifests/${r.tag}`, ACCEPT_ANY, r, fetchImpl, basicAuth);
+  let res: Response | null = null;
+  let workingAuth: string | undefined;
+  for (const cand of candidates) {
+    const attempt = await registryGet(`${base}/manifests/${r.tag}`, ACCEPT_ANY, r, fetchImpl, cand);
+    if (attempt?.ok) {
+      res = attempt;
+      workingAuth = cand;
+      break;
+    }
+    res = attempt;
+    if (attempt && attempt.status !== 401 && attempt.status !== 403) break;
+  }
   if (!res?.ok) return null;
   const type = res.headers.get('content-type') ?? '';
   let manifest: { manifests?: unknown[]; config?: { digest?: string } };
@@ -198,7 +238,7 @@ export async function remoteConfig(
   if (type.includes('index') || type.includes('manifest.list') || Array.isArray(manifest.manifests)) {
     const digest = platformManifestDigest(manifest as Parameters<typeof platformManifestDigest>[0], platform);
     if (!digest) return null;
-    const mres = await registryGet(`${base}/manifests/${digest}`, ACCEPT_MANIFEST, r, fetchImpl, basicAuth);
+    const mres = await registryGet(`${base}/manifests/${digest}`, ACCEPT_MANIFEST, r, fetchImpl, workingAuth);
     if (!mres?.ok) return null;
     try {
       manifest = (await mres.json()) as typeof manifest;
@@ -210,7 +250,7 @@ export async function remoteConfig(
   if (!digest) return null;
   let created: number | null = null;
   let version: string | null = null;
-  const blob = await registryGet(`${base}/blobs/${digest}`, undefined, r, fetchImpl, basicAuth);
+  const blob = await registryGet(`${base}/blobs/${digest}`, undefined, r, fetchImpl, workingAuth);
   if (blob?.ok) {
     try {
       const c = (await blob.json()) as { created?: string; config?: { Labels?: Record<string, string> } };
@@ -243,23 +283,68 @@ function localCreatedOf(info: Awaited<ReturnType<DockerPort['inspectImage']>>): 
 
 const localVersionOf = (info: Awaited<ReturnType<DockerPort['inspectImage']>>): string | null => info?.Config?.Labels?.[VERSION_LABEL] ?? null;
 
+/** Resolves the real image reference of a container even when its local tag was reassigned and `raw.Image` became `sha256:...`. */
+export async function resolveContainerImageRef(docker: DockerPort, raw: Pick<RawContainer, 'Id' | 'Image'>): Promise<string> {
+  if (!raw.Image.startsWith('sha256:')) return raw.Image;
+  const ins = await docker.inspectContainer(raw.Id).catch(() => null);
+  const cfgImg = ins?.Config?.Image;
+  return cfgImg && !cfgImg.startsWith('sha256:') ? cfgImg : raw.Image;
+}
+
+/**
+ * Computes the effective update status for a specific container by comparing its running `ImageID`
+ * against the stored `remoteDigest` (so pulling a new `:latest` without recreating the container still reports `available`).
+ */
+export function effectiveUpdateStatus<
+  T extends { status: 'available' | 'up_to_date' | 'unknown'; localDigest: string | null; remoteDigest: string | null },
+>(row: T | undefined, containerImageId?: string | null): T | undefined {
+  if (!row) return undefined;
+  const runningDigest = asDigest(containerImageId);
+  if (!runningDigest) return row;
+  if (row.remoteDigest) {
+    const status = runningDigest === row.remoteDigest ? ('up_to_date' as const) : ('available' as const);
+    return { ...row, localDigest: runningDigest, status };
+  }
+  return { ...row, localDigest: runningDigest };
+}
+
 /** Compares the identity (config digest) of an image with the published one and stores the state, date and version. */
-async function checkImage(deps: AppDeps & { docker: DockerPort }, image: string, now: number, fetchImpl: typeof fetch): Promise<void> {
+async function checkImage(
+  deps: AppDeps & { docker: DockerPort },
+  image: string,
+  now: number,
+  fetchImpl: typeof fetch,
+  opts?: { localImageId?: string; projectName?: string },
+): Promise<void> {
   const prev = getUpdateFor(deps.db, image);
-  const info = await deps.docker.inspectImage(image);
-  const local = asDigest(info?.Id);
-  const basicAuth = resolveRegistryBasicAuth(deps, parseImageRef(image).registry);
-  const remote = await remoteConfig(image, { os: info?.Os, arch: info?.Architecture }, fetchImpl, basicAuth);
-  const remoteDigest = asDigest(remote?.digest);
+  const tagInfo = await deps.docker.inspectImage(image);
+  const runningInfo =
+    opts?.localImageId && opts.localImageId !== tagInfo?.Id
+      ? (await deps.docker.inspectImage(opts.localImageId)) ?? tagInfo
+      : tagInfo;
+  const local = asDigest(opts?.localImageId) ?? asDigest(runningInfo?.Id);
+  const parsed = parseImageRef(image);
+  const authCandidates = resolveRegistryAuthCandidates(deps, parsed.registry, parsed.repository, opts?.projectName);
+  const remote = await remoteConfig(image, { os: runningInfo?.Os, arch: runningInfo?.Architecture }, fetchImpl, authCandidates);
+  let remoteDigest = asDigest(remote?.digest);
+  let remoteCreated = remote?.created ?? null;
+  let remoteVersion = remote?.version ?? null;
+  // If no remote registry manifest exists (e.g. local build) but the local tag already points to a newer image than the running container:
+  const tagDigest = asDigest(tagInfo?.Id);
+  if (!remoteDigest && local && tagDigest && tagDigest !== local) {
+    remoteDigest = tagDigest;
+    remoteCreated = localCreatedOf(tagInfo);
+    remoteVersion = localVersionOf(tagInfo);
+  }
   const status = !remoteDigest || !local ? 'unknown' : remoteDigest === local ? 'up_to_date' : 'available';
   const row = {
     image,
     localDigest: local,
     remoteDigest,
-    localCreated: localCreatedOf(info),
-    localVersion: localVersionOf(info),
-    remoteCreated: remote?.created ?? null,
-    remoteVersion: remote?.version ?? null,
+    localCreated: localCreatedOf(runningInfo),
+    localVersion: localVersionOf(runningInfo),
+    remoteCreated,
+    remoteVersion,
     status,
     checkedAt: now,
   } as const;
@@ -286,17 +371,30 @@ export async function checkUpdates(deps: AppDeps & { docker: DockerPort }, now: 
   } catch {
     return;
   }
-  const images = [...new Set(containers.map((c) => c.Image).filter((i) => !i.startsWith('sha256:') && !i.startsWith('vigiarr-backup/')))];
-  const due = images.filter((image) => {
+  const byImage = new Map<string, { localImageId?: string; projectName?: string }>();
+  for (const c of containers) {
+    const img = await resolveContainerImageRef(deps.docker, c);
+    if (!img || img.startsWith('sha256:') || img.startsWith('vigiarr-backup/')) continue;
+    if (!byImage.has(img)) {
+      byImage.set(img, { localImageId: c.ImageID, projectName: c.Labels?.['com.docker.compose.project'] });
+    }
+  }
+  const due = [...byImage.entries()].filter(([image]) => {
     const prev = getUpdateFor(deps.db, image);
     return force || !prev || now - prev.checkedAt >= CHECK_EVERY_MS;
   });
-  await withConcurrency(due, 6, (image) => checkImage(deps, image, now, fetchImpl));
+  await withConcurrency(due, 6, ([image, meta]) => checkImage(deps, image, now, fetchImpl, meta));
 }
 
 /** Revalidates a single image (for the "Check now" button) and returns its row. */
-export async function checkImageNow(deps: AppDeps & { docker: DockerPort }, image: string, now: number, fetchImpl: typeof fetch = fetch) {
-  await checkImage(deps, image, now, fetchImpl);
+export async function checkImageNow(
+  deps: AppDeps & { docker: DockerPort },
+  image: string,
+  now: number,
+  fetchImpl: typeof fetch = fetch,
+  opts?: { localImageId?: string; projectName?: string },
+) {
+  await checkImage(deps, image, now, fetchImpl, opts);
   return getUpdateFor(deps.db, image);
 }
 

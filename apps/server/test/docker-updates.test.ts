@@ -266,4 +266,67 @@ describe('image pull progress formatting and activity step update', () => {
     expect(tokenAuthHeader).toBe(`Basic ${Buffer.from('remussoare:secret-pat-123').toString('base64')}`);
     expect(row).toMatchObject({ status: 'available', localDigest: A, remoteDigest: B, remoteVersion: 'v1.2.0' });
   });
+
+  it('detects available update when running container ImageID differs from newly pulled/built tag digest', async () => {
+    // Tag poolflow-web:latest already points to B, while the running container still executes A
+    const docker = new FakeDocker([
+      { id: 'pf2pf2pf2pf2', name: 'poolflow-web-1', image: 'poolflow-web:latest', imageId: A, labels: { 'com.docker.compose.project': 'poolflow' } },
+    ]);
+    docker.images.set(B, { Id: B, RepoTags: ['poolflow-web:latest'], RepoDigests: [], Size: 100, Created: 200, Architecture: 'amd64', Os: 'linux' });
+    docker.images.set(A, { Id: A, RepoTags: [], RepoDigests: [], Size: 100, Created: 100, Architecture: 'amd64', Os: 'linux' });
+    const { deps } = await makeApp({ docker });
+
+    const offlineFetch = (async () => new Response(null, { status: 404 })) as unknown as typeof fetch;
+    const row = await checkImageNow({ ...deps, docker }, 'poolflow-web:latest', 5000, offlineFetch, {
+      localImageId: A,
+      projectName: 'poolflow',
+    });
+    expect(row).toMatchObject({ status: 'available', localDigest: A, remoteDigest: B });
+  });
+
+  it('picks the matching project token when multiple repos share the same Forgejo host', async () => {
+    const docker = new FakeDocker([
+      { id: 'pf3pf3pf3pf3', name: 'poolflow-front-1', image: 'git.remuss.dev/remussoare/poolflow-front:latest', imageId: A, labels: { 'com.docker.compose.project': 'poolflow' } },
+    ]);
+    const { deps } = await makeApp({ docker });
+    upsertDeployConfig(deps.db, deps.config.secretKey, {
+      projectId: 'vigiarr',
+      projectName: 'vigiarr',
+      repoUrl: 'https://git.remuss.dev/remussoare/vigiarr.git',
+      registryUser: 'remussoare',
+      token: 'vigiarr-only-token',
+    });
+    upsertDeployConfig(deps.db, deps.config.secretKey, {
+      projectId: 'poolflow',
+      projectName: 'poolflow',
+      repoUrl: 'https://git.remuss.dev/remussoare/pool-flow.git',
+      registryUser: 'remussoare',
+      token: 'poolflow-token',
+    });
+
+    const goodBasic = `Basic ${Buffer.from('remussoare:poolflow-token').toString('base64')}`;
+    const f = (async (url: string, init?: RequestInit) => {
+      const auth = (init?.headers as Record<string, string>)?.Authorization;
+      if (url.includes('/v2/token')) {
+        if (auth !== goodBasic) return new Response(null, { status: 401 });
+        return new Response(JSON.stringify({ token: 'ok-jwt' }), { status: 200 });
+      }
+      if (auth !== 'Bearer ok-jwt') {
+        return new Response(null, {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Bearer realm="https://git.remuss.dev/v2/token",service="container_registry",scope="*"' },
+        });
+      }
+      return new Response(JSON.stringify({ mediaType: MANIFEST, config: { digest: B } }), {
+        status: 200,
+        headers: { 'Content-Type': MANIFEST },
+      });
+    }) as unknown as typeof fetch;
+
+    const row = await checkImageNow({ ...deps, docker }, 'git.remuss.dev/remussoare/poolflow-front:latest', 5000, f, {
+      localImageId: A,
+      projectName: 'poolflow',
+    });
+    expect(row).toMatchObject({ status: 'available', localDigest: A, remoteDigest: B });
+  });
 });

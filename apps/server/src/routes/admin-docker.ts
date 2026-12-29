@@ -17,7 +17,7 @@ import {
 } from '../server/docker/volume-files.js';
 import { setMeta } from '../server/docker/meta.js';
 import { ICON_BASE } from '../server/docker/icons.js';
-import { checkImageNow, checkUpdates, getUpdateFor, getUpdates } from '../server/docker/updates.js';
+import { checkImageNow, checkUpdates, effectiveUpdateStatus, getUpdateFor, getUpdates, resolveContainerImageRef } from '../server/docker/updates.js';
 import { findContainer, runAction } from '../server/docker/actions.js';
 import { logAudit } from '../audit/log.js';
 
@@ -114,8 +114,10 @@ export async function adminDockerRoutes(app: FastifyInstance, deps: AppDeps & { 
   app.get('/docker/containers/:name/update-status', async (req, reply) => {
     try {
       const { raw } = await findContainer(deps.docker, (req.params as { name: string }).name);
-      const u = getUpdateFor(deps.db, raw.Image);
-      return u ? { image: u.image, status: u.status, checkedAt: u.checkedAt, localDigest: u.localDigest, remoteDigest: u.remoteDigest, localVersion: u.localVersion, localCreated: u.localCreated, remoteVersion: u.remoteVersion, remoteCreated: u.remoteCreated } : { image: raw.Image, status: 'unknown', checkedAt: null, localDigest: null, remoteDigest: null, localVersion: null, localCreated: null, remoteVersion: null, remoteCreated: null };
+      const imageRef = await resolveContainerImageRef(deps.docker, raw);
+      const stored = getUpdateFor(deps.db, imageRef) ?? getUpdateFor(deps.db, raw.Image);
+      const u = effectiveUpdateStatus(stored, raw.ImageID);
+      return u ? { image: u.image, status: u.status, checkedAt: u.checkedAt, localDigest: u.localDigest, remoteDigest: u.remoteDigest, localVersion: u.localVersion, localCreated: u.localCreated, remoteVersion: u.remoteVersion, remoteCreated: u.remoteCreated } : { image: imageRef, status: 'unknown', checkedAt: null, localDigest: null, remoteDigest: null, localVersion: null, localCreated: null, remoteVersion: null, remoteCreated: null };
     } catch (e) {
       return dockerError(e, reply);
     }
@@ -125,8 +127,13 @@ export async function adminDockerRoutes(app: FastifyInstance, deps: AppDeps & { 
   app.post('/docker/containers/:name/update-check', async (req, reply) => {
     try {
       const { raw } = await findContainer(deps.docker, (req.params as { name: string }).name);
-      const u = await checkImageNow(deps, raw.Image, clock());
-      return u ? { image: u.image, status: u.status, checkedAt: u.checkedAt, localDigest: u.localDigest, remoteDigest: u.remoteDigest, localVersion: u.localVersion, localCreated: u.localCreated, remoteVersion: u.remoteVersion, remoteCreated: u.remoteCreated } : { image: raw.Image, status: 'unknown', checkedAt: null, localDigest: null, remoteDigest: null, localVersion: null, localCreated: null, remoteVersion: null, remoteCreated: null };
+      const imageRef = await resolveContainerImageRef(deps.docker, raw);
+      const checked = await checkImageNow(deps, imageRef, clock(), fetch, {
+        localImageId: raw.ImageID,
+        projectName: raw.Labels?.['com.docker.compose.project'],
+      });
+      const u = effectiveUpdateStatus(checked, raw.ImageID);
+      return u ? { image: u.image, status: u.status, checkedAt: u.checkedAt, localDigest: u.localDigest, remoteDigest: u.remoteDigest, localVersion: u.localVersion, localCreated: u.localCreated, remoteVersion: u.remoteVersion, remoteCreated: u.remoteCreated } : { image: imageRef, status: 'unknown', checkedAt: null, localDigest: null, remoteDigest: null, localVersion: null, localCreated: null, remoteVersion: null, remoteCreated: null };
     } catch (e) {
       return dockerError(e, reply);
     }

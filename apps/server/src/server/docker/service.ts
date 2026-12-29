@@ -2,7 +2,7 @@ import type { AppDeps } from '../../app.js';
 import { t } from '../../i18n/index.js';
 import { getSettings } from '../../settings/store.js';
 import { getMeta, syncMeta } from './meta.js';
-import { getUpdates } from './updates.js';
+import { effectiveUpdateStatus, getUpdates } from './updates.js';
 import { iconFor, isInternal, toContainerView, type ContainerView } from './model.js';
 import type { ContainerStats, DockerPort } from './port.js';
 
@@ -61,9 +61,11 @@ export function createDockerService(deps: AppDeps & { docker: DockerPort }) {
         const v = toContainerView(r, ins, m, { lanHost, selfId, icon: iconUrl });
         // Downloads the icon derived from the image in the background (if there is no own one or label).
         if (!m?.icon && !r.Labels?.['vigiarr.icon']) icons.ensure(r.Image);
-        v.update = updates.get(r.Image)?.status ?? 'unknown';
-        v.updateTo = updates.get(r.Image)?.remoteVersion ?? null;
-        v.updateFrom = updates.get(r.Image)?.localVersion ?? null;
+        const imageRef = r.Image.startsWith('sha256:') ? (ins?.Config?.Image || r.Image) : r.Image;
+        const u = effectiveUpdateStatus(updates.get(imageRef) ?? updates.get(r.Image), r.ImageID);
+        v.update = u?.status ?? 'unknown';
+        v.updateTo = u?.remoteVersion ?? null;
+        v.updateFrom = u?.localVersion ?? null;
         const s = stats.get(r.Id);
         return s ? { ...v, stats: s.value } : v;
       }),
