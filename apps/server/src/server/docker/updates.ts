@@ -1,8 +1,12 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import type { Db } from '../../db/index.js';
 import { imageUpdates } from '../../db/schema.js';
 import { recordEvent } from '../../events/store.js';
+import { listDeployConfigs } from '../projects/deploy-store.js';
 import type { DockerPort } from './port.js';
 
 export const CHECK_EVERY_MS = 6 * 3600_000;
@@ -60,9 +64,51 @@ interface Platform {
   arch?: string;
 }
 
-/** GET to a registry; if it asks for a token, requests one anonymously and retries. */
-async function registryGet(url: string, accept: string | undefined, ref: ImageRef, fetchImpl: typeof fetch, auth?: string): Promise<Response | null> {
-  const headers: Record<string, string> = { ...(accept ? { Accept: accept } : {}), ...(auth ? { Authorization: auth } : {}) };
+/** Resolves a `Basic ...` Authorization header for a private registry from deploy configs or Docker config.json. */
+export function resolveRegistryBasicAuth(deps: Pick<AppDeps, 'db' | 'config'>, registry: string): string | undefined {
+  const target = registry.toLowerCase();
+  // 1. Credentials saved in CI/CD deploy configs (e.g. Forgejo / GHCR private repo token).
+  try {
+    if (deps.config?.secretKey) {
+      for (const cfg of listDeployConfigs(deps.db, deps.config.secretKey)) {
+        if (!cfg.token || !cfg.repoUrl) continue;
+        try {
+          const u = new URL(cfg.repoUrl);
+          if (u.host.toLowerCase() !== target) continue;
+          const ownerFromPath = u.pathname.replace(/^\/+/, '').split('/')[0] || '';
+          const user = cfg.registryUser || ownerFromPath || 'x-access-token';
+          return `Basic ${Buffer.from(`${user}:${cfg.token}`).toString('base64')}`;
+        } catch {
+          /* ignore invalid URL */
+        }
+      }
+    }
+  } catch {
+    /* non-fatal */
+  }
+  // 2. Fallback to ~/.docker/config.json (if `docker login` was run on the host).
+  try {
+    const cfgPath = join(process.env.DOCKER_CONFIG || join(homedir(), '.docker'), 'config.json');
+    if (existsSync(cfgPath)) {
+      const parsed = JSON.parse(readFileSync(cfgPath, 'utf8')) as { auths?: Record<string, { auth?: string }> };
+      const auths = parsed.auths ?? {};
+      for (const [key, val] of Object.entries(auths)) {
+        if (!val?.auth) continue;
+        const cleanKey = key.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
+        if (cleanKey === target || (target === 'registry-1.docker.io' && cleanKey === 'index.docker.io')) {
+          return `Basic ${val.auth}`;
+        }
+      }
+    }
+  } catch {
+    /* ignore unreadable docker config */
+  }
+  return undefined;
+}
+
+/** GET to a registry; if it asks for a token, requests one (using basicAuth if available) and retries. */
+async function registryGet(url: string, accept: string | undefined, ref: ImageRef, fetchImpl: typeof fetch, basicAuth?: string): Promise<Response | null> {
+  const headers: Record<string, string> = { ...(accept ? { Accept: accept } : {}) };
   let res: Response;
   try {
     res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(10_000) });
@@ -70,14 +116,24 @@ async function registryGet(url: string, accept: string | undefined, ref: ImageRe
     return null;
   }
   if (res.status !== 401) return res;
-  const c = parseChallenge(res.headers.get('www-authenticate'));
+  const wwwAuth = res.headers.get('www-authenticate');
+  if (wwwAuth && /^Basic\s/i.test(wwwAuth)) {
+    if (!basicAuth) return res;
+    try {
+      return await fetchImpl(url, { headers: { ...headers, Authorization: basicAuth }, signal: AbortSignal.timeout(10_000) });
+    } catch {
+      return null;
+    }
+  }
+  const c = parseChallenge(wwwAuth);
   if (!c?.realm) return res;
   try {
     const q = new URLSearchParams();
     if (c.service) q.set('service', c.service);
     // Some registries (Forgejo) announce scope="*": the repository pull is requested anyway.
     q.set('scope', !c.scope || c.scope === '*' ? `repository:${ref.repository}:pull` : c.scope);
-    const t = await fetchImpl(`${c.realm}?${q}`, { signal: AbortSignal.timeout(10_000) });
+    const tokenHeaders: Record<string, string> = basicAuth ? { Authorization: basicAuth } : {};
+    const t = await fetchImpl(`${c.realm}?${q}`, { headers: tokenHeaders, signal: AbortSignal.timeout(10_000) });
     if (!t.ok) return null;
     const body = (await t.json()) as { token?: string; access_token?: string };
     const token = body.token ?? body.access_token;
@@ -121,11 +177,16 @@ export interface RemoteConfig {
  * Published info for the tag: resolves the manifest (for the multi-architecture index it uses the local platform's)
  * and the config blob (the build date and labels live there). `null` if it cannot be done.
  */
-export async function remoteConfig(ref: string, platform: Platform = {}, fetchImpl: typeof fetch = fetch): Promise<RemoteConfig | null> {
+export async function remoteConfig(
+  ref: string,
+  platform: Platform = {},
+  fetchImpl: typeof fetch = fetch,
+  basicAuth?: string,
+): Promise<RemoteConfig | null> {
   const r = parseImageRef(ref);
   if (r.digest) return null;
   const base = `https://${r.registry}/v2/${r.repository}`;
-  const res = await registryGet(`${base}/manifests/${r.tag}`, ACCEPT_ANY, r, fetchImpl);
+  const res = await registryGet(`${base}/manifests/${r.tag}`, ACCEPT_ANY, r, fetchImpl, basicAuth);
   if (!res?.ok) return null;
   const type = res.headers.get('content-type') ?? '';
   let manifest: { manifests?: unknown[]; config?: { digest?: string } };
@@ -137,7 +198,7 @@ export async function remoteConfig(ref: string, platform: Platform = {}, fetchIm
   if (type.includes('index') || type.includes('manifest.list') || Array.isArray(manifest.manifests)) {
     const digest = platformManifestDigest(manifest as Parameters<typeof platformManifestDigest>[0], platform);
     if (!digest) return null;
-    const mres = await registryGet(`${base}/manifests/${digest}`, ACCEPT_MANIFEST, r, fetchImpl);
+    const mres = await registryGet(`${base}/manifests/${digest}`, ACCEPT_MANIFEST, r, fetchImpl, basicAuth);
     if (!mres?.ok) return null;
     try {
       manifest = (await mres.json()) as typeof manifest;
@@ -149,7 +210,7 @@ export async function remoteConfig(ref: string, platform: Platform = {}, fetchIm
   if (!digest) return null;
   let created: number | null = null;
   let version: string | null = null;
-  const blob = await registryGet(`${base}/blobs/${digest}`, undefined, r, fetchImpl);
+  const blob = await registryGet(`${base}/blobs/${digest}`, undefined, r, fetchImpl, basicAuth);
   if (blob?.ok) {
     try {
       const c = (await blob.json()) as { created?: string; config?: { Labels?: Record<string, string> } };
@@ -187,7 +248,8 @@ async function checkImage(deps: AppDeps & { docker: DockerPort }, image: string,
   const prev = getUpdateFor(deps.db, image);
   const info = await deps.docker.inspectImage(image);
   const local = asDigest(info?.Id);
-  const remote = await remoteConfig(image, { os: info?.Os, arch: info?.Architecture }, fetchImpl);
+  const basicAuth = resolveRegistryBasicAuth(deps, parseImageRef(image).registry);
+  const remote = await remoteConfig(image, { os: info?.Os, arch: info?.Architecture }, fetchImpl, basicAuth);
   const remoteDigest = asDigest(remote?.digest);
   const status = !remoteDigest || !local ? 'unknown' : remoteDigest === local ? 'up_to_date' : 'available';
   const row = {

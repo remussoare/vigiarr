@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { parseImageRef, remoteConfig, checkUpdates, getUpdates, refreshImageAfterUpdate } from '../src/server/docker/updates.js';
+import { parseImageRef, remoteConfig, checkUpdates, getUpdates, refreshImageAfterUpdate, checkImageNow } from '../src/server/docker/updates.js';
+import { upsertDeployConfig } from '../src/server/projects/deploy-store.js';
 import { formatPullProgress } from '../src/server/docker/port.js';
 import { formatComposeProgressLine } from '../src/server/projects/compose.js';
 import { startActivityRun } from '../src/server/activity/store.js';
@@ -221,5 +222,48 @@ describe('image pull progress formatting and activity step update', () => {
     const saved = deps.db.select().from(activityRuns).where(eq(activityRuns.id, run.id)).get();
     expect(saved?.steps).toHaveLength(1);
     expect(saved?.steps[0]).toMatchObject({ label: 'Descargando imagen · 50.0 MB / 100.0 MB (50%)', ok: null });
+  });
+
+  it('authenticates against private Forgejo/OCI registries using saved deploy token', async () => {
+    const docker = new FakeDocker([
+      { id: 'pf1pf1pf1pf1', name: 'poolflow-backend-1', image: 'git.remuss.dev/remussoare/poolflow-backend:latest', imageId: A },
+    ]);
+    const { deps } = await makeApp({ docker });
+    upsertDeployConfig(deps.db, deps.config.secretKey, {
+      projectId: 'poolflow',
+      projectName: 'poolflow',
+      repoUrl: 'https://git.remuss.dev/remussoare/pool-flow.git',
+      branch: 'main',
+      strategy: 'registry_image',
+      registryUser: 'remussoare',
+      token: 'secret-pat-123',
+    });
+
+    let tokenAuthHeader: string | undefined;
+    const f = (async (url: string, init?: RequestInit) => {
+      const auth = (init?.headers as Record<string, string>)?.Authorization;
+      if (url.includes('/v2/token')) {
+        tokenAuthHeader = auth;
+        if (!auth?.startsWith('Basic ')) return new Response(null, { status: 401 });
+        return new Response(JSON.stringify({ token: 'priv-jwt' }), { status: 200 });
+      }
+      if (auth !== 'Bearer priv-jwt') {
+        return new Response(null, {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Bearer realm="https://git.remuss.dev/v2/token",service="container_registry",scope="*"' },
+        });
+      }
+      if (url.includes('/blobs/')) {
+        return new Response(JSON.stringify({ created: CREATED, config: { Labels: { 'org.opencontainers.image.version': 'v1.2.0' } } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ mediaType: MANIFEST, config: { digest: B } }), {
+        status: 200,
+        headers: { 'Content-Type': MANIFEST },
+      });
+    }) as unknown as typeof fetch;
+
+    const row = await checkImageNow({ ...deps, docker }, 'git.remuss.dev/remussoare/poolflow-backend:latest', 5000, f);
+    expect(tokenAuthHeader).toBe(`Basic ${Buffer.from('remussoare:secret-pat-123').toString('base64')}`);
+    expect(row).toMatchObject({ status: 'available', localDigest: A, remoteDigest: B, remoteVersion: 'v1.2.0' });
   });
 });
