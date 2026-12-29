@@ -4,6 +4,7 @@ import type { AppDeps } from '../../app.js';
 import type { User } from '../../users/repo.js';
 import { logAudit } from '../../audit/log.js';
 import { DockerBusyError, isInternal, isSelfContainer } from '../docker/actions.js';
+import { formatPullProgress } from '../docker/port.js';
 import { explainPortConflict } from '../docker/port-conflict.js';
 import { startActivityRun } from '../activity/store.js';
 import { FsConflictError, FsInvalidError, FsNotFoundError, PROJECT_NAME, readTextFile, renameProjectDir, resolveProjectDir, writeTextFile } from './fs.js';
@@ -113,14 +114,42 @@ export async function deployProject(
           throw new ComposeError(firstErr, v.errors.join('\n'));
         }
         const undef = await checkUndefinedEnv(stacksDir, name, composeFile);
+        const pullWithProgress = async (pullLabel: string, services: { name: string; image: string | null; build: boolean }[]) => {
+          const pullable = services.filter((s) => s.image && !s.build);
+          if (deps.docker && pullable.length > 0) {
+            for (const svc of pullable) {
+              const svcBase = `${pullLabel} · ${svc.name}`;
+              let sawBytes = false;
+              try {
+                await deps.docker.pull(svc.image!, (p) => {
+                  if (p.downloadedBytes > 0 || p.totalBytes > 0) sawBytes = true;
+                  handle.updateStep(formatPullProgress(svcBase, p));
+                });
+                if (!sawBytes) handle.updateStep(`${svcBase} (0 MB · ya descargada)`);
+              } catch {
+                // Fallback to CLI compose pull (e.g. private registry credentials in ~/.docker/config.json)
+                await composeOp(runner, dir, composeFile, 'pull', [svc.name], [], { baseLabel: svcBase, onUpdate: (l) => handle.updateStep(l) });
+              }
+            }
+            return;
+          }
+          await composeOp(runner, dir, composeFile, 'pull', [], [], { baseLabel: pullLabel, onUpdate: (l) => handle.updateStep(l) });
+        };
+
+        let eff: Awaited<ReturnType<typeof effectiveConfig>> | null = null;
         if (opts.pull) {
           const pullLabel = t('activity.step.projectPull');
           handle.step(pullLabel);
-          await composeOp(runner, dir, composeFile, 'pull', [], [], { baseLabel: pullLabel, onUpdate: (l) => handle.updateStep(l) });
+          if (deps.docker) {
+            eff = await effectiveConfig(runner, dir, composeFile);
+            await pullWithProgress(pullLabel, eff.services);
+          } else {
+            await composeOp(runner, dir, composeFile, 'pull', [], [], { baseLabel: pullLabel, onUpdate: (l) => handle.updateStep(l) });
+          }
         }
         const buildLabel = t('activity.step.projectBuilding');
         handle.step(buildLabel);
-        const eff = await effectiveConfig(runner, dir, composeFile);
+        eff ??= await effectiveConfig(runner, dir, composeFile);
         let built = false;
         if (eff.services.some((s) => s.build)) {
           const out = await composeBuild(runner, dir, composeFile, [], { baseLabel: buildLabel, onUpdate: (l) => handle.updateStep(l) });

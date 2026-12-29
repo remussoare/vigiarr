@@ -82,7 +82,7 @@ describe('deployment chain', () => {
     });
     await tick();
     const cmds = s.compose.calls.map((c) => c.slice(3).join(' '));
-    expect(cmds).toEqual(['config --quiet', 'pull', 'config --format json', 'up -d --force-recreate']);
+    expect(cmds).toEqual(['config --quiet', 'config --format json', 'pull web', 'up -d --force-recreate']);
   });
 
   it('concurrent operations on the same project are rejected (busy)', async () => {

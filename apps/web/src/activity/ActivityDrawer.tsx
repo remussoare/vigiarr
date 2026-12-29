@@ -73,16 +73,18 @@ function RunCard({ item, me, now, defaultOpen }: { item: ActivityItem; me: strin
   );
 }
 
-/** Reason for the failure; for the administrator, also the technical detail and the output (family members never receive them). */
-function FailNote({ error, detail, logTail }: { error: string; detail?: string; logTail?: string }) {
+/** Reason for the failure (when failed); for the administrator, also the technical detail and the output (family members never receive them). */
+function FailNote({ error, detail, logTail }: { error?: string; detail?: string; logTail?: string }) {
   const { t } = useTranslation('activity');
   const [showLog, setShowLog] = useState(false);
   return (
     <div className="mt-1.5 flex flex-col gap-1.5">
-      <p role="alert" className="text-[11.5px] text-[var(--error)] flex gap-1.5 items-start leading-snug">
-        <span aria-hidden className="ms text-[16px] shrink-0">error</span>
-        <span>{error}</span>
-      </p>
+      {error && (
+        <p role="alert" className="text-[11.5px] text-[var(--error)] flex gap-1.5 items-start leading-snug">
+          <span aria-hidden className="ms text-[16px] shrink-0">error</span>
+          <span>{error}</span>
+        </p>
+      )}
       {detail && <p className="text-[11px] text-muted font-mono leading-snug break-words select-text">{detail}</p>}
       {logTail && (
         <div>
@@ -150,7 +152,14 @@ function HistoryRow({ item, me, now }: { item: ActivityItem; me: string; now: nu
       {expandable && <span aria-hidden className="ms text-[18px] text-muted">{open ? 'expand_less' : 'expand_more'}</span>}
     </>
   );
-  const note = open && (detail || logTail) ? <FailNote error={item.error ?? item.statusLabel ?? t('status.noResult')} detail={detail} logTail={logTail} /> : null;
+  const note =
+    open && (failed || detail || logTail) ? (
+      <FailNote
+        error={failed ? (item.error ?? item.statusLabel ?? t('status.noResult')) : undefined}
+        detail={detail}
+        logTail={logTail}
+      />
+    ) : null;
   return (
     <div className="border-b border-border last:border-b-0">
       {expandable ? (
