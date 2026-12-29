@@ -232,6 +232,25 @@ describe('Projects', () => {
     expect(lines.has(12)).toBe(true);
     expect(lines.has(25)).toBe(true);
     expect(lines.has(1)).toBe(false);
+
+    // Maps Compose schema paths (without explicit "line N") to exact line numbers in YAML content
+    const yaml = [
+      'services:',
+      '  web:',
+      '    image: nginx',
+      '    ports:',
+      '      - "8080:80"',
+      '    bad_prop: 123',
+    ].join('\n');
+    const schemaLines = extractErrorLines(
+      [
+        'validating /opt/stacks/app/compose.yaml: services.web Additional property bad_prop is not allowed',
+        'services.web.ports.0 must be a valid port mapping',
+      ],
+      yaml,
+    );
+    expect(schemaLines.has(6)).toBe(true);
+    expect(schemaLines.has(5)).toBe(true);
   });
 
   it('detail: empty file shows no syntax errors', async () => {

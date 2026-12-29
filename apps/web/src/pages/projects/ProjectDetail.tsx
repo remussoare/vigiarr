@@ -128,14 +128,118 @@ function useEditor(name: string, path: string | null, revealEnv: boolean) {
   return { ed, setEd, cursor, areaRef, gutterRef, track, syncScroll, query: q };
 }
 
-export function extractErrorLines(errors: string[]): Set<number> {
-  const set = new Set<number>();
-  for (const err of errors) {
-    const m = /(?:line\s*[:\s]?\s*|:)(\d+)(?::|,|\s|$)/i.exec(err);
-    if (m) {
-      const lineNum = Number(m[1]);
-      if (lineNum > 0) set.add(lineNum);
+export interface ResolvedComposeError {
+  message: string;
+  line: number | null;
+}
+
+/**
+ * Finds the 1-based line number of a dotted YAML path (e.g. `services.web.ports.0` or
+ * `services.db.extra_key`) by walking the indentation hierarchy of a Compose file.
+ */
+function findYamlPathLine(content: string, segments: string[]): number | null {
+  if (!segments.length || !content) return null;
+  const rawLines = content.split('\n');
+  const stack: Array<{ indent: number; key: string }> = [];
+  let bestLine: number | null = null;
+  let bestDepth = 0;
+  let seqIndex = -1;
+  let seqParentDepth = -1;
+
+  for (let i = 0; i < rawLines.length; i++) {
+    const raw = rawLines[i];
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const indent = raw.length - raw.trimStart().length;
+
+    // Pop keys with indent >= current
+    while (stack.length > 0 && stack[stack.length - 1].indent >= indent) {
+      stack.pop();
     }
+
+    // List item under currently matched parent (e.g. `services.web.ports.0`)
+    if (trimmed.startsWith('- ') || trimmed === '-') {
+      const parentMatches =
+        stack.length > 0 &&
+        stack.length < segments.length &&
+        stack.every((s, idx) => s.key === segments[idx]);
+      if (parentMatches) {
+        if (seqParentDepth !== stack.length) {
+          seqParentDepth = stack.length;
+          seqIndex = 0;
+        } else {
+          seqIndex += 1;
+        }
+        const wantedIdx = Number(segments[stack.length]);
+        if (Number.isInteger(wantedIdx) && seqIndex === wantedIdx) {
+          return i + 1;
+        }
+      }
+      continue;
+    }
+
+    const keyMatch = /^["']?([^"':#\s][^"':#]*?)["']?\s*:/.exec(trimmed);
+    if (!keyMatch) continue;
+    const key = keyMatch[1].trim();
+    stack.push({ indent, key });
+    seqParentDepth = -1;
+    seqIndex = -1;
+
+    // Check how many leading segments match the current stack
+    if (stack.length <= segments.length && stack.every((s, idx) => s.key === segments[idx])) {
+      if (stack.length > bestDepth) {
+        bestDepth = stack.length;
+        bestLine = i + 1;
+      }
+      if (stack.length === segments.length) {
+        return i + 1;
+      }
+    }
+  }
+  return bestLine;
+}
+
+function cleanComposeError(err: string): string {
+  return err.replace(/^validating\s+\S+:\s*/i, '').trim() || err.trim();
+}
+
+export function resolveComposeErrors(errors: string[], content?: string): ResolvedComposeError[] {
+  const maxLine = content ? content.split('\n').length : 0;
+  return errors.map((raw) => {
+    const message = cleanComposeError(raw);
+    let line: number | null = null;
+
+    // 1. Explicit line number: "yaml: line 4:", "on line 12:", "error at :25:"
+    const explicit = /(?:line\s*[:\s]?\s*|(?:^|[\s(]):)(\d+)(?::|,|\s|$)/i.exec(raw);
+    if (explicit) {
+      const n = Number(explicit[1]);
+      if (n > 0 && (!maxLine || n <= maxLine)) line = n;
+    }
+
+    // 2. Fallback: map Compose schema path (e.g. `services.web.ports.0`, `services.db Additional property foo`)
+    if (line === null && content) {
+      const addProp = /additional property\s+['"`]?([^\s'"`]+)['"`]?\s+is not allowed/i.exec(message);
+      const pathMatch = /\b((?:services|volumes|networks|configs|secrets)(?:\.[A-Za-z0-9_.-]+)*)\b/.exec(message);
+      if (pathMatch) {
+        const segs = pathMatch[1].split('.').filter(Boolean);
+        if (addProp) {
+          line = findYamlPathLine(content, [...segs, addProp[1]]) ?? findYamlPathLine(content, segs);
+        } else {
+          line = findYamlPathLine(content, segs);
+        }
+      } else if (addProp) {
+        line = findYamlPathLine(content, [addProp[1]]);
+      }
+    }
+
+    return { message, line };
+  });
+}
+
+export function extractErrorLines(errors: string[], content?: string): Set<number> {
+  const set = new Set<number>();
+  for (const item of resolveComposeErrors(errors, content)) {
+    if (item.line != null && item.line > 0) set.add(item.line);
   }
   return set;
 }
@@ -153,54 +257,136 @@ function EditorPane({ title, ed, onChange, cursor, areaRef, gutterRef, track, sy
   children?: React.ReactNode;
 }) {
   const { t } = useTranslation('projects');
+  const highlightRef = useRef<HTMLDivElement>(null);
   const lines = ed ? ed.content.split('\n').length : 0;
   const isEmpty = !ed?.content.trim();
-  const errorLines = useMemo(() => (live?.errors && !isEmpty ? extractErrorLines(live.errors) : new Set<number>()), [live?.errors, isEmpty]);
+  const resolvedErrors = useMemo(
+    () => (live?.errors && !isEmpty ? resolveComposeErrors(live.errors, ed?.content) : []),
+    [live?.errors, isEmpty, ed?.content],
+  );
+  const errorLines = useMemo(() => {
+    const s = new Set<number>();
+    for (const r of resolvedErrors) if (r.line != null) s.add(r.line);
+    return s;
+  }, [resolvedErrors]);
+  const errorByLine = useMemo(() => {
+    const m = new Map<number, string>();
+    for (const r of resolvedErrors) {
+      if (r.line != null && !m.has(r.line)) m.set(r.line, r.message);
+    }
+    return m;
+  }, [resolvedErrors]);
+
   if (!ed) return null;
+
+  const handleScroll = () => {
+    syncScroll();
+    if (areaRef.current && highlightRef.current) {
+      highlightRef.current.scrollTop = areaRef.current.scrollTop;
+    }
+  };
+
+  const jumpToLine = (lineNum: number) => {
+    const el = areaRef.current;
+    if (!el) return;
+    const parts = ed.content.split('\n');
+    const clamped = Math.max(1, Math.min(lineNum, parts.length));
+    let offset = 0;
+    for (let i = 0; i < clamped - 1; i++) offset += parts[i].length + 1;
+    const end = offset + (parts[clamped - 1]?.length ?? 0);
+    el.focus();
+    el.setSelectionRange(offset, end);
+    const targetTop = Math.max(0, (clamped - 4) * 21);
+    el.scrollTop = targetTop;
+    handleScroll();
+    track();
+  };
 
   return (
     <div className="min-w-0 flex flex-col flex-1 h-full min-h-0 overflow-hidden">
       <div className="flex items-center gap-2 mb-2 shrink-0">
         <span className="font-mono text-xs font-semibold truncate">{title}</span>
         {live && !live.ok && live.errors.length > 0 && !isEmpty && (
-          <span className="bg-error/15 text-error px-2 py-0.5 rounded-full text-[11px] font-semibold">
+          <button
+            type="button"
+            onClick={() => {
+              const firstLine = resolvedErrors.find((e) => e.line != null)?.line;
+              if (firstLine) jumpToLine(firstLine);
+            }}
+            className="bg-error/15 text-error px-2 py-0.5 rounded-full text-[11px] font-semibold hover:bg-error/25 transition-colors cursor-pointer"
+          >
             {errorLines.size > 0 ? t('detail.editor.errorRows', { rows: Array.from(errorLines).join(', ') }) : t('detail.editor.errorCount', { count: live.errors.length })}
-          </span>
+          </button>
         )}
         {ed.dirty && <span className="text-xs font-bold text-warn">● {t('detail.unsaved')}</span>}
         {children}
       </div>
       <div className="rounded-2xl rounded-b-none bg-[#11141c] text-[#d7e3f4] overflow-hidden flex-1 min-h-0 flex flex-col border border-[#282e3d]">
         <div className="flex flex-1 min-h-0 overflow-hidden">
-          <div ref={gutterRef} aria-hidden className="flex-none w-11 h-full overflow-hidden py-3 text-right pr-2 font-mono text-[11.5px] leading-[1.7] text-[#5b6478] select-none bg-[#0a0d14] border-r border-[#1e2330]">
+          <div ref={gutterRef} className="flex-none w-12 h-full overflow-hidden py-3 text-right pr-2 font-mono text-[11.5px] leading-[21px] text-[#5b6478] select-none bg-[#0a0d14] border-r border-[#1e2330]">
             {Array.from({ length: lines }, (_, i) => {
               const lineNum = i + 1;
               const hasErr = !isEmpty && errorLines.has(lineNum);
               return (
                 <div
                   key={lineNum}
-                  className={hasErr ? 'text-error font-bold bg-error/20 px-0.5 rounded' : undefined}
-                  title={hasErr ? t('detail.editor.errorLine', { n: lineNum }) : undefined}
+                  onClick={hasErr ? () => jumpToLine(lineNum) : undefined}
+                  className={hasErr ? 'text-error font-bold bg-error/20 px-0.5 rounded cursor-pointer' : undefined}
+                  title={hasErr ? (errorByLine.get(lineNum) ?? t('detail.editor.errorLine', { n: lineNum })) : undefined}
                 >
                   {hasErr ? `● ${lineNum}` : lineNum}
                 </div>
               );
             })}
           </div>
-          <textarea
-            ref={areaRef}
-            value={ed.content}
-            onChange={(e) => { onChange(e.target.value); }}
-            onSelect={track}
-            onKeyUp={track}
-            onClick={track}
-            onScroll={syncScroll}
-            spellCheck={false}
-            aria-label={title}
-            className="flex-1 min-w-0 bg-transparent py-3 pr-3 font-mono text-[12.5px] leading-[1.7] outline-none resize-none h-full whitespace-pre overflow-y-auto"
-          />
+          <div className="relative flex-1 min-w-0 h-full overflow-hidden">
+            <div ref={highlightRef} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden py-3 font-mono text-[12.5px] leading-[21px]">
+              {Array.from({ length: lines }, (_, i) => {
+                const hasErr = !isEmpty && errorLines.has(i + 1);
+                return (
+                  <div
+                    key={i}
+                    className={hasErr ? 'h-[21px] w-full bg-red-500/15 border-l-2 border-red-500' : 'h-[21px] w-full'}
+                  />
+                );
+              })}
+            </div>
+            <textarea
+              ref={areaRef}
+              value={ed.content}
+              onChange={(e) => { onChange(e.target.value); }}
+              onSelect={track}
+              onKeyUp={track}
+              onClick={track}
+              onScroll={handleScroll}
+              spellCheck={false}
+              aria-label={title}
+              className="relative z-10 w-full bg-transparent py-3 pl-2 pr-3 font-mono text-[12.5px] leading-[21px] outline-none resize-none h-full whitespace-pre overflow-y-auto"
+            />
+          </div>
         </div>
       </div>
+      {live && !live.ok && resolvedErrors.length > 0 && !isEmpty && (
+        <div role="alert" className="bg-[#1b1116] border-x border-t border-error/30 px-3 py-2 max-h-28 overflow-y-auto flex flex-col gap-1 shrink-0">
+          {resolvedErrors.map((err, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => err.line && jumpToLine(err.line)}
+              className={`flex items-start gap-2 text-left text-[11.5px] font-mono leading-snug rounded px-1.5 py-0.5 ${
+                err.line ? 'hover:bg-error/15 cursor-pointer' : 'cursor-default'
+              }`}
+            >
+              {err.line != null && (
+                <span className="shrink-0 px-1.5 py-0.2 rounded bg-error/20 text-[#ff9d9d] font-bold">
+                  L{err.line}
+                </span>
+              )}
+              <span className="text-[#ffb4b4] break-words">{err.message}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex gap-3 items-center bg-[#11141c] text-[#8a90a2] font-mono text-[11px] px-3 py-2 rounded-b-2xl border-t border-[#1e2330] shrink-0">
         {isEmpty ? (
           <span className="text-muted">{t('detail.editor.empty')}</span>

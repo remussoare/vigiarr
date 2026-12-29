@@ -123,11 +123,12 @@ export async function validateBuffer(
   try {
     writeFileSync(tmpAbs, content, { flag: 'wx', mode: 0o600 });
     const r = await runner(['compose', '-f', tmpName, 'config', '--quiet'], { cwd: dir, timeoutMs: VALIDATE_TIMEOUT_MS });
+    const cleanTmp = (s: string) => s.replaceAll(tmpAbs, file).replaceAll(tmpName, file);
     if (r.code === 0) {
-      const warnings = sanitizeOutput(r.stderr).split('\n').map((l) => l.trim()).filter(Boolean);
+      const warnings = sanitizeOutput(cleanTmp(r.stderr)).split('\n').map((l) => l.trim()).filter(Boolean);
       return { ok: true, errors: [], warnings };
     }
-    const errors = sanitizeOutput([r.stdout, r.stderr].filter(Boolean).join('\n')).split('\n').map((l) => l.trim()).filter(Boolean);
+    const errors = sanitizeOutput(cleanTmp([r.stdout, r.stderr].filter(Boolean).join('\n'))).split('\n').map((l) => l.trim()).filter(Boolean);
     return { ok: false, errors: errors.length ? errors : [t('server.compose.invalidConfig')], warnings: [] };
   } finally {
     rmSync(tmpAbs, { force: true });
