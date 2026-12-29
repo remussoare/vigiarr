@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { parseImageRef, remoteConfig, checkUpdates, getUpdates, refreshImageAfterUpdate } from '../src/server/docker/updates.js';
 import { formatPullProgress } from '../src/server/docker/port.js';
+import { formatComposeProgressLine } from '../src/server/projects/compose.js';
 import { startActivityRun } from '../src/server/activity/store.js';
 import { eq } from 'drizzle-orm';
 import { makeApp } from './helpers.js';
@@ -186,6 +187,30 @@ describe('image pull progress formatting and activity step update', () => {
     expect(formatPullProgress('Descargando imagen', { downloadedBytes: 12.5 * MB, totalBytes: 0, phase: 'downloading' })).toBe(
       'Descargando imagen · 12.5 MB',
     );
+    expect(
+      formatPullProgress('Descargando imagen', {
+        downloadedBytes: 50 * MB,
+        totalBytes: 100 * MB,
+        phase: 'downloading',
+        speedBps: 12.4 * MB,
+      }),
+    ).toBe('Descargando imagen · 50.0 MB / 100.0 MB (50%) · 12.4 MB/s');
+    expect(
+      formatPullProgress('Descargando imagen', {
+        downloadedBytes: 100 * MB,
+        totalBytes: 100 * MB,
+        phase: 'extracting',
+        extractedLayers: 4,
+        totalLayers: 7,
+      }),
+    ).toBe('Descargando imagen · Extracting (4/7)');
+  });
+
+  it('extracts live compose progress from BuildKit, pull and container lines', () => {
+    expect(formatComposeProgressLine('Compilando', '#7 [backend 3/6] RUN npm ci')).toBe('Compilando · [backend 3/6] RUN npm ci');
+    expect(formatComposeProgressLine('Descargando', 'abc123 Downloading 45.2MB / 120.5MB')).toBe('Descargando · Descargando 45.2MB / 120.5MB');
+    expect(formatComposeProgressLine('Desplegando', 'Container poolflow-web-1 Starting')).toBe('Desplegando · poolflow-web-1 (Starting)');
+    expect(formatComposeProgressLine('Desplegando', '   ')).toBeNull();
   });
 
   it('updates the current running activity step in place via updateStep', async () => {

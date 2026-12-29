@@ -388,14 +388,16 @@ export async function runProjectAutoDeploy(
     }
 
     if (cfg.strategy === 'registry_image') {
-      act.step('Descargando imágenes nuevas');
-      const pullOut = await composeOp(composeRunner, dir, composeFile, 'pull');
+      const pullLabel = 'Descargando imágenes nuevas';
+      act.step(pullLabel);
+      const pullOut = await composeOp(composeRunner, dir, composeFile, 'pull', [], [], { baseLabel: pullLabel, onUpdate: (l) => act.updateStep(l) });
       if (pullOut) logs.push(pullOut);
     }
 
     const useBuild = cfg.strategy === 'git_compose' && cfg.buildOnDeploy;
-    act.step(useBuild ? 'Compilando y desplegando contenedores' : 'Desplegando contenedores');
-    const upOut = await composeOp(composeRunner, dir, composeFile, 'up', [], useBuild ? ['--build'] : []);
+    const upLabel = useBuild ? 'Compilando y desplegando contenedores' : 'Desplegando contenedores';
+    act.step(upLabel);
+    const upOut = await composeOp(composeRunner, dir, composeFile, 'up', [], useBuild ? ['--build'] : [], { baseLabel: upLabel, onUpdate: (l) => act.updateStep(l) });
     if (upOut) logs.push(upOut);
 
     // Refresh cached update status for containers in this project so "update available" clears immediately.

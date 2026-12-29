@@ -97,6 +97,9 @@ export const DownloadItemSchema = z.object({
   priority: DownloadPrioritySchema,
   protocol: z.enum(['torrent', 'usenet']).optional(),
   sizeFormatted: z.string().optional(),
+  downloadedFormatted: z.string().optional(),
+  downloadedBytes: z.number().min(0).optional(),
+  totalBytes: z.number().min(0).optional(),
   rawTitle: z.string().optional(),
   downloadId: z.string().optional(),
   /** Radarr or Sonarr flag it with a warning or error (blocked import, failed download…), with the reason in Spanish. */

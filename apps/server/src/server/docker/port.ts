@@ -1,4 +1,5 @@
 import type { Duplex, Readable } from 'node:stream';
+import { getLanguage } from '../../i18n/index.js';
 
 export interface RawPort {
   PrivatePort: number;
@@ -75,21 +76,36 @@ export interface PullProgress {
   downloadedBytes: number;
   totalBytes: number;
   phase: 'downloading' | 'extracting';
+  speedBps?: number;
+  extractedLayers?: number;
+  totalLayers?: number;
 }
 
-/** Formats Docker pull progress into a clean human-readable MB/GB suffix. */
+/** Formats Docker pull progress into a clean human-readable MB/GB, speed and extraction suffix. */
 export function formatPullProgress(baseLabel: string, p: PullProgress): string {
   const fmtMb = (bytes: number) => {
     const mb = bytes / (1024 * 1024);
     return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(1)} MB`;
   };
+  const fmtSpeed = (bps?: number) => {
+    if (!bps || bps < 1024) return '';
+    const mb = bps / (1024 * 1024);
+    return mb >= 0.1 ? ` · ${mb.toFixed(1)} MB/s` : ` · ${Math.round(bps / 1024)} KB/s`;
+  };
+  if (p.phase === 'extracting') {
+    const verb = getLanguage() === 'es' ? 'Extrayendo' : 'Extracting';
+    if (p.totalLayers && p.totalLayers > 0) {
+      return `${baseLabel} · ${verb} (${p.extractedLayers ?? 0}/${p.totalLayers})`;
+    }
+    return `${baseLabel} · ${verb}…`;
+  }
   if (p.totalBytes > 0) {
     const cur = Math.min(p.downloadedBytes, p.totalBytes);
     const pct = Math.min(100, Math.round((cur / p.totalBytes) * 100));
-    return `${baseLabel} · ${fmtMb(cur)} / ${fmtMb(p.totalBytes)} (${pct}%)`;
+    return `${baseLabel} · ${fmtMb(cur)} / ${fmtMb(p.totalBytes)} (${pct}%)${fmtSpeed(p.speedBps)}`;
   }
   if (p.downloadedBytes > 0) {
-    return `${baseLabel} · ${fmtMb(p.downloadedBytes)}`;
+    return `${baseLabel} · ${fmtMb(p.downloadedBytes)}${fmtSpeed(p.speedBps)}`;
   }
   return baseLabel;
 }

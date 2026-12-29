@@ -57,18 +57,36 @@ export function FullDownloadsModal({
       : '0 KB/s';
 
   const formatItemSpeed = (item: DownloadItem) => {
-    if (item.status === 'paused') return t('downloads.pausedItem');
+    if (item.status === 'paused') {
+      const sz =
+        item.downloadedFormatted && item.sizeFormatted
+          ? ` (${item.downloadedFormatted} / ${item.sizeFormatted})`
+          : item.sizeFormatted
+            ? ` (${item.sizeFormatted})`
+            : '';
+      return `${t('downloads.pausedItem')}${sz}`;
+    }
     if (item.status === 'seeding') {
       const up = item.speedBytesPerSec && item.speedBytesPerSec > 0 ? `↑ ${formatSpeedMb(item.speedBytesPerSec)}` : t('downloads.seeding');
       const sz = item.sizeFormatted ? ` (${item.sizeFormatted})` : '';
       return `${up}${sz}`;
     }
-    const sz = item.sizeFormatted ? ` (${item.sizeFormatted})` : '';
+    const sz =
+      item.downloadedFormatted && item.sizeFormatted
+        ? ` (${item.downloadedFormatted} / ${item.sizeFormatted})`
+        : item.sizeFormatted
+          ? ` (${item.sizeFormatted})`
+          : '';
     return `${formatSpeedMb(item.speedBytesPerSec)}${sz}`;
   };
 
   const formatEta = (seconds: number, status: string) => {
-    if (status === 'paused' || status === 'seeding') return '';
+    if (status === 'paused' || status === 'seeding' || !seconds || seconds <= 0) return '';
+    if (seconds >= 3600) {
+      const hours = Math.floor(seconds / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      return `${hours}h ${mins}m`;
+    }
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return t('downloads.eta', { mins, secs });

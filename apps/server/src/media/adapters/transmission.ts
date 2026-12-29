@@ -139,6 +139,7 @@ export async function fetchTransmissionTorrents(
     const speedBytesPerSec = status === 'seeding' ? (t.rateUpload ?? 0) : (t.rateDownload ?? 0);
     const etaSeconds = (t.eta && t.eta > 0) ? t.eta : 0;
     const size = t.sizeWhenDone || t.totalSize || 0;
+    const downloadedBytes = size > 0 ? Math.min(size, Math.max(0, Math.round(size * (t.percentDone ?? 0)))) : 0;
 
     return {
       id: `transmission:${t.id}`,
@@ -151,6 +152,9 @@ export async function fetchTransmissionTorrents(
       priority: 'normal' as DownloadPriority,
       protocol: 'torrent' as const,
       sizeFormatted: formatBytes(size),
+      downloadedFormatted: size > 0 ? formatBytes(downloadedBytes) : undefined,
+      downloadedBytes: size > 0 ? downloadedBytes : undefined,
+      totalBytes: size > 0 ? size : undefined,
       rawTitle: t.name,
       downloadId: t.hashString?.toLowerCase(),
     };

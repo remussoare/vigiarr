@@ -1,5 +1,5 @@
 import { t } from '../../i18n/index.js';
-import { execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,11 +16,13 @@ export interface ComposeResult {
   code: number;
 }
 
-export type ComposeRunner = (args: string[], opts: { cwd: string; timeoutMs: number }) => Promise<ComposeResult>;
+export type ComposeRunner = (args: string[], opts: { cwd: string; timeoutMs: number; onLine?: (line: string) => void }) => Promise<ComposeResult>;
 
 const VALIDATE_TIMEOUT_MS = 30_000;
 const OP_TIMEOUT_MS = 10 * 60_000;
 const BUILD_TIMEOUT_MS = 20 * 60_000;
+const MAX_CAPTURE_BYTES = 4 * 1024 * 1024;
+const ANSI_RE = /\x1b\[[0-9;?]*[a-zA-Z]/g;
 
 /** Output capped (64 KiB) and without credentials in URLs. */
 export function sanitizeOutput(text: string, maxBytes = 64 * 1024): string {
@@ -29,11 +31,89 @@ export function sanitizeOutput(text: string, maxBytes = 64 * 1024): string {
   return cut.replace(/([a-zA-Z][a-zA-Z0-9+.-]{0,20}:\/\/[^:/@\s]{0,128}:)([^@\s]{0,512})(@)/g, '$1••••$3');
 }
 
-export function realComposeRunner(args: string[], opts: { cwd: string; timeoutMs: number }): Promise<ComposeResult> {
+/** Extracts a concise live progress label from a docker compose / BuildKit output line, or null if noisy. */
+export function formatComposeProgressLine(baseLabel: string, rawLine: string): string | null {
+  const line = rawLine.replace(ANSI_RE, '').trim();
+  if (!line) return null;
+
+  // BuildKit step: "#7 [backend 3/6] RUN npm ci" or "#7 [3/6] RUN ..."
+  const bkStep = line.match(/^#\d+\s+\[([^\]]+)\]\s*(.*)$/);
+  if (bkStep) {
+    const stage = bkStep[1].trim();
+    const cmd = bkStep[2].trim().slice(0, 42);
+    return cmd ? `${baseLabel} · [${stage}] ${cmd}` : `${baseLabel} · [${stage}]`;
+  }
+
+  // Pull layer progress: "abc123 Downloading 45.2MB / 120.5MB" or "Extracting 12.1MB / 80MB"
+  const layerDl = line.match(/(Downloading|Extracting)\s+([0-9.]+\s*[kMGTP]?B(?:\s*\/\s*[0-9.]+\s*[kMGTP]?B)?)/i);
+  if (layerDl) {
+    const verb = layerDl[1].toLowerCase() === 'extracting' ? 'Extrayendo' : 'Descargando';
+    return `${baseLabel} · ${verb} ${layerDl[2].replace(/\s+/g, ' ')}`;
+  }
+
+  // Compose service/container status lines: "Container foo-web-1 Starting" / "web Pulling" / "web Pulled"
+  const svcStatus = line.match(/^(?:Container\s+)?([a-zA-Z0-9_.-]{1,64})\s+(Pulling|Pulled|Building|Built|Creating|Created|Starting|Started|Recreating|Restarting|Stopping|Stopped|Healthy)\b/i);
+  if (svcStatus) {
+    return `${baseLabel} · ${svcStatus[1]} (${svcStatus[2]})`;
+  }
+
+  return null;
+}
+
+export function realComposeRunner(args: string[], opts: { cwd: string; timeoutMs: number; onLine?: (line: string) => void }): Promise<ComposeResult> {
   return new Promise((resolve) => {
-    execFile('docker', args, { cwd: opts.cwd, timeout: opts.timeoutMs, maxBuffer: 4 * 1024 * 1024, windowsHide: true }, (err, stdout, stderr) => {
-      const code = err && typeof (err as { code?: unknown }).code === 'number' ? ((err as { code: number }).code ?? 1) : err ? 1 : 0;
-      resolve({ stdout: String(stdout ?? ''), stderr: String(stderr ?? ''), code });
+    const child = spawn('docker', args, { cwd: opts.cwd, windowsHide: true });
+    let stdout = '';
+    let stderr = '';
+    let outBuf = '';
+    let errBuf = '';
+    let timedOut = false;
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGTERM');
+    }, opts.timeoutMs);
+
+    const feedLines = (chunk: string, isErr: boolean) => {
+      if (!opts.onLine) return;
+      const combined = (isErr ? errBuf : outBuf) + chunk;
+      const parts = combined.split(/[\r\n]+/);
+      const tail = parts.pop() ?? '';
+      if (isErr) errBuf = tail;
+      else outBuf = tail;
+      for (const p of parts) {
+        if (p.trim()) {
+          try {
+            opts.onLine(p);
+          } catch {
+            /* ignore progress callback errors */
+          }
+        }
+      }
+    };
+
+    child.stdout?.on('data', (d: Buffer) => {
+      const s = d.toString('utf8');
+      if (stdout.length < MAX_CAPTURE_BYTES) stdout += s;
+      feedLines(s, false);
+    });
+    child.stderr?.on('data', (d: Buffer) => {
+      const s = d.toString('utf8');
+      if (stderr.length < MAX_CAPTURE_BYTES) stderr += s;
+      feedLines(s, true);
+    });
+
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      resolve({ stdout, stderr: stderr || err.message, code: 1 });
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      if (opts.onLine) {
+        if (outBuf.trim()) opts.onLine(outBuf);
+        if (errBuf.trim()) opts.onLine(errBuf);
+      }
+      resolve({ stdout, stderr, code: timedOut ? 124 : (code ?? 1) });
     });
   });
 }
@@ -52,8 +132,28 @@ function fail(cmd: string, r: ComposeResult): never {
   throw new ComposeError('compose_failed', sanitizeOutput(raw));
 }
 
-async function run(runner: ComposeRunner, dir: string, file: string, cmd: string[], timeoutMs: number): Promise<string> {
-  const r = await runner(['compose', '-f', file, ...cmd], { cwd: dir, timeoutMs });
+async function run(
+  runner: ComposeRunner,
+  dir: string,
+  file: string,
+  cmd: string[],
+  timeoutMs: number,
+  onProgress?: (label: string) => void,
+  baseLabel?: string,
+): Promise<string> {
+  let lastEmit = 0;
+  const onLine =
+    onProgress && baseLabel
+      ? (line: string) => {
+          const formatted = formatComposeProgressLine(baseLabel, line);
+          if (!formatted) return;
+          const now = Date.now();
+          if (now - lastEmit < 400) return;
+          lastEmit = now;
+          onProgress(formatted);
+        }
+      : undefined;
+  const r = await runner(['compose', '-f', file, ...cmd], { cwd: dir, timeoutMs, ...(onLine ? { onLine } : {}) });
   if (r.code !== 0) fail(cmd[0], r);
   return sanitizeOutput([r.stdout, r.stderr].filter(Boolean).join('\n'));
 }
@@ -162,28 +262,42 @@ export async function effectiveConfig(
 /** Authorized operations. No `down` (and never `down -v`): see project operations. */
 export type ComposeOp = 'up' | 'stop' | 'start' | 'restart' | 'pull' | 'down';
 
-export async function composeOp(runner: ComposeRunner, dir: string, file: string, op: ComposeOp, services: string[] = [], extraArgs: string[] = []): Promise<string> {
+export async function composeOp(
+  runner: ComposeRunner,
+  dir: string,
+  file: string,
+  op: ComposeOp,
+  services: string[] = [],
+  extraArgs: string[] = [],
+  progress?: { baseLabel: string; onUpdate: (label: string) => void },
+): Promise<string> {
   const svc = services.filter((s) => /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,100}$/.test(s));
   const safeExtra = extraArgs.filter((a) => /^--[a-z0-9-]+$/.test(a));
   switch (op) {
     case 'up':
-      return run(runner, dir, file, ['up', '-d', ...safeExtra, ...svc], OP_TIMEOUT_MS);
+      return run(runner, dir, file, ['up', '-d', ...safeExtra, ...svc], OP_TIMEOUT_MS, progress?.onUpdate, progress?.baseLabel);
     case 'stop':
-      return run(runner, dir, file, ['stop', ...safeExtra, ...svc], OP_TIMEOUT_MS);
+      return run(runner, dir, file, ['stop', ...safeExtra, ...svc], OP_TIMEOUT_MS, progress?.onUpdate, progress?.baseLabel);
     case 'start':
-      return run(runner, dir, file, ['start', ...safeExtra, ...svc], OP_TIMEOUT_MS);
+      return run(runner, dir, file, ['start', ...safeExtra, ...svc], OP_TIMEOUT_MS, progress?.onUpdate, progress?.baseLabel);
     case 'restart':
-      return run(runner, dir, file, ['restart', ...safeExtra, ...svc], OP_TIMEOUT_MS);
+      return run(runner, dir, file, ['restart', ...safeExtra, ...svc], OP_TIMEOUT_MS, progress?.onUpdate, progress?.baseLabel);
     case 'pull':
-      return run(runner, dir, file, ['pull', ...safeExtra, ...svc], OP_TIMEOUT_MS);
+      return run(runner, dir, file, ['pull', ...safeExtra, ...svc], OP_TIMEOUT_MS, progress?.onUpdate, progress?.baseLabel);
     case 'down':
-      return run(runner, dir, file, ['down', ...safeExtra, ...svc], OP_TIMEOUT_MS);
+      return run(runner, dir, file, ['down', ...safeExtra, ...svc], OP_TIMEOUT_MS, progress?.onUpdate, progress?.baseLabel);
   }
 }
 
-export async function composeBuild(runner: ComposeRunner, dir: string, file: string, services: string[] = []): Promise<string> {
+export async function composeBuild(
+  runner: ComposeRunner,
+  dir: string,
+  file: string,
+  services: string[] = [],
+  progress?: { baseLabel: string; onUpdate: (label: string) => void },
+): Promise<string> {
   const svc = services.filter((s) => /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,100}$/.test(s));
-  return run(runner, dir, file, ['build', ...svc], BUILD_TIMEOUT_MS);
+  return run(runner, dir, file, ['build', ...svc], BUILD_TIMEOUT_MS, progress?.onUpdate, progress?.baseLabel);
 }
 
 export async function composeLogs(runner: ComposeRunner, dir: string, file: string, service: string | null, tail: number): Promise<string> {

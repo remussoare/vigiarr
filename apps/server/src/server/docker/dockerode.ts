@@ -137,7 +137,10 @@ export class DockerodePort implements DockerPort {
   async pull(ref: string, onProgress?: (p: PullProgress) => void) {
     const stream = await this.d.pull(ref);
     const layers = new Map<string, { current: number; total: number }>();
+    const knownLayers = new Set<string>();
+    const extractedLayers = new Set<string>();
     let lastEmit = 0;
+    let firstByteAt = 0;
     let phase: 'downloading' | 'extracting' = 'downloading';
     const emit = (force = false) => {
       if (!onProgress) return;
@@ -149,10 +152,20 @@ export class DockerodePort implements DockerPort {
         downloadedBytes += l.current;
         totalBytes += l.total;
       }
-      if (downloadedBytes === 0 && totalBytes === 0) return;
+      if (downloadedBytes === 0 && totalBytes === 0 && phase !== 'extracting') return;
+      if (downloadedBytes > 0 && !firstByteAt) firstByteAt = now;
+      const elapsedSec = firstByteAt ? Math.max(0.25, (now - firstByteAt) / 1000) : 0;
+      const speedBps = phase === 'downloading' && elapsedSec > 0 ? downloadedBytes / elapsedSec : undefined;
       lastEmit = now;
       try {
-        onProgress({ downloadedBytes, totalBytes, phase });
+        onProgress({
+          downloadedBytes,
+          totalBytes,
+          phase,
+          speedBps,
+          extractedLayers: extractedLayers.size,
+          totalLayers: knownLayers.size,
+        });
       } catch {
         /* ignore progress callback errors */
       }
@@ -169,6 +182,7 @@ export class DockerodePort implements DockerPort {
           const status = event.status ?? '';
           const detail = event.progressDetail;
           if (status === 'Downloading') {
+            knownLayers.add(event.id);
             phase = 'downloading';
             const prev = layers.get(event.id) ?? { current: 0, total: 0 };
             const current = typeof detail?.current === 'number' && Number.isFinite(detail.current) ? Math.max(prev.current, detail.current) : prev.current;
@@ -176,13 +190,23 @@ export class DockerodePort implements DockerPort {
             layers.set(event.id, { current, total });
             emit();
           } else if (status === 'Download complete' || status === 'Verifying Checksum') {
+            knownLayers.add(event.id);
             const prev = layers.get(event.id);
             if (prev && prev.total > 0) {
               layers.set(event.id, { current: prev.total, total: prev.total });
               emit();
             }
           } else if (status === 'Extracting') {
-            phase = 'extracting';
+            knownLayers.add(event.id);
+            const allDownloaded = [...layers.values()].every((l) => l.total > 0 && l.current >= l.total);
+            if (allDownloaded) {
+              phase = 'extracting';
+              emit();
+            }
+          } else if (status === 'Pull complete') {
+            knownLayers.add(event.id);
+            extractedLayers.add(event.id);
+            if (phase === 'extracting') emit();
           }
         },
       ),

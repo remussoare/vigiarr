@@ -114,20 +114,23 @@ export async function deployProject(
         }
         const undef = await checkUndefinedEnv(stacksDir, name, composeFile);
         if (opts.pull) {
-          handle.step(t('activity.step.projectPull'));
-          await composeOp(runner, dir, composeFile, 'pull');
+          const pullLabel = t('activity.step.projectPull');
+          handle.step(pullLabel);
+          await composeOp(runner, dir, composeFile, 'pull', [], [], { baseLabel: pullLabel, onUpdate: (l) => handle.updateStep(l) });
         }
-        handle.step(t('activity.step.projectBuilding'));
+        const buildLabel = t('activity.step.projectBuilding');
+        handle.step(buildLabel);
         const eff = await effectiveConfig(runner, dir, composeFile);
         let built = false;
         if (eff.services.some((s) => s.build)) {
-          const out = await composeBuild(runner, dir, composeFile);
+          const out = await composeBuild(runner, dir, composeFile, [], { baseLabel: buildLabel, onUpdate: (l) => handle.updateStep(l) });
           built = true;
           void out;
         }
-        handle.step(t(opts.recreate ? 'activity.step.projectRecreate' : 'activity.step.projectUp'));
+        const upLabel = t(opts.recreate ? 'activity.step.projectRecreate' : 'activity.step.projectUp');
+        handle.step(upLabel);
         const upExtra = opts.recreate ? ['--force-recreate'] : [];
-        const out = await composeOp(runner, dir, composeFile, 'up', [], upExtra);
+        const out = await composeOp(runner, dir, composeFile, 'up', [], upExtra, { baseLabel: upLabel, onUpdate: (l) => handle.updateStep(l) });
         handle.done({ built, undefinedEnv: undef, pulled: Boolean(opts.pull), recreated: Boolean(opts.recreate), logTail: out.slice(-2000) });
         logAudit(deps.db, { userId: user.id, action: 'project.deploy', target: `project:${name}`, details: { built, undefinedEnv: undef, pull: Boolean(opts.pull), recreate: Boolean(opts.recreate) } });
       });
@@ -159,12 +162,13 @@ export async function buildProject(deps: Deps, user: { id: number; username: str
           const firstErr = v.errors[0] ?? t('server.compose.invalidConfig');
           throw new ComposeError(firstErr, v.errors.join('\n'));
         }
-        handle.step(t('activity.step.projectBuilding'));
+        const buildLabel = t('activity.step.projectBuilding');
+        handle.step(buildLabel);
         const eff = await effectiveConfig(runner, dir, composeFile);
         if (!eff.services.some((s) => s.build)) {
           handle.done({ built: false, note: t('activity.project.noBuildNeeded') });
         } else {
-          const out = await composeBuild(runner, dir, composeFile);
+          const out = await composeBuild(runner, dir, composeFile, [], { baseLabel: buildLabel, onUpdate: (l) => handle.updateStep(l) });
           handle.done({ built: true, logTail: out.slice(-2000) });
         }
         logAudit(deps.db, { userId: user.id, action: 'project.build', target: `project:${name}` });
@@ -190,8 +194,9 @@ export async function runProjectOperation(deps: Deps, user: { id: number; userna
         const dir = resolveProjectDir(stacksDir, name);
         const composeFile = summarizeProject(stacksDir, name)?.composeFile;
         if (!composeFile) throw new Error(t('server.project.noComposeFile'));
-        handle.step(t('activity.step.projectRun', { op }));
-        const out = await composeOp(runner, dir, composeFile, op);
+        const opLabel = t('activity.step.projectRun', { op });
+        handle.step(opLabel);
+        const out = await composeOp(runner, dir, composeFile, op, [], [], { baseLabel: opLabel, onUpdate: (l) => handle.updateStep(l) });
         handle.done({ op, logTail: out.slice(-2000) });
         logAudit(deps.db, { userId: user.id, action: `project.${op}`, target: `project:${name}` });
       });

@@ -134,6 +134,7 @@ export async function fetchRadarrQueue(
     const title = movieTitle ? `${movieTitle}${yearStr}` : record.title || t('media.unknown.movie');
     const protocol = (record.protocol?.toLowerCase() === 'usenet' ? 'usenet' : 'torrent') as 'torrent' | 'usenet';
 
+    const downloadedBytes = size > 0 ? Math.min(size, Math.max(0, size - sizeleft)) : 0;
     return {
       id: `radarr:${record.id}`,
       title,
@@ -145,6 +146,9 @@ export async function fetchRadarrQueue(
       priority: 'normal' as const,
       protocol,
       sizeFormatted: formatBytes(size),
+      downloadedFormatted: size > 0 ? formatBytes(downloadedBytes) : undefined,
+      downloadedBytes: size > 0 ? downloadedBytes : undefined,
+      totalBytes: size > 0 ? size : undefined,
       rawTitle: record.title,
       downloadId: record.downloadId?.toLowerCase(),
       problem: queueProblem(record, 'radarr'),
