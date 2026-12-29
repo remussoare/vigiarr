@@ -28,17 +28,27 @@ async function imagesInUse(deps: Deps): Promise<Set<string>> {
   return new Set((await deps.docker.listContainers()).map((c) => c.ImageID));
 }
 
-/** Names of the networks used by any container, by inspecting them: the network list does not always include "Containers". */
-async function networksInUse(deps: Deps): Promise<Set<string>> {
-  const names = new Set<string>();
+/** Inspects containers once to gather both used networks and volume-to-container ownership. */
+async function containerResourceMap(deps: Deps): Promise<{ netsUsed: Set<string>; volContainers: Map<string, string[]> }> {
+  const netsUsed = new Set<string>();
+  const volContainers = new Map<string, string[]>();
   const containers = await deps.docker.listContainers().catch(() => []);
   await Promise.all(
     containers.map(async (c) => {
+      const cname = nameOf(c);
       const ins = await deps.docker.inspectContainer(c.Id).catch(() => null);
-      for (const name of Object.keys(ins?.NetworkSettings?.Networks ?? {})) names.add(name);
+      for (const name of Object.keys(ins?.NetworkSettings?.Networks ?? {})) netsUsed.add(name);
+      for (const m of ins?.Mounts ?? []) {
+        if (m.Type === 'volume' && m.Name) {
+          const list = volContainers.get(m.Name) ?? [];
+          if (!list.includes(cname)) list.push(cname);
+          volContainers.set(m.Name, list);
+        }
+      }
     }),
   );
-  return names;
+  for (const list of volContainers.values()) list.sort((a, b) => a.localeCompare(b));
+  return { netsUsed, volContainers };
 }
 
 export const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$/;
@@ -73,15 +83,27 @@ export async function dockerUsage(deps: Deps) {
   const images = (await deps.docker.listImages()).map((i) => ({ ...i, Containers: inUse.has(i.Id) ? 1 : 0 }));
   const backups = deps.db.select().from(updateBackups).all();
   const networks = await deps.docker.listNetworks();
-  const netsUsed = await networksInUse(deps);
+  const { netsUsed, volContainers } = await containerResourceMap(deps);
   const listedVolumes = await deps.docker.listVolumes().catch(() => []);
-  const volMap = new Map<string, { name: string; sizeBytes: number; inUse: boolean }>();
+  const volMap = new Map<string, { name: string; sizeBytes: number; inUse: boolean; containers: string[] }>();
   for (const v of df.Volumes ?? []) {
-    volMap.set(v.Name, { name: v.Name, sizeBytes: v.UsageData?.Size ?? 0, inUse: (v.UsageData?.RefCount ?? 0) > 0 });
+    const containers = volContainers.get(v.Name) ?? [];
+    volMap.set(v.Name, {
+      name: v.Name,
+      sizeBytes: v.UsageData?.Size ?? 0,
+      inUse: (v.UsageData?.RefCount ?? 0) > 0 || containers.length > 0,
+      containers,
+    });
   }
   for (const v of listedVolumes) {
     if (!volMap.has(v.Name)) {
-      volMap.set(v.Name, { name: v.Name, sizeBytes: v.UsageData?.Size ?? 0, inUse: (v.UsageData?.RefCount ?? 0) > 0 });
+      const containers = volContainers.get(v.Name) ?? [];
+      volMap.set(v.Name, {
+        name: v.Name,
+        sizeBytes: v.UsageData?.Size ?? 0,
+        inUse: (v.UsageData?.RefCount ?? 0) > 0 || containers.length > 0,
+        containers,
+      });
     }
   }
   return {

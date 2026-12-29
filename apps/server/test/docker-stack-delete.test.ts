@@ -67,13 +67,25 @@ describe('deleteStack & dockerUsage volumes', () => {
     }
   });
 
-  it('includes volumes returned by listVolumes even when df() omits them', async () => {
-    const docker = new FakeDocker([]);
+  it('includes volumes returned by listVolumes even when df() omits them and reports owning containers', async () => {
+    const docker = new FakeDocker([
+      {
+        id: 'pg1pg1pg1pg1',
+        name: 'poolflow-db-1',
+        image: 'postgres:16',
+        inspect: {
+          Mounts: [{ Type: 'volume', Name: 'poolflow_pgdata', Source: '/var/lib/docker/volumes/poolflow_pgdata/_data', Destination: '/var/lib/postgresql/data', RW: true }],
+        },
+      },
+    ]);
     await docker.createVolume('poolflow_pgdata');
     docker.df = async () => ({ Images: [], Volumes: [], BuildCache: [] });
 
     const { deps } = await makeApp({ docker });
     const usage = await dockerUsage({ ...deps, docker });
-    expect(usage.volumes.some((v) => v.name === 'poolflow_pgdata')).toBe(true);
+    const vol = usage.volumes.find((v) => v.name === 'poolflow_pgdata');
+    expect(vol).toBeDefined();
+    expect(vol?.inUse).toBe(true);
+    expect(vol?.containers).toEqual(['poolflow-db-1']);
   });
 });

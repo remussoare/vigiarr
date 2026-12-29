@@ -12,7 +12,7 @@ import { fmtBytes } from '../../ui/format';
 import { ago, errorMsg } from './ContainerBits';
 
 type ImageItem = { id: string; tags: string[]; sizeBytes: number; inUse: boolean };
-type VolumeItem = { name: string; sizeBytes: number; inUse: boolean };
+type VolumeItem = { name: string; sizeBytes: number; inUse: boolean; containers?: string[] };
 type NetworkItem = { id: string; name: string; builtin: boolean; inUse: boolean };
 type BackupItem = {
   container: string;
@@ -360,9 +360,14 @@ function VolumesSection({ vols, onCreate, onDelete, onClean }: {
   const used = vols.filter((v) => v.inUse).length;
   const orphans = vols.length - used;
   const totalBytes = vols.reduce((a, v) => a + (v.sizeBytes ?? 0), 0);
-  const list = vols.filter((v) =>
-    (!q.trim() || v.name.toLowerCase().includes(q.trim().toLowerCase())) &&
-    (f === 'all' || (f === 'used') === v.inUse));
+  const list = vols.filter((v) => {
+    const needle = q.trim().toLowerCase();
+    const matchesQ =
+      !needle ||
+      v.name.toLowerCase().includes(needle) ||
+      (v.containers ?? []).some((c) => c.toLowerCase().includes(needle));
+    return matchesQ && (f === 'all' || (f === 'used') === v.inUse);
+  });
   return (
     <>
       <SectionTop
@@ -393,7 +398,21 @@ function VolumesSection({ vols, onCreate, onDelete, onClean }: {
                 <span aria-hidden className="d-ico ms">storage</span>
                 <div className="min-w-0">
                   <div className="c-name truncate">{v.name}</div>
-                  <div className="c-sub truncate lg:hidden">{fmtBytes(v.sizeBytes)} · {v.inUse ? t('status.inUse') : t('status.orphan')}</div>
+                  {v.containers && v.containers.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1 mt-1">
+                      {v.containers.map((cName) => (
+                        <Link
+                          key={cName}
+                          to={`/docker/contenedores/${encodeURIComponent(cName)}`}
+                          className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--accent)] transition-colors no-underline max-w-full"
+                        >
+                          <span aria-hidden className="ms text-[12px]">deployed_code</span>
+                          <span className="truncate">{cName}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  <div className="c-sub truncate lg:hidden mt-0.5">{fmtBytes(v.sizeBytes)} · {v.inUse ? t('status.inUse') : t('status.orphan')}</div>
                 </div>
                 <span className="hidden lg:block text-right text-[12.5px] tabular-nums">{fmtBytes(v.sizeBytes)}</span>
                 <span className={`hidden lg:inline-flex d-chip ${v.inUse ? 'd-chip-run' : 'd-chip-warn'}`}>{v.inUse ? t('status.inUse') : t('status.orphan')}</span>
@@ -509,7 +528,7 @@ export function DockerSpace({ section }: { section: 'espacio' | 'redes' }) {
     queryFn: () =>
       api<{
         images: { total: number; unusedBytes: number };
-        volumes: { name: string; sizeBytes: number; inUse: boolean }[];
+        volumes: VolumeItem[];
         buildCacheBytes: number;
         backups: { container: string; image: string; createdAt: number; sizeBytes: number; version?: string; originalTag?: string | null }[];
         imageList: { id: string; tags: string[]; sizeBytes: number; inUse: boolean }[];
