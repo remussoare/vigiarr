@@ -5,6 +5,7 @@ import type { User } from '../../users/repo.js';
 import type { DockerPort, RawContainer } from './port.js';
 import { markPanelAction } from './watcher.js';
 import { isSelfContainer } from './model.js';
+import { explainPortConflict } from './port-conflict.js';
 
 export class SelfProtectedError extends Error {}
 export class NotFoundError extends Error {}
@@ -71,6 +72,10 @@ export async function runAction(deps: AppDeps & { docker: DockerPort }, user: Pi
   } catch (e) {
     deps.panelActions?.delete(n);
     if (action === 'stop' || action === 'kill') clearManualStop(deps, n);
+    if (e instanceof DockerCallError || e instanceof DockerConflictError) {
+      const explained = await explainPortConflict(deps.docker, e.message, n);
+      if (explained) throw new DockerConflictError(explained);
+    }
     throw e;
   }
   logAudit(deps.db, { userId: user?.id ?? null, action: `docker.${action}`, target: `container:${n}` }, deps.clock);
@@ -105,6 +110,10 @@ export async function restartStack(deps: AppDeps & { docker: DockerPort }, user:
       } catch (e) {
         deps.panelActions?.delete(nameOf(c));
         failed = nameOf(c);
+        if (e instanceof DockerCallError || e instanceof DockerConflictError) {
+          const explained = await explainPortConflict(deps.docker, e.message, nameOf(c));
+          if (explained) throw new DockerConflictError(explained);
+        }
         throw e;
       }
       done.push(nameOf(c));

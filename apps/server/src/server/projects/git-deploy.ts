@@ -10,6 +10,7 @@ import { sendNtfy } from '../../notifications/ntfy.js';
 import { startActivityRun } from '../activity/store.js';
 import { composeOp, validateCompose, ComposeError } from './compose.js';
 import { refreshImageAfterUpdate, checkImageNow } from '../docker/updates.js';
+import { explainPortConflict } from '../docker/port-conflict.js';
 import { resolveProjectDir, PROJECT_NAME } from './fs.js';
 import { syncDiscoveredProject, findProjectByIdOrName } from './store.js';
 import {
@@ -433,9 +434,11 @@ export async function runProjectAutoDeploy(
     void notifyDeployResult(deps, { projectName: cfg.projectName, status: 'passed', commitSha: finalCommitSha, commitMessage: finalCommitMsg });
     return { status: 'passed', runId, commitSha: finalCommitSha };
   } catch (e) {
-    const errMsg = e instanceof ComposeError ? (e.output.trim().split('\n').pop() || e.message) : (e as Error).message;
+    const rawErrMsg = e instanceof ComposeError ? (e.output.trim().split('\n').pop() || e.message) : (e as Error).message;
     if (e instanceof ComposeError && e.output) logs.push(e.output);
     const logText = logs.filter(Boolean).join('\n');
+    const explained = await explainPortConflict(deps.docker, logText || rawErrMsg);
+    const errMsg = explained ?? rawErrMsg;
     finishDeployRun(
       deps.db,
       runId,

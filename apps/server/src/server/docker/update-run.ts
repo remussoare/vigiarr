@@ -4,8 +4,9 @@ import type { AppDeps } from '../../app.js';
 import { logAudit } from '../../audit/log.js';
 import { updateBackups } from '../../db/schema.js';
 import type { User } from '../../users/repo.js';
-import { DockerBusyError, ProtectedError, SelfProtectedError, OLD_SUFFIX, dockerCall, findContainer, isInternal, nameOf } from './actions.js';
+import { DockerBusyError, DockerConflictError, ProtectedError, SelfProtectedError, OLD_SUFFIX, dockerCall, findContainer, isInternal, nameOf } from './actions.js';
 import { formatPullProgress, type ContainerInspect, type DockerPort, type ImageInfo } from './port.js';
+import { explainPortConflict } from './port-conflict.js';
 import { refreshImageAfterUpdate } from './updates.js';
 import { markPanelAction } from './watcher.js';
 import { startActivityRun, type ActivityHandle } from '../activity/store.js';
@@ -273,8 +274,10 @@ export async function updateContainer(deps: Deps, user: User, name: string): Pro
       run.done();
       logAudit(deps.db, { userId: user.id, action: 'docker.update', target: `container:${n}`, details }, clock);
     } catch (e) {
-      run.fail(activityError(e), details);
-      logAudit(deps.db, { userId: user.id, action: 'docker.update', target: `container:${n}`, details: { ...details, error: (e as Error).message, restoreErrors: (e as { restoreErrors?: string[] }).restoreErrors } }, clock);
+      const explained = await explainPortConflict(deps.docker, (e as Error)?.message ?? '', n);
+      run.fail(explained ?? activityError(e), details);
+      logAudit(deps.db, { userId: user.id, action: 'docker.update', target: `container:${n}`, details: { ...details, error: explained ?? (e as Error).message, restoreErrors: (e as { restoreErrors?: string[] }).restoreErrors } }, clock);
+      if (explained) throw new DockerConflictError(explained);
       throw e;
     }
   });

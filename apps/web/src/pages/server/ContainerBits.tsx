@@ -10,9 +10,10 @@ import { fmtBps, fmtBytes } from '../../ui/format';
 import { useConfirm, type ConfirmAsk } from '../../ui/kit';
 import type { ContainerView } from './types';
 
-/** The server provides the exact message (with the names) when something is left half-done. */
+/** The server provides the exact message (with the names) when something is left half-done or a port is occupied. */
 export const errorMsg = (code: string, detail?: string) =>
-  (code === 'restore_incomplete' && detail) || (i18n.exists(`containers:errors.${code}`) ? i18n.t(`containers:errors.${code}`) : i18n.t('containers:errors.unknown', { code }));
+  ((code === 'restore_incomplete' || code === 'conflict') && detail) ||
+  (i18n.exists(`containers:errors.${code}`) ? i18n.t(`containers:errors.${code}`) : i18n.t('containers:errors.unknown', { code }));
 
 type Tone = 'ok' | 'bad' | 'warn' | 'off';
 const TONE: Record<Tone, string> = { ok: 'var(--ok)', bad: 'var(--error)', warn: 'var(--warn)', off: 'var(--muted)' };

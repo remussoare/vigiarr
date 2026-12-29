@@ -4,6 +4,7 @@ import type { AppDeps } from '../../app.js';
 import type { User } from '../../users/repo.js';
 import { logAudit } from '../../audit/log.js';
 import { DockerBusyError } from '../docker/actions.js';
+import { explainPortConflict } from '../docker/port-conflict.js';
 import { startActivityRun } from '../activity/store.js';
 import { FsConflictError, FsInvalidError, FsNotFoundError, PROJECT_NAME, readTextFile, renameProjectDir, resolveProjectDir, writeTextFile } from './fs.js';
 import { composeBuild, composeOp, effectiveConfig, validateCompose, ComposeError, type ComposeOp, type ComposeRunner } from './compose.js';
@@ -132,9 +133,10 @@ export async function deployProject(
       });
     } catch (e) {
       const { msg, logTail } = extractErrorDetails(e);
+      const explained = await explainPortConflict(deps.docker, logTail || msg);
       // The technical message (and the output) stay only in `details`, which only the admin sees.
-      handle.fail(t('activity.project.deployFailed'), { error: msg, ...(logTail ? { logTail } : {}) });
-      logAudit(deps.db, { userId: user.id, action: 'project.deploy_failed', target: `project:${name}`, details: { error: msg, logTail: logTail?.slice(-2000) } });
+      handle.fail(explained ?? t('activity.project.deployFailed'), { error: explained ?? msg, ...(logTail ? { logTail } : {}) });
+      logAudit(deps.db, { userId: user.id, action: 'project.deploy_failed', target: `project:${name}`, details: { error: explained ?? msg, logTail: logTail?.slice(-2000) } });
     }
   })();
   return handle.id;
@@ -195,9 +197,10 @@ export async function runProjectOperation(deps: Deps, user: { id: number; userna
       });
     } catch (e) {
       const { msg, logTail } = extractErrorDetails(e);
+      const explained = await explainPortConflict(deps.docker, logTail || msg);
       // The technical message (and the output) stay only in `details`, which only the admin sees.
-      handle.fail(t('activity.project.operationFailed'), { error: msg, ...(logTail ? { logTail } : {}) });
-      logAudit(deps.db, { userId: user.id, action: `project.${op}_failed`, target: `project:${name}`, details: { error: msg, logTail: logTail?.slice(-2000) } });
+      handle.fail(explained ?? t('activity.project.operationFailed'), { error: explained ?? msg, ...(logTail ? { logTail } : {}) });
+      logAudit(deps.db, { userId: user.id, action: `project.${op}_failed`, target: `project:${name}`, details: { error: explained ?? msg, logTail: logTail?.slice(-2000) } });
     }
   })();
   return handle.id;
