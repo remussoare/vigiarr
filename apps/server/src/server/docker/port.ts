@@ -71,6 +71,29 @@ export interface ImageInfo {
   Config?: { Env?: string[]; Cmd?: string[] | null; Entrypoint?: string[] | null; Labels?: Record<string, string> | null; ExposedPorts?: Record<string, unknown> | null; Volumes?: Record<string, unknown> | null; WorkingDir?: string; User?: string; Healthcheck?: unknown };
 }
 
+export interface PullProgress {
+  downloadedBytes: number;
+  totalBytes: number;
+  phase: 'downloading' | 'extracting';
+}
+
+/** Formats Docker pull progress into a clean human-readable MB/GB suffix. */
+export function formatPullProgress(baseLabel: string, p: PullProgress): string {
+  const fmtMb = (bytes: number) => {
+    const mb = bytes / (1024 * 1024);
+    return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(1)} MB`;
+  };
+  if (p.totalBytes > 0) {
+    const cur = Math.min(p.downloadedBytes, p.totalBytes);
+    const pct = Math.min(100, Math.round((cur / p.totalBytes) * 100));
+    return `${baseLabel} · ${fmtMb(cur)} / ${fmtMb(p.totalBytes)} (${pct}%)`;
+  }
+  if (p.downloadedBytes > 0) {
+    return `${baseLabel} · ${fmtMb(p.downloadedBytes)}`;
+  }
+  return baseLabel;
+}
+
 /** All the panel asks of Docker. There is a real adapter (dockerode) and a fake one for tests. */
 export interface DockerPort {
   ping(): Promise<boolean>;
@@ -88,7 +111,7 @@ export interface DockerPort {
   /** Interactive session (docker exec with TTY): input/output stream and resize. */
   exec(id: string, opts: { cmd: string[]; tty: boolean }): Promise<ExecSession>;
   events(onEvent: (e: DockerEvent) => void): () => void;
-  pull(ref: string): Promise<void>;
+  pull(ref: string, onProgress?: (p: PullProgress) => void): Promise<void>;
   inspectImage(ref: string): Promise<ImageInfo | null>;
   tagImage(id: string, repo: string, tag: string): Promise<void>;
   createContainer(opts: Record<string, unknown>): Promise<string>;

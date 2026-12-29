@@ -1,9 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { parseImageRef, remoteConfig, checkUpdates, getUpdates, refreshImageAfterUpdate } from '../src/server/docker/updates.js';
+import { formatPullProgress } from '../src/server/docker/port.js';
+import { startActivityRun } from '../src/server/activity/store.js';
+import { eq } from 'drizzle-orm';
 import { makeApp } from './helpers.js';
 import { FakeDocker } from '../src/server/docker/fake.js';
 import { listEvents } from '../src/events/store.js';
-import { imageUpdates } from '../src/db/schema.js';
+import { imageUpdates, activityRuns } from '../src/db/schema.js';
 import { createUser } from '../src/users/repo.js';
 import { adminCookie, loginCookie, ADMIN_PASS, FAMILY_PASS } from './auth-helpers.js';
 
@@ -167,5 +170,31 @@ describe('manual update check (admin)', () => {
     const cookie = await loginCookie(app, 'ana', FAMILY_PASS);
     const r = await app.inject({ method: 'POST', url: '/api/admin/docker/updates/check', headers: { cookie } });
     expect(r.statusCode).toBe(403);
+  });
+});
+
+describe('image pull progress formatting and activity step update', () => {
+  it('formats MB, GB, unknown total and zero bytes cleanly', () => {
+    const MB = 1024 * 1024;
+    expect(formatPullProgress('Descargando imagen', { downloadedBytes: 0, totalBytes: 0, phase: 'downloading' })).toBe('Descargando imagen');
+    expect(formatPullProgress('Descargando imagen', { downloadedBytes: 48.2 * MB, totalBytes: 142 * MB, phase: 'downloading' })).toBe(
+      'Descargando imagen · 48.2 MB / 142.0 MB (34%)',
+    );
+    expect(formatPullProgress('Descargando imagen', { downloadedBytes: 1536 * MB, totalBytes: 2048 * MB, phase: 'downloading' })).toBe(
+      'Descargando imagen · 1.50 GB / 2.00 GB (75%)',
+    );
+    expect(formatPullProgress('Descargando imagen', { downloadedBytes: 12.5 * MB, totalBytes: 0, phase: 'downloading' })).toBe(
+      'Descargando imagen · 12.5 MB',
+    );
+  });
+
+  it('updates the current running activity step in place via updateStep', async () => {
+    const { deps } = await makeApp();
+    const run = startActivityRun(deps, { kind: 'container.update', target: 'web', userId: null, by: 'admin' });
+    run.step('Descargando imagen');
+    run.updateStep('Descargando imagen · 50.0 MB / 100.0 MB (50%)');
+    const saved = deps.db.select().from(activityRuns).where(eq(activityRuns.id, run.id)).get();
+    expect(saved?.steps).toHaveLength(1);
+    expect(saved?.steps[0]).toMatchObject({ label: 'Descargando imagen · 50.0 MB / 100.0 MB (50%)', ok: null });
   });
 });

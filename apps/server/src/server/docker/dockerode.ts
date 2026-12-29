@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 export function selfIdFromMountinfo(text: string): string | null {
   return text.match(/\/containers\/([0-9a-f]{64})\//)?.[1] ?? null;
 }
-import type { ContainerInspect, ContainerStats, DockerEvent, DockerPort, ImageInfo, OneShotSpec, RawContainer } from './port.js';
+import type { ContainerInspect, ContainerStats, DockerEvent, DockerPort, ImageInfo, OneShotSpec, PullProgress, RawContainer } from './port.js';
 import { readLines } from './logs.js';
 import { runOneShotWith } from './one-shot.js';
 
@@ -134,9 +134,59 @@ export class DockerodePort implements DockerPort {
       stream?.destroy?.();
     };
   }
-  async pull(ref: string) {
+  async pull(ref: string, onProgress?: (p: PullProgress) => void) {
     const stream = await this.d.pull(ref);
-    await new Promise<void>((resolve, reject) => this.d.modem.followProgress(stream, (err: Error | null) => (err ? reject(err) : resolve())));
+    const layers = new Map<string, { current: number; total: number }>();
+    let lastEmit = 0;
+    let phase: 'downloading' | 'extracting' = 'downloading';
+    const emit = (force = false) => {
+      if (!onProgress) return;
+      const now = Date.now();
+      if (!force && now - lastEmit < 400) return;
+      let downloadedBytes = 0;
+      let totalBytes = 0;
+      for (const l of layers.values()) {
+        downloadedBytes += l.current;
+        totalBytes += l.total;
+      }
+      if (downloadedBytes === 0 && totalBytes === 0) return;
+      lastEmit = now;
+      try {
+        onProgress({ downloadedBytes, totalBytes, phase });
+      } catch {
+        /* ignore progress callback errors */
+      }
+    };
+    await new Promise<void>((resolve, reject) =>
+      this.d.modem.followProgress(
+        stream,
+        (err: Error | null) => {
+          if (!err) emit(true);
+          return err ? reject(err) : resolve();
+        },
+        (event: { id?: string; status?: string; progressDetail?: { current?: number; total?: number } }) => {
+          if (!onProgress || !event?.id) return;
+          const status = event.status ?? '';
+          const detail = event.progressDetail;
+          if (status === 'Downloading') {
+            phase = 'downloading';
+            const prev = layers.get(event.id) ?? { current: 0, total: 0 };
+            const current = typeof detail?.current === 'number' && Number.isFinite(detail.current) ? Math.max(prev.current, detail.current) : prev.current;
+            const total = typeof detail?.total === 'number' && Number.isFinite(detail.total) ? Math.max(prev.total, detail.total) : prev.total;
+            layers.set(event.id, { current, total });
+            emit();
+          } else if (status === 'Download complete' || status === 'Verifying Checksum') {
+            const prev = layers.get(event.id);
+            if (prev && prev.total > 0) {
+              layers.set(event.id, { current: prev.total, total: prev.total });
+              emit();
+            }
+          } else if (status === 'Extracting') {
+            phase = 'extracting';
+          }
+        },
+      ),
+    );
   }
   async inspectImage(ref: string) {
     try {

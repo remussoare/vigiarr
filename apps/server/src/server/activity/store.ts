@@ -126,6 +126,8 @@ export interface ActivityHandle {
   id: number;
   /** Starts a step (the previous one is marked as done). */
   step(label: string): void;
+  /** Updates the label of the current in-progress step (e.g. live download MB progress). */
+  updateStep(label: string): void;
   done(details?: Record<string, unknown>): void;
   fail(error: string, details?: Record<string, unknown>): void;
 }
@@ -163,6 +165,15 @@ export function startActivityRun(
       const steps = [...((row.steps ?? []) as ActivityStep[])];
       closeStep(steps);
       steps.push({ label, at: nowOf(deps), ok: null });
+      save({ steps });
+    },
+    updateStep(label: string) {
+      const row = read(id, deps.db);
+      if (!row || row.status !== 'running') return;
+      const steps = [...((row.steps ?? []) as ActivityStep[])];
+      const last = steps[steps.length - 1];
+      if (!last || last.ok !== null || last.label === label) return;
+      steps[steps.length - 1] = { ...last, label };
       save({ steps });
     },
     done(details?: Record<string, unknown>) {

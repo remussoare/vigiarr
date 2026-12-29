@@ -10,7 +10,7 @@ import { BACKUP_DAYS, cloneOptions, NoBackupError } from '../docker/update-run.j
 import { getUpdateFor } from '../docker/updates.js';
 import { activityRuns } from '../../db/schema.js';
 import { startActivityRun } from '../activity/store.js';
-import type { DockerPort } from '../docker/port.js';
+import { formatPullProgress, type DockerPort } from '../docker/port.js';
 import type { SwapSpec } from './swap.js';
 
 type Deps = Pick<AppDeps, 'db' | 'hub' | 'clock'> & { docker: DockerPort };
@@ -87,8 +87,9 @@ export async function launchSelfUpdate(deps: Deps, user: User, kind: 'update' | 
       await dockerCall(() => deps.docker.removeContainer(leftover.Id, { force: true }));
     }
     if (kind === 'update') {
-      run.step(t('activity.step.pullNew'));
-      await dockerCall(() => deps.docker.pull(image));
+      const pullLabel = t('activity.step.pullNew');
+      run.step(pullLabel);
+      await dockerCall(() => deps.docker.pull(image, (p) => run.updateStep(formatPullProgress(pullLabel, p))));
       const pulled = await deps.docker.inspectImage(image).catch(() => null);
       if (!pulled) throw new NotFoundError();
       newImageId = pulled.Id;

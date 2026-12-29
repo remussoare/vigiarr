@@ -5,7 +5,7 @@ import { logAudit } from '../../audit/log.js';
 import { updateBackups } from '../../db/schema.js';
 import type { User } from '../../users/repo.js';
 import { DockerBusyError, ProtectedError, SelfProtectedError, OLD_SUFFIX, dockerCall, findContainer, isInternal, nameOf } from './actions.js';
-import type { ContainerInspect, DockerPort, ImageInfo } from './port.js';
+import { formatPullProgress, type ContainerInspect, type DockerPort, type ImageInfo } from './port.js';
 import { refreshImageAfterUpdate } from './updates.js';
 import { markPanelAction } from './watcher.js';
 import { startActivityRun, type ActivityHandle } from '../activity/store.js';
@@ -251,8 +251,9 @@ export async function updateContainer(deps: Deps, user: User, name: string): Pro
     const run = startActivityRun(deps, { kind: 'update', target: `container:${n}`, userId: user.id, by: user.username });
     const details: Record<string, unknown> = { image: ref, oldImageId: ins.Image };
     try {
-      run.step(t('activity.step.pullNew'));
-      await dockerCall(() => deps.docker.pull(ref));
+      const pullLabel = t('activity.step.pullNew');
+      run.step(pullLabel);
+      await dockerCall(() => deps.docker.pull(ref, (p) => run.updateStep(formatPullProgress(pullLabel, p))));
       run.step(t('activity.step.backupOld'));
       const ts = String(clock());
       const repo = backupRepo(n);
