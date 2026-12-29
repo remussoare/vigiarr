@@ -35,7 +35,7 @@ describe('clean and delete', () => {
     const s = await setup();
     const u = (await s.req('GET', '/api/admin/docker/usage')).json();
     expect(u.buildCacheBytes).toBe(4000);
-    expect(u.volumes).toEqual(expect.arrayContaining([{ name: 'huerfano', sizeBytes: 50, inUse: false }]));
+    expect(u.volumes).toEqual(expect.arrayContaining([{ name: 'huerfano', sizeBytes: 50, inUse: false, containers: [] }]));
     expect(u.networks).toEqual(expect.arrayContaining([
       { id: 'bridge', name: 'bridge', builtin: true, inUse: true },
       { id: 'a1b2c3d4e5f6', name: 'media_default', builtin: false, inUse: false },

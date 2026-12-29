@@ -95,8 +95,8 @@ describe('deployment chain', () => {
     expect(feed.history.find((h) => h.kind === 'project_build')?.status).toBe('failed');
   });
 
-  it('deleteProject without volumes: runs compose down and deletes the directory', async () => {
-    const s = await setup({ down: { stdout: 'down ok' } });
+  it('deleteProject without volumes: runs compose down --remove-orphans and deletes the directory', async () => {
+    const s = await setup({ 'down --remove-orphans': { stdout: 'down ok' } });
     const projectDir = join(s.stacksDir, 'app');
     expect(existsSync(projectDir)).toBe(true);
 
@@ -104,11 +104,11 @@ describe('deployment chain', () => {
     expect(res).toEqual({ ok: true, deleted: 'app', downOut: 'down ok' });
     expect(existsSync(projectDir)).toBe(false);
     const cmds = s.compose.calls.map((c) => c.slice(3).join(' '));
-    expect(cmds).toEqual(['down']);
+    expect(cmds).toEqual(['down --remove-orphans']);
   });
 
-  it('deleteProject with volumes: runs compose down --volumes and deletes the directory', async () => {
-    const s = await setup({ 'down --volumes': { stdout: 'down volumes ok' } });
+  it('deleteProject with volumes: runs compose down --remove-orphans --volumes and deletes the directory', async () => {
+    const s = await setup({ 'down --remove-orphans --volumes': { stdout: 'down volumes ok' } });
     const projectDir = join(s.stacksDir, 'app');
     expect(existsSync(projectDir)).toBe(true);
 
@@ -116,7 +116,7 @@ describe('deployment chain', () => {
     expect(res).toEqual({ ok: true, deleted: 'app', downOut: 'down volumes ok' });
     expect(existsSync(projectDir)).toBe(false);
     const cmds = s.compose.calls.map((c) => c.slice(3).join(' '));
-    expect(cmds).toEqual(['down --volumes']);
+    expect(cmds).toEqual(['down --remove-orphans --volumes']);
   });
 });
 
