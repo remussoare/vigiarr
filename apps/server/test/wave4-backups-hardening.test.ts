@@ -423,6 +423,7 @@ describe('Wave 4 · Security Hardening (SEC-B4 & SEC-B5)', () => {
 
     const health = await app.inject({ method: 'GET', url: '/api/health' });
     expect(health.headers['content-security-policy']).toContain("form-action 'self'");
+    expect(health.headers['content-security-policy']).toContain("img-src 'self' data: blob: https:");
     expect(health.headers['permissions-policy']).toContain('geolocation=()');
     expect(health.headers['permissions-policy']).toContain('microphone=(self)');
     expect(health.headers['permissions-policy']).toContain('camera=()');
