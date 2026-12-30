@@ -386,7 +386,8 @@ export function Connections() {
   const media = settings.data?.mediaServer ?? 'jellyfin';
   const rows = (list.data ?? [])
     .filter((c) => !(c.service === 'plex' && media === 'jellyfin') && !(c.service === 'jellyfin' && media === 'plex'))
-    .filter((c) => !(AI_SERVICES as readonly string[]).includes(c.service));
+    .filter((c) => !(AI_SERVICES as readonly string[]).includes(c.service))
+    .filter((c) => c.service !== 'tailscale');
   const sts = rows.map((c) => statusOf(c, tests[c.service]));
   const ok = sts.filter((x) => x.tone === 'ok').length;
   const bad = sts.filter((x) => x.tone === 'bad').length;
