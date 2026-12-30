@@ -338,6 +338,11 @@ export function Summary({ isAdmin }: { isAdmin: boolean }) {
           sub={`↑ ${fmtBps(s.net.txBps)}`} />
       </div>
 
+      <div className="grid gap-3 lg:grid-cols-[repeat(auto-fit,minmax(300px,1fr))] items-start">
+        <MonitorsSummaryPill isAdmin={isAdmin} />
+        <NetworkCard isAdmin={isAdmin} />
+      </div>
+
       <HistoryPanel hasGpu={!!gpu} />
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -437,9 +442,6 @@ export function Summary({ isAdmin }: { isAdmin: boolean }) {
           ))}
         </Card>
       </div>
-
-      <NetworkCard isAdmin={isAdmin} />
-      <MonitorsSummaryPill isAdmin={isAdmin} />
     </div>
   );
 }
@@ -465,7 +467,7 @@ function MonitorsSummaryPill({ isAdmin }: { isAdmin: boolean }) {
   return (
     <Link
       to="/servidor/monitores"
-      className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition-colors no-underline text-ink ${borderCls}`}
+      className={`flex items-center justify-between gap-3 rounded-card border px-3.5 py-2.5 transition-colors no-underline text-ink min-w-0 ${borderCls}`}
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <span aria-hidden className={`ms text-[20px] ${down > 0 ? 'text-red-400' : sslWarn > 0 ? 'text-amber-400' : 'text-[var(--accent)]'}`}>language</span>

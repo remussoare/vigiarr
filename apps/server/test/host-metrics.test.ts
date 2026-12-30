@@ -82,6 +82,13 @@ describe('Direct Linux host metrics reader', () => {
     write(hostSys, 'class/hwmon/hwmon1/fan1_label', 'CPU Fan\n');
     write(hostSys, 'class/hwmon/hwmon1/fan1_input', '1150\n');
 
+    // Host processes (/proc/<pid>/stat): utime=field14, stime=field15, rss=field24 (pages)
+    const procStat = (pid: number, name: string, utime: number, stime: number, rssPages: number) =>
+      `${pid} (${name}) S 1 1 1 0 -1 4194304 0 0 0 0 ${utime} ${stime} 0 0 20 0 1 0 100 0 ${rssPages} 0\n`;
+    write(hostRoot, 'proc/101/stat', procStat(101, 'jellyfin', 100, 50, 409600)); // ~1.6 GB RAM (10% of 16 GB)
+    write(hostRoot, 'proc/202/stat', procStat(202, 'node (vigiarr)', 20, 10, 204800)); // ~800 MB RAM (5% of 16 GB)
+    write(hostRoot, 'proc/2/stat', procStat(2, 'kworker/0:1', 5, 5, 0)); // idle kernel thread (0 RSS)
+
     expect(isHostMetricsAvailable(hostRoot)).toBe(true);
     const reader = createHostMetricsReader({ hostRoot, hostSys });
     const r1 = reader.read(10_000);
@@ -125,6 +132,10 @@ describe('Direct Linux host metrics reader', () => {
       'proc/diskstats',
       '   8       0 sda 20 0 6096 0 10 0 3048 0 0 0 0\n',
     );
+    // Process ticks delta over dtTotal = 1000 ticks: jellyfin +200 ticks (20%), node +50 ticks (5%)
+    write(hostRoot, 'proc/101/stat', procStat(101, 'jellyfin', 260, 90, 409600));
+    write(hostRoot, 'proc/202/stat', procStat(202, 'node (vigiarr)', 60, 20, 204800));
+    write(hostRoot, 'proc/2/stat', procStat(2, 'kworker/0:1', 5, 5, 0));
 
     const r2 = reader.read(20_000);
     expect(r2.available).toBe(true);
@@ -135,5 +146,9 @@ describe('Direct Linux host metrics reader', () => {
     expect(r2.snapshot.net).toEqual({ rxBps: 100_000, txBps: 50_000 });
     expect(r2.snapshot.diskio.sda.readBps).toBeCloseTo((4096 * 512) / 10, 0);
     expect(r2.snapshot.diskio.sda1).toBeUndefined();
+    expect(r2.snapshot.processes).toEqual([
+      { pid: 101, name: 'jellyfin', cpu: 20, memPercent: 10 },
+      { pid: 202, name: 'node (vigiarr)', cpu: 5, memPercent: 5 },
+    ]);
   });
 });

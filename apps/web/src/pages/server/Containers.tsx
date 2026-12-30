@@ -152,7 +152,7 @@ function CardItem({ c, isAdmin }: { c: ContainerView; isAdmin: boolean }) {
   );
 }
 
-const ROW_GRID = 'grid grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] xl:grid-cols-[40px_minmax(120px,1.3fr)_64px_minmax(96px,1fr)_96px_72px_102px_96px_110px] gap-x-2.5 items-center';
+const ROW_GRID = 'grid grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] xl:grid-cols-[40px_minmax(120px,1.25fr)_minmax(96px,118px)_minmax(96px,1fr)_100px_68px_100px_92px_108px] gap-x-2.5 items-center';
 
 type SortKey = 'name' | 'stack' | 'ports' | 'ip' | 'cpu' | 'ram' | 'net';
 type SortDir = 'asc' | 'desc';
@@ -238,8 +238,10 @@ function RowItem({ c, isAdmin }: { c: ContainerView; isAdmin: boolean }) {
         </div>
         {it.status}
       </div>
-      <div className="hidden xl:block"><span className="c-stack">{c.stack ?? '—'}</span></div>
-      <div className="hidden xl:block"><Ports c={c} /></div>
+      <div className="hidden xl:block min-w-0">
+        <span className="c-stack inline-block max-w-full truncate align-middle" title={c.stack ?? undefined}>{c.stack ?? '—'}</span>
+      </div>
+      <div className="hidden xl:block min-w-0"><Ports c={c} /></div>
       <div className="hidden xl:block truncate font-mono text-[12px] text-[var(--ink-2)]" title={c.ip ?? undefined}>{c.ip ?? '—'}</div>
       <div className="hidden xl:block">{st ? <CpuRing c={c} /> : <span className="text-muted">—</span>}</div>
       <div className="hidden xl:flex items-center gap-2">{st ? <><RamRing c={c} /><span className="c-sub tabular-nums">{fmtBytes(st.memBytes, 0)}</span></> : <span className="text-muted">—</span>}</div>

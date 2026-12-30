@@ -239,6 +239,78 @@ function readAmdGpus(hostSys?: string): ServerSnapshot['gpus'] {
   return gpus;
 }
 
+function detectPageSize(hostRoot: string): number {
+  const smaps = readText(join(hostRoot, 'proc/self/smaps')) ?? readText('/proc/self/smaps');
+  const m = smaps?.match(/^KernelPageSize:\s+(\d+)\s+kB/m);
+  if (m) {
+    const kb = Number(m[1]);
+    if (Number.isFinite(kb) && kb > 0) return kb * 1024;
+  }
+  return 4096;
+}
+
+function readHostProcesses(
+  hostRoot: string,
+  prevProcs: Map<number, number>,
+  dtTotal: number,
+  memTotalBytes: number,
+  pageSize: number,
+): { processes: ServerSnapshot['processes']; nextProcs: Map<number, number> } {
+  const nextProcs = new Map<number, number>();
+  const procDir = join(hostRoot, 'proc');
+  let entries: string[];
+  try {
+    entries = readdirSync(procDir);
+  } catch {
+    return { processes: [], nextProcs };
+  }
+
+  const list: (ServerSnapshot['processes'][number] & { rssPages: number })[] = [];
+  for (const entry of entries) {
+    if (!/^\d+$/.test(entry)) continue;
+    const pid = Number(entry);
+    const stat = readText(join(procDir, entry, 'stat'));
+    if (!stat) continue;
+    const open = stat.indexOf('(');
+    const close = stat.lastIndexOf(')');
+    if (open === -1 || close <= open) continue;
+    const name = stat.slice(open + 1, close).trim();
+    if (!name) continue;
+    const rest = stat.slice(close + 2).trim().split(/\s+/);
+    // Field 14 (utime) = rest[11], Field 15 (stime) = rest[12], Field 24 (rss pages) = rest[21]
+    if (rest.length < 22) continue;
+    const utime = Number(rest[11]);
+    const stime = Number(rest[12]);
+    const rssPages = Number(rest[21]);
+    if (!Number.isFinite(utime) || !Number.isFinite(stime) || !Number.isFinite(rssPages)) continue;
+
+    const totalTicks = utime + stime;
+    nextProcs.set(pid, totalTicks);
+
+    let cpu = 0;
+    if (dtTotal > 0) {
+      const prev = prevProcs.get(pid);
+      if (prev !== undefined && totalTicks >= prev) {
+        cpu = Math.round(Math.min(100, ((totalTicks - prev) / dtTotal) * 100) * 10) / 10;
+      }
+    }
+    const memPercent =
+      memTotalBytes > 0 && rssPages > 0
+        ? Math.round(Math.min(100, ((rssPages * pageSize) / memTotalBytes) * 100) * 10) / 10
+        : 0;
+
+    // Skip idle kernel threads (0 RSS and 0 CPU)
+    if (cpu === 0 && rssPages <= 0) continue;
+    list.push({ pid, name, cpu, memPercent, rssPages });
+  }
+
+  list.sort((a, b) => b.cpu - a.cpu || b.memPercent - a.memPercent || b.rssPages - a.rssPages);
+  return {
+    processes: list.slice(0, 10).map(({ pid, name, cpu, memPercent }) => ({ pid, name, cpu, memPercent })),
+    nextProcs,
+  };
+}
+
 export interface HostMetricsReader {
   read(now?: number, lanHostHint?: string): SnapshotResult;
 }
@@ -249,9 +321,11 @@ export interface HostMetricsReader {
  */
 export function createHostMetricsReader(opts: { hostRoot: string; hostSys?: string }): HostMetricsReader {
   let prevCpu: { total: CpuTicks | null; cores: CpuTicks[] } | null = null;
+  let prevProcs = new Map<number, number>();
   let prevNet: { at: number; rx: number; tx: number } | null = null;
   const ioHist = new Map<string, { at: number; r: number; w: number }[]>();
   let staticHost: Omit<ServerSnapshot['host'], 'ip'> | null = null;
+  const pageSize = detectPageSize(opts.hostRoot);
 
   function loadStaticHost(): Omit<ServerSnapshot['host'], 'ip'> {
     if (staticHost) return staticHost;
@@ -274,11 +348,15 @@ export function createHostMetricsReader(opts: { hostRoot: string; hostSys?: stri
       if (!statText || !memText) return { available: false, reason: 'host_proc_unavailable' };
 
       const curCpu = parseProcStat(statText);
+      const dtTotal =
+        prevCpu?.total && curCpu.total ? Math.max(0, curCpu.total.total - prevCpu.total.total) : 0;
       const totalPct = prevCpu ? cpuPct(prevCpu.total ?? undefined, curCpu.total ?? undefined) : 0;
       const perCore = curCpu.cores.map((c, i) => (prevCpu ? cpuPct(prevCpu.cores[i], c) : 0));
       prevCpu = curCpu;
 
       const { mem, swap } = parseMemInfo(memText);
+      const { processes, nextProcs } = readHostProcesses(opts.hostRoot, prevProcs, dtTotal, mem.totalBytes, pageSize);
+      prevProcs = nextProcs;
       const load = parseLoadAvg(readText(join(opts.hostRoot, 'proc/loadavg')));
       const uptimeRaw = Number(readText(join(opts.hostRoot, 'proc/uptime'))?.trim().split(/\s+/)[0]);
       const uptimeSeconds = Number.isFinite(uptimeRaw) ? Math.floor(uptimeRaw) : 0;
@@ -336,7 +414,7 @@ export function createHostMetricsReader(opts: { hostRoot: string; hostSys?: stri
           temps: { cpu: cpuTemp, disks: diskTemps },
           fs,
           diskio,
-          processes: [],
+          processes,
           smartRaw: null,
           raidRaw: null,
         },

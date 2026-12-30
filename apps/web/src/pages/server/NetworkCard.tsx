@@ -99,7 +99,6 @@ export function NetworkCard({ isAdmin }: { isAdmin: boolean }) {
   const hasAny = Boolean(data && (data.vpn || data.wolDevices.length > 0));
 
   if (!data) return null;
-
   if (!hasAny && !isAdmin) return null;
 
   const openModal = () => {
@@ -189,17 +188,17 @@ export function NetworkCard({ isAdmin }: { isAdmin: boolean }) {
         {wolModal}
         <section
           aria-label={t('summary.network.title')}
-          className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3"
+          className="flex items-center justify-between gap-2.5 rounded-card border border-border bg-surface px-3.5 py-2.5 min-w-0"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span aria-hidden className="ms text-[20px] text-[var(--accent)]">router</span>
+            <span aria-hidden className="ms text-[19px] text-[var(--accent)] shrink-0">router</span>
             <div className="min-w-0">
-              <b className="text-[13.5px] block">{t('summary.network.title')}</b>
-              <span className="c-sub !text-[11.5px]">{t('summary.network.emptyAdminHint')}</span>
+              <b className="text-[13.5px] block truncate">{t('summary.network.title')}</b>
+              <span className="c-sub !text-[11.5px] block truncate">{t('summary.network.emptyAdminHint')}</span>
             </div>
           </div>
-          <Button type="button" size="sm" variant="ghost" onClick={openModal}>
-            <span aria-hidden className="ms text-[17px]">power_settings_new</span>
+          <Button type="button" size="sm" variant="ghost" className="shrink-0" onClick={openModal}>
+            <span aria-hidden className="ms text-[16px]">power_settings_new</span>
             {t('summary.network.addWol')}
           </Button>
         </section>
@@ -215,24 +214,37 @@ export function NetworkCard({ isAdmin }: { isAdmin: boolean }) {
       {wolModal}
       <section
         aria-label={t('summary.network.title')}
-        className="bg-surface border border-border rounded-card p-3 sm:p-4 flex flex-col gap-3.5"
+        className="bg-surface border border-border rounded-card px-3.5 py-2.5 flex flex-col gap-2 min-w-0"
       >
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            <span aria-hidden className="ms text-[20px] text-[var(--accent)]">router</span>
-            <b className="text-[15px]">{t('summary.network.title')}</b>
-          </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span aria-hidden className="ms text-[18px] text-[var(--accent)] shrink-0">router</span>
+          <b className="text-[13.5px]">{t('summary.network.title')}</b>
+          {vpn && (
+            <span
+              title={vpn.containerName}
+              className={`d-chip !text-[11px] !py-0.5 ${vpn.available ? 'd-chip-ok' : 'd-chip-bad'}`}
+            >
+              Tailscale ·{' '}
+              {vpn.available
+                ? t('summary.network.vpnPeersCount', { online: vpn.onlinePeers, total: vpn.totalPeers })
+                : t('summary.network.unavailable')}
+            </span>
+          )}
           {isAdmin && (
-            <Button type="button" size="sm" variant="ghost" onClick={openModal}>
-              <span aria-hidden className="ms text-[16px]">add</span>
-              {t('summary.network.addWol')}
-            </Button>
+            <button
+              type="button"
+              onClick={openModal}
+              className="ml-auto inline-flex items-center gap-1 text-[11.5px] font-semibold text-muted hover:text-ink px-2 py-1 rounded-lg hover:bg-surface-2 cursor-pointer transition-colors"
+            >
+              <span aria-hidden className="ms text-[15px]">add</span>
+              {t('summary.network.wolTitle')}
+            </button>
           )}
         </div>
 
         {feedback && (
           <div
-            className={`text-xs font-medium px-3 py-2 rounded-xl border ${
+            className={`text-[11.5px] font-medium px-2.5 py-1 rounded-lg border ${
               feedback.tone === 'ok'
                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
                 : 'bg-red-500/10 border-red-500/30 text-red-400'
@@ -242,108 +254,70 @@ export function NetworkCard({ isAdmin }: { isAdmin: boolean }) {
           </div>
         )}
 
-        <div className="grid gap-3 lg:grid-cols-2">
-          {/* Tailscale VPN peers block (auto-detected from Docker) */}
-          {vpn && (
-            <div className="rounded-2xl bg-surface-2/60 border border-border p-3 flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span aria-hidden className="ms text-[18px] text-[var(--accent)]">vpn_key</span>
-                  <b className="text-[13.5px]">Tailscale</b>
+        {/* Compact Tailscale peers chips */}
+        {vpn && (
+          vpn.available ? (
+            vpn.peers.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {vpn.peers.slice(0, 8).map((p) => (
                   <span
-                    title={vpn.containerName}
-                    className="text-[10px] font-mono text-muted px-1.5 py-0.5 rounded-md bg-surface border border-border"
+                    key={`${p.id ?? p.name}-${p.ip}`}
+                    title={p.ip || p.name}
+                    className="inline-flex items-center gap-1.5 text-[11.5px] px-2 py-0.5 rounded-lg bg-surface-2/80 border border-border max-w-full"
                   >
-                    Docker
+                    <i
+                      className="w-1.5 h-1.5 rounded-full shrink-0 inline-block"
+                      style={{ background: p.online ? 'var(--ok, #10b981)' : 'var(--muted)' }}
+                    />
+                    <span className="font-semibold text-ink truncate max-w-[110px]">{p.name}</span>
+                    {p.ip && <span className="font-mono text-[10.5px] text-muted">{p.ip}</span>}
                   </span>
-                </div>
-                <span className={`d-chip ${vpn.available ? 'd-chip-ok' : 'd-chip-bad'}`}>
-                  {vpn.available
-                    ? t('summary.network.vpnPeersCount', { online: vpn.onlinePeers, total: vpn.totalPeers })
-                    : t('summary.network.unavailable')}
-                </span>
+                ))}
               </div>
+            ) : (
+              <p className="c-sub !text-[11.5px] m-0">{t('summary.network.vpnEmpty')}</p>
+            )
+          ) : (
+            <p className="c-sub !text-[11.5px] m-0">{vpn.error || t('summary.network.unavailable')}</p>
+          )
+        )}
 
-              {vpn.available ? (
-                vpn.peers.length === 0 ? (
-                  <p className="c-sub text-xs m-0">{t('summary.network.vpnEmpty')}</p>
-                ) : (
-                  <ul className="flex flex-col gap-1.5 m-0 p-0 list-none">
-                    {vpn.peers.slice(0, 6).map((p) => (
-                      <li key={`${p.id ?? p.name}-${p.ip}`} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="flex items-center gap-1.5 min-w-0">
-                          <i
-                            className="w-2 h-2 rounded-full shrink-0 inline-block"
-                            style={{ background: p.online ? 'var(--ok, #10b981)' : 'var(--muted)' }}
-                          />
-                          <span className="font-semibold text-ink truncate">{p.name}</span>
-                        </span>
-                        <span className="font-mono text-[11px] text-muted shrink-0">{p.ip || '—'}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )
-              ) : (
-                <p className="c-sub text-xs m-0">{vpn.error || t('summary.network.unavailable')}</p>
-              )}
-            </div>
-          )}
-
-          {/* Wake-on-LAN block */}
-          {(wolDevices.length > 0 || isAdmin) && (
-            <div className="rounded-2xl bg-surface-2/60 border border-border p-3 flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span aria-hidden className="ms text-[18px] text-[var(--accent)]">power_settings_new</span>
-                  <b className="text-[13.5px]">{t('summary.network.wolTitle')}</b>
-                </div>
-                <span className="c-sub !text-[11px]">{wolDevices.length}</span>
-              </div>
-
-              {wolDevices.length === 0 ? (
-                <p className="c-sub text-xs m-0">{t('summary.network.wolEmpty')}</p>
-              ) : (
-                <div className="flex flex-col gap-1.5">
-                  {wolDevices.map((dev) => (
-                    <div
-                      key={dev.id}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-surface border border-border px-2.5 py-1.5"
+        {/* Compact Wake-on-LAN pills */}
+        {wolDevices.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            {wolDevices.map((dev) => (
+              <span
+                key={dev.id}
+                title={dev.mac}
+                className="inline-flex items-center gap-1 rounded-lg bg-surface-2/80 border border-border pl-2 pr-1 py-0.5 text-[11.5px]"
+              >
+                <span className="font-semibold text-ink truncate max-w-[120px]">{dev.name}</span>
+                {isAdmin && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={wakingId === dev.id}
+                      onClick={() => wakeDevice.mutate(dev)}
+                      title={t('summary.network.wolWake')}
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-semibold text-[var(--accent)] hover:bg-surface cursor-pointer disabled:opacity-50"
                     >
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-ink truncate">{dev.name}</div>
-                        <div className="text-[10.5px] font-mono text-muted truncate">{dev.mac}</div>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        {isAdmin && (
-                          <>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              disabled={wakingId === dev.id}
-                              onClick={() => wakeDevice.mutate(dev)}
-                            >
-                              <span aria-hidden className="ms text-[15px]">bolt</span>
-                              {t('summary.network.wolWake')}
-                            </Button>
-                            <button
-                              type="button"
-                              aria-label={t('summary.network.wolDelete', { name: dev.name })}
-                              onClick={() => deleteWol.mutate(dev.id)}
-                              className="w-7 h-7 rounded-lg grid place-items-center text-muted hover:text-red-400 hover:bg-surface-2 cursor-pointer"
-                            >
-                              <span aria-hidden className="ms text-[16px]">delete</span>
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                      <span aria-hidden className="ms text-[14px]">bolt</span>
+                      {t('summary.network.wolWake')}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t('summary.network.wolDelete', { name: dev.name })}
+                      onClick={() => deleteWol.mutate(dev.id)}
+                      className="w-5 h-5 rounded grid place-items-center text-muted hover:text-red-400 hover:bg-surface cursor-pointer"
+                    >
+                      <span aria-hidden className="ms text-[14px]">close</span>
+                    </button>
+                  </>
+                )}
+              </span>
+            ))}
+          </div>
+        )}
       </section>
     </>
   );
