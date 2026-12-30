@@ -90,6 +90,38 @@ export function kwhPrice(setting: number | undefined, prefs: { energy_sources?: 
   return typeof g === 'number' && g > 0 ? g : DEFAULT_KWH_PRICE;
 }
 
+export interface DynamicTariffConfig {
+  kwhPrice?: number;
+  kwhSellPrice?: number;
+  priceBuyEntity?: string;
+  priceSellEntity?: string;
+}
+
+/** Resolves effective buy price (€/kWh): dynamic HA sensor (e.g. PVPC) > fixed kwhPrice setting > HA energy prefs > default. */
+export function resolveBuyPrice(
+  snap: HaSnapshot,
+  cfg: DynamicTariffConfig,
+  prefs?: { energy_sources?: { type: string; number_energy_price?: number | null }[] },
+): { price: number; dynamic: boolean } {
+  const dyn = readNum(snap, cfg.priceBuyEntity?.trim() || undefined);
+  if (dyn != null && dyn >= 0) {
+    return { price: dyn, dynamic: true };
+  }
+  return { price: kwhPrice(cfg.kwhPrice, prefs), dynamic: false };
+}
+
+/** Resolves effective surplus sell price (€/kWh): dynamic HA sensor > fixed kwhSellPrice setting > 0. */
+export function resolveSellPrice(snap: HaSnapshot, cfg: DynamicTariffConfig): { price: number; dynamic: boolean } {
+  const dyn = readNum(snap, cfg.priceSellEntity?.trim() || undefined);
+  if (dyn != null && dyn >= 0) {
+    return { price: dyn, dynamic: true };
+  }
+  if (typeof cfg.kwhSellPrice === 'number' && Number.isFinite(cfg.kwhSellPrice) && cfg.kwhSellPrice >= 0) {
+    return { price: cfg.kwhSellPrice, dynamic: false };
+  }
+  return { price: 0, dynamic: false };
+}
+
 export interface Flows { pvToInv: number; batToInv: number; invToBat: number; gridToInv: number; invToGrid: number; invToHome: number; invToEv: number }
 export interface EnergyNow {
   pv1W: number | null; pv2W: number | null; pvW: number | null;
@@ -178,7 +210,13 @@ function at(series: Series, t: number): number | null {
   return v;
 }
 
-export async function computeDay(ha: HaPort, map: EnergyMap, price: number, now: number) {
+export async function computeDay(
+  ha: HaPort,
+  map: EnergyMap,
+  price: number,
+  now: number,
+  opts: { sellPrice?: number; buyPriceDynamic?: boolean } = {},
+) {
   const snap = ha.snapshot();
   const r = (f: EnergyField) => readNum(snap, map[f]);
   const pv1 = r('pv1Day');
@@ -189,8 +227,11 @@ export async function computeDay(ha: HaPort, map: EnergyMap, price: number, now:
   const sold = r('soldDay');
   const batIn = r('batInDay');
   const batOut = r('batOutDay');
+  const sellPrice = typeof opts.sellPrice === 'number' && Number.isFinite(opts.sellPrice) && opts.sellPrice >= 0 ? opts.sellPrice : 0;
   const cost = bought != null ? round(bought * price) : null;
-  const saving = load != null && bought != null ? round(Math.max(0, load - bought) * price) : null;
+  const surplusIncome = sold != null ? round(sold * sellPrice) : null;
+  const netCost = cost != null ? round(cost - (surplusIncome ?? 0)) : null;
+  const saving = load != null && bought != null ? round(Math.max(0, load - bought) * price + (surplusIncome ?? 0)) : null;
   const self = load != null && load > 0 && bought != null ? Math.max(0, Math.min(1, 1 - bought / load)) : null;
 
   // Energy that went through the inverter today (estimated): integral of the power computed from the history.
@@ -222,7 +263,9 @@ export async function computeDay(ha: HaPort, map: EnergyMap, price: number, now:
       : null;
   return {
     price,
-    production: prod, pv1, pv2, consumption: load, bought, cost, sold,
+    sellPrice,
+    buyPriceDynamic: Boolean(opts.buyPriceDynamic),
+    production: prod, pv1, pv2, consumption: load, bought, cost, netCost, sold, surplusIncome,
     saving, batteryIn: batIn, batteryOut: batOut,
     inverterKwh: invKwh, selfSufficiency: self,
     origin,

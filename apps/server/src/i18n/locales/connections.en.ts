@@ -3,6 +3,7 @@ export const connections = {
   'probe.dockerSocket': 'Docker socket not accessible ({code})',
   'probe.badApiKey': 'wrong API key ({status})',
   'probe.badApiKeyOrPermissions': 'wrong API key or missing permissions',
+  'probe.badCredentials': 'wrong username or password',
   'probe.badToken': 'wrong token ({status})',
   'probe.okModels_one': '{name} OK ({count} model)',
   'probe.okModels_other': '{name} OK ({count} models)',

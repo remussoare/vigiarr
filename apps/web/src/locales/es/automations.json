@@ -103,6 +103,17 @@
       "chatHome": "Chat de Casa",
       "silent": "Sin sonido"
     },
+    "delay": {
+      "seconds": "Segundos de espera",
+      "hint": "Pausa asíncrona antes de ejecutar la siguiente acción (1–3600 s)."
+    },
+    "webhook": {
+      "url": "URL del webhook",
+      "urlPlaceholder": "https://ejemplo.com/hook",
+      "method": "Método HTTP",
+      "body": "Cuerpo (opcional, admite {{variables}})",
+      "bodyPlaceholder": "{\"evento\": \"{{regla}}\"}"
+    },
     "wait": {
       "hours_one": "{{count}} hora",
       "hours_other": "{{count}} horas",
@@ -484,6 +495,15 @@
     "deleted": "Automatización eliminada",
     "editNamed": "Editar {{name}}",
     "editRule": "Editar regla",
+    "testRule": "Probar regla",
+    "testNamed": "Probar {{name}}",
+    "testOk": "Prueba de «{{name}}» completada",
+    "testFail": "La prueba de «{{name}}» tuvo errores",
+    "runsTitle": "Últimas ejecuciones",
+    "runsNamed": "Historial de {{name}}",
+    "runsEmpty": "Sin ejecuciones registradas todavía.",
+    "runsStatusOk": "OK",
+    "runsStatusError": "Error",
     "empty": "Aún no hay automatizaciones. Empieza con una plantilla, la IA o «Nueva regla».",
     "lastTime": "Última vez: {{when}}",
     "newRule": "Nueva regla",
@@ -513,6 +533,7 @@
       "alert": "Aviso en Vigiarr",
       "camera_motion": "Movimiento en cámaras",
       "cleanup_run": "Limpiar con Cleanuparr",
+      "delay": "Esperar (delay)",
       "device": "Hacer algo con un dispositivo",
       "docker_restart": "Reiniciar un contenedor",
       "docker_start": "Arrancar un contenedor",
@@ -521,7 +542,8 @@
       "media_pause_torrents": "Pausar las descargas",
       "media_resume_torrents": "Reanudar las descargas",
       "ntfy": "Mandar por ntfy",
-      "telegram": "Mandar un Telegram"
+      "telegram": "Mandar un Telegram",
+      "webhook": "Llamar a un webhook"
     },
     "condition": {
       "device_state": "Un dispositivo está en un estado",
@@ -564,6 +586,9 @@
     "trigger": {
       "away": {
         "label": "Actividad con la casa vacía"
+      },
+      "camera_detection": {
+        "label": "Una cámara ONVIF detecta algo"
       },
       "cu_cleaned": {
         "hint": "tiempo máximo de siembra o ratio alcanzado",
@@ -621,6 +646,12 @@
       },
       "time": {
         "label": "A una hora"
+      },
+      "uptime_down": {
+        "label": "Un monitor de uptime se cae"
+      },
+      "uptime_up": {
+        "label": "Un monitor de uptime se recupera"
       }
     },
     "triggerGroup": {
@@ -630,6 +661,10 @@
     "vars": {
       "away": {
         "device": "sensores activos"
+      },
+      "camera_detection": {
+        "camera": "cámara",
+        "kind": "tipo de detección"
       },
       "cu_cleaned": {
         "count": "cuántas",
@@ -701,6 +736,15 @@
         "room": "habitación",
         "state": "estado nuevo",
         "zone": "zona"
+      },
+      "uptime_down": {
+        "error": "error",
+        "monitor": "monitor",
+        "url": "URL"
+      },
+      "uptime_up": {
+        "monitor": "monitor",
+        "url": "URL"
       }
     }
   },
@@ -734,6 +778,7 @@
         "cameraMotionOn": "activa avisos de movimiento en {{target}}",
         "casaIncomplete": "acción de casa (incompleta)",
         "cleanupRun": "limpia con Cleanuparr (ya no funciona: quítalo)",
+        "delay": "espera {{seconds}} s",
         "dockerRestart": "reinicia {{target}}",
         "dockerStart": "arranca {{target}}",
         "dockerStop": "para {{target}}",
@@ -744,6 +789,7 @@
         "resumeDownloads": "reanuda las descargas",
         "setting": "pone {{what}} de {{who}}{{value}}{{miss}}",
         "telegram": "manda un Telegram{{silent}}{{extras}}",
+        "webhook": "llama al webhook {{url}}",
         "verb": {
           "activate": "activa",
           "close": "cierra",
@@ -763,6 +809,7 @@
         "cameraMotionOn": "Activar movimiento en {{target}}",
         "casaIncomplete": "Acción de casa (incompleta)",
         "cleanupRun": "Limpiar con Cleanuparr (ya no funciona)",
+        "delay": "Esperar {{seconds}} s",
         "dockerRestart": "Reiniciar {{target}}",
         "dockerStart": "Arrancar {{target}}",
         "dockerStop": "Parar {{target}}",
@@ -773,6 +820,7 @@
         "resumeDownloads": "Reanudar las descargas",
         "setting": "Poner {{what}} de {{who}}{{value}}{{miss}}",
         "telegram": "Mandar un Telegram{{silent}}{{extras}}",
+        "webhook": "Webhook {{url}}",
         "verb": {
           "activate": "Activar",
           "close": "Cerrar",
@@ -853,7 +901,12 @@
       "atMissing": "a una hora (falta elegirla)",
       "awayAny": "hay movimiento o se abre algo con la casa vacía",
       "awayDevice": "{{who}} se activa con la casa vacía",
+      "cameraDetection": "{{who}} detecta {{kind}}",
+      "cameraDetectionAny": "una cámara ONVIF detecta {{kind}}",
       "containerDown": "{{name}} se cae por un error",
+      "uptimeDown": "{{name}} deja de responder",
+      "uptimeUp": "{{name}} vuelve a estar en línea",
+      "anyMonitor": "un monitor",
       "disk": "{{mount}} supera el {{threshold}} %",
       "every": "cada {{interval}}",
       "everyMissing": "cada cierto tiempo (falta el intervalo)",
@@ -942,6 +995,24 @@
     "away": {
       "anySensor": "Cualquier sensor",
       "onlySensor": "Solo este sensor (opcional)"
+    },
+    "cameraDetection": {
+      "camera": "Cámara ONVIF (opcional)",
+      "anyCamera": "Cualquier cámara ONVIF",
+      "kind": "Tipo de detección",
+      "kinds": {
+        "any": "Cualquiera",
+        "motion": "Movimiento",
+        "person": "Persona",
+        "vehicle": "Vehículo",
+        "line": "Cruce de línea",
+        "intrusion": "Intrusión",
+        "tamper": "Manipulación"
+      }
+    },
+    "uptime": {
+      "monitor": "Monitor (opcional)",
+      "anyMonitor": "Cualquier monitor"
     },
     "container": "Contenedor",
     "disk": {

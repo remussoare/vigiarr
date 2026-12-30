@@ -10,6 +10,7 @@ import { useFormat } from '../../i18n/useFormat';
 import { useServerNowQuery } from './useServer';
 import { Ring } from './ContainerBits';
 import { nextRuns, type Schedule } from './nextMaintenance';
+import { NetworkCard } from './NetworkCard';
 import type { ServerNow } from './types';
 
 type MetricId = 'cpu' | 'mem' | 'gpu' | 'net' | 'diskio';
@@ -437,6 +438,7 @@ export function Summary({ isAdmin }: { isAdmin: boolean }) {
         </Card>
       </div>
 
+      <NetworkCard isAdmin={isAdmin} />
       <MonitorsSummaryPill isAdmin={isAdmin} />
     </div>
   );

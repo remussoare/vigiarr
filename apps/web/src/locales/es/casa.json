@@ -236,6 +236,7 @@
       "interior": "Interior"
     },
     "motionDetected": "Movimiento detectado",
+    "recording": "REC",
     "live": "En directo",
     "liveToggleAria": "Alternar vídeo en directo en las cámaras",
     "mute": "Silenciar audio",
@@ -262,6 +263,9 @@
       "allKinds": "Todos",
       "empty": "Todavía no hay eventos registrados.",
       "downloadClip": "Descargar MP4",
+      "star": "Fijar evento (proteger del borrado automático)",
+      "unstar": "Quitar de fijados",
+      "starred": "Fijado",
       "delete": "Eliminar evento",
       "clearAll": "Vaciar historial",
       "clearAllTitle": "¿Vaciar historial de detecciones?",

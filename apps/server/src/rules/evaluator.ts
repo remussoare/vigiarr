@@ -1,10 +1,11 @@
 import type { AlertItem, AlertSource, AutomationRule, RuleAction, RuleCondition, RuleTrigger } from '@vigiarr/shared';
 import { decorateAlerts } from '../botones/press.js';
 import type { AppDeps } from '../app.js';
-import { getTimeFired, listRules, markTimeFired, recordRuleTrigger } from './store.js';
+import { getTimeFired, listRules, markTimeFired, recordRuleRun, recordRuleTrigger } from './store.js';
 import { casaState } from '../casa/service.js';
 import { getDockerService } from '../server/docker/service.js';
 import { isCrashed } from '../server/docker/manual-stops.js';
+import { listUptimeMonitorStates } from '../server/uptime/monitor.js';
 import { globalVars, mediaExtraVars, hhmmOf, isoWeekday, stateLabelEs } from './labels.js';
 import { homeLocation, sunTimes } from './sun.js';
 import { getSettings } from '../settings/store.js';
@@ -190,6 +191,10 @@ async function evaluateNow(deps: AppDeps, ctx: RulesContext): Promise<AlertItem[
     overview = await deps.mediaService.getOverview().catch(() => null);
   }
 
+  const monitors = rules.some((r) => r.triggers.some((t) => t.domain === 'servidor' && (t.event === 'uptime_down' || t.event === 'uptime_up')))
+    ? listUptimeMonitorStates(deps.db).filter((m) => m.enabled)
+    : [];
+
   let timeFired: Record<string, number> | undefined;
 
   /** Is the condition met right now? Those that cannot be checked (unknown device…) are not met. */
@@ -321,12 +326,38 @@ async function evaluateNow(deps: AppDeps, ctx: RulesContext): Promise<AlertItem[
             matches.push({ key: `${arriving ? 'llega' : 'sale'}:${p.id}`, detail: arriving ? t('rules.match.arrived', { name: p.name }) : t('rules.match.left', { name: p.name }), vars: { device: p.name } });
           }
         }
+      } else if (trigger.event === 'camera_detection') {
+        for (const dev of Object.values(casa.devices)) {
+          if (dev.kind !== 'camera' || !dev.attrs.motion) continue;
+          if (trigger.entityId && dev.id !== trigger.entityId) continue;
+          const kind = dev.attrs.motionKind ?? 'motion';
+          if (trigger.detectionKind && trigger.detectionKind !== 'any' && kind !== trigger.detectionKind) continue;
+          matches.push({
+            key: `cam:${dev.id}:${kind}`,
+            detail: t('rules.match.cameraDetection', { name: dev.name, kind }),
+            vars: { ...deviceVars(dev), camera: dev.name, kind, tipo: kind },
+          });
+        }
       }
     } else if (trigger.domain === 'servidor' && trigger.event === 'disk_threshold') {
       const threshold = trigger.threshold ?? 90;
       for (const f of fs!) {
         if ((trigger.mount && f.mount !== trigger.mount) || f.percent < threshold) continue;
         matches.push({ key: f.mount, detail: t('rules.match.disk', { mount: f.mount, percent: f.percent, threshold }), vars: { mount: f.mount, percent: String(f.percent), threshold: String(threshold) } });
+      }
+    } else if (trigger.domain === 'servidor' && (trigger.event === 'uptime_down' || trigger.event === 'uptime_up')) {
+      const wanted = trigger.event === 'uptime_down' ? 'down' : 'up';
+      for (const mon of monitors) {
+        if (trigger.monitorId && mon.id !== trigger.monitorId) continue;
+        if (mon.lastStatus !== wanted) continue;
+        const err = mon.lastError ?? '';
+        matches.push({
+          key: `uptime:${mon.id}:${wanted}`,
+          detail: wanted === 'down'
+            ? t('rules.match.uptimeDown', { name: mon.name, error: err || 'down' })
+            : t('rules.match.uptimeUp', { name: mon.name }),
+          vars: { monitor: mon.name, device: mon.name, url: mon.url, error: err, status: mon.lastStatus },
+        });
       }
     } else if (trigger.domain === 'docker' && trigger.event === 'container_down') {
       for (const c of containers ?? []) {
@@ -476,15 +507,28 @@ async function evaluateNow(deps: AppDeps, ctx: RulesContext): Promise<AlertItem[
         const vars = { ...globalVars(rule.name, now), ...m.vars };
         const baseId = isEventTrigger(trigger) ? `rule:event:${rule.id}:${m.key}` : `rule:${rule.id}:${m.key}`;
         const entries = buildAlertEntries(rule, { ...m, vars }, now, baseId);
+        const runStarted = Date.now();
+        const actionErrors: string[] = [];
         for (const action of rule.actions) {
           try {
             // Alerts with photo or buttons are prepared when the rule fires; they are read when the alert is drawn.
             const alertId = action.type === 'alert' ? entries.find((e) => e.action === action)?.alert.id : undefined;
             await runRuleAction(deps, action, { ruleId: rule.id, ruleName: rule.name, vars, casa, alertId, ...(m.media?.poster ? { media: { poster: m.media.poster } } : {}) });
           } catch (err) {
-            console.error(`Error running rule action ${rule.name}:`, (err as Error).message);
+            const msg = (err as Error).message || 'error';
+            actionErrors.push(`${action.type}: ${msg}`);
+            console.error(`Error running rule action ${rule.name}:`, msg);
           }
         }
+        recordRuleRun(deps.db, {
+          ruleId: rule.id,
+          ruleName: rule.name,
+          triggerInfo: m.detail || `${trigger.domain}/${trigger.event}`,
+          status: actionErrors.length > 0 ? 'error' : 'ok',
+          durationMs: Date.now() - runStarted,
+          detail: actionErrors.length > 0 ? actionErrors.join('; ') : `${rule.actions.length} action(s)`,
+          at: now,
+        });
         if (isEventTrigger(trigger)) {
           // For interval and time triggers only the last one is kept (otherwise one every 20 s would flood the alerts center).
           if (trigger.domain === 'schedule') for (const [id, e] of evs) if (e.ruleId === rule.id) evs.delete(id);

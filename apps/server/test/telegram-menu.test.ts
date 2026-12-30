@@ -37,6 +37,7 @@ describe('Telegram interactive menu & alert callbacks', () => {
       'vg:energy',
       'vg:docker',
       'vg:server',
+      'vg:network',
       'vg:summary',
     ]);
   });

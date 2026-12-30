@@ -15,7 +15,7 @@ import { t, type MessageKey } from '../../i18n/index.js';
  * plus scheduled task launches. Live through the hub's `activity.now` topic.
  */
 
-export type ActivityKind = 'update' | 'rollback' | 'delete' | 'clean' | 'project_build' | 'project_deploy' | 'project_operation' | 'casa' | 'media' | 'recover';
+export type ActivityKind = 'update' | 'rollback' | 'delete' | 'clean' | 'project_build' | 'project_deploy' | 'project_operation' | 'casa' | 'media' | 'recover' | 'backup';
 /** `neutral`: neither success nor failure (a test that could not be launched or gave no result in time). */
 export type ActivityStatus = 'running' | 'passed' | 'failed' | 'neutral';
 export interface ActivityStep {
@@ -104,6 +104,7 @@ const MAX_PANEL_MS: Record<ActivityKind, number> = {
   recover: 15 * 60_000,
   project_deploy: 60 * 60_000,
   project_build: 60 * 60_000,
+  backup: 60 * 60_000,
 };
 
 /** Marks as failed the panel actions that have been in progress too long. Returns how many. */
@@ -296,6 +297,7 @@ function panelTitle(kind: ActivityKind, target: string, details?: Record<string,
   if (kind === 'casa' || kind === 'media') return String(details?.title ?? target);
   const [scope, name] = splitTarget(target);
   if (kind === 'recover') return String(details?.title ?? t('activity.title.recover', { name }));
+  if (kind === 'backup') return t('activity.title.backup', { name });
   if (kind === 'clean') return target === 'docker:volumes' ? t('activity.title.cleanVolumes') : t('activity.title.cleanDocker');
   if (kind === 'project_deploy') return t('activity.title.projectDeploy', { name });
   if (kind === 'project_build') return t('activity.title.projectBuild', { name });
@@ -451,7 +453,7 @@ function panelCondition(cats: ReadonlySet<ActivityCategory>): SQL | undefined {
   if (cats.has('multimedia')) parts.push(eq(activityRuns.kind, 'media'));
   if (cats.has('docker')) parts.push(and(inArray(activityRuns.kind, DOCKER_KINDS), not(selfUpdate))!);
   if (cats.has('proyectos')) parts.push(inArray(activityRuns.kind, PROJECT_KINDS));
-  if (cats.has('servidor')) parts.push(selfUpdate);
+  if (cats.has('servidor')) parts.push(or(selfUpdate, eq(activityRuns.kind, 'backup'))!);
   return or(...parts);
 }
 

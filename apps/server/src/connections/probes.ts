@@ -2,6 +2,9 @@ import { t } from '../i18n/index.js';
 import { request } from 'node:http';
 import type { ServiceId } from '@vigiarr/shared';
 import { transmissionRpcUrl } from '../media/adapters/transmission.js';
+import { loginQbittorrent, parseQbittorrentCredentials } from '../media/adapters/qbittorrent.js';
+import { probeAdguard, probePihole, probeTailscale, probeWgEasy } from '../server/network/dns-vpn.js';
+import { probeMqtt } from '../casa/mqtt-client.js';
 
 export const DOCKER_SOCKET = '/var/run/docker.sock';
 type Conn = { url: string; apiKey: string | null };
@@ -15,6 +18,15 @@ function target(service: ServiceId, c: Conn): { path: string; headers: Record<st
     case 'radarr':
     case 'sonarr':
       return { path: '/api/v3/system/status', headers: { 'X-Api-Key': k } };
+    case 'prowlarr':
+      return { path: '/api/v1/system/status', headers: { 'X-Api-Key': k } };
+    case 'sabnzbd': {
+      const qs = new URLSearchParams({ mode: 'version', output: 'json' });
+      if (k) qs.set('apikey', k);
+      return { path: `/api?${qs.toString()}`, headers: {} };
+    }
+    case 'qbittorrent':
+      return { path: '/api/v2/app/version', headers: {} };
     case 'jellyfin':
       return { path: '/System/Info', headers: { Authorization: `MediaBrowser Token="${k}"` } };
     case 'plex':
@@ -89,12 +101,58 @@ function dockerPing(timeoutMs: number): Promise<ProbeResult> {
 
 export async function probe(service: ServiceId, conn: Conn, fetchImpl: typeof fetch = fetch, timeoutMs = 5000): Promise<ProbeResult> {
   if (service === 'docker') return dockerPing(timeoutMs);
+  if (service === 'adguard') return probeAdguard(conn, fetchImpl, timeoutMs);
+  if (service === 'pihole') return probePihole(conn, fetchImpl, timeoutMs);
+  if (service === 'wg_easy') return probeWgEasy(conn, fetchImpl, timeoutMs);
+  if (service === 'tailscale') return probeTailscale(conn, fetchImpl, timeoutMs);
+  if (service === 'mqtt') return probeMqtt(conn.url, conn.apiKey, Math.min(timeoutMs, 4000));
+  if (service === 'qbittorrent') {
+    const base = conn.url.replace(/\/+$/, '');
+    try {
+      let cookie: string | null = null;
+      if (parseQbittorrentCredentials(conn.apiKey)) {
+        const login = await loginQbittorrent(conn, fetchImpl);
+        if (!login.ok) {
+          if (login.badCredentials) return { ok: false, detail: t('connections.probe.badCredentials') };
+          return { ok: false, detail: login.status ? `HTTP ${login.status}` : t('connections.probe.badCredentials') };
+        }
+        cookie = login.cookie;
+      }
+      const headers: Record<string, string> = { Referer: base };
+      if (cookie) headers.Cookie = cookie;
+      const res = await fetchImpl(`${base}/api/v2/app/version`, {
+        headers,
+        signal: AbortSignal.timeout(timeoutMs),
+        redirect: 'manual',
+      });
+      if (res.status === 401 || res.status === 403) return { ok: false, detail: `HTTP ${res.status}` };
+      if (!res.ok) return { ok: false, detail: `HTTP ${res.status}` };
+      const version = (await res.text().catch(() => '')).trim();
+      return { ok: true, detail: version || 'OK' };
+    } catch (e) {
+      const err = e as Error & { cause?: { code?: string } };
+      if (err.name === 'TimeoutError' || err.name === 'AbortError') return { ok: false, detail: 'timeout' };
+      return { ok: false, detail: err.cause?.code ?? err.message };
+    }
+  }
   const { path, headers } = target(service, conn);
   const url = service === 'transmission' ? transmissionRpcUrl(conn.url) : conn.url.replace(/\/+$/, '') + path;
   try {
     const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(timeoutMs), redirect: 'manual' });
     if (service === 'transmission' && (res.status === 409 || res.status === 200)) {
       return { ok: true, detail: 'OK' };
+    }
+    if (service === 'sabnzbd') {
+      if (!res.ok) return { ok: false, detail: `HTTP ${res.status}` };
+      try {
+        const body = (await res.json()) as { version?: string; status?: boolean; error?: string };
+        if (body.status === false || body.error) {
+          return { ok: false, detail: body.error || t('connections.probe.badApiKey', { status: 401 }) };
+        }
+        return { ok: true, detail: body.version ? `SABnzbd ${body.version}` : 'OK' };
+      } catch {
+        return { ok: true, detail: 'OK' };
+      }
     }
     if (service === 'ollama') {
       if (!res.ok) return { ok: false, detail: `HTTP ${res.status}` };

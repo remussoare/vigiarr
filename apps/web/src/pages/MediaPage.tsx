@@ -1,9 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { CalendarItem, MediaItem, SeerrDiscoverItem } from '@vigiarr/shared';
+import type { CalendarItem, MediaItem, SeerrDiscoverItem, SeerrRequestItem } from '@vigiarr/shared';
 import { api } from '../api.js';
 import { useMediaMutations, useMediaOverview, useMediaQueueLive } from '../media/useMedia.js';
+import {
+  approveSeerrRequestApi,
+  cancelSeerrRequestByIdApi,
+  declineSeerrRequestApi,
+  fetchSeerrRequestsApi,
+} from '../media/api.js';
 import { DownloadsDialog, DownloadsPill } from '../media/components/DownloadsPill.js';
 import { ReleaseCalendarWidget } from '../media/components/ReleaseCalendarWidget.js';
 import { MediaSection } from '../media/components/MediaSection.js';
@@ -11,15 +17,25 @@ import type { UnifiedMediaItem } from '../media/components/MediaCard.js';
 import { OmniSearch } from '../media/components/OmniSearch.js';
 import { MediaDetailModal } from '../media/components/MediaDetailModal.js';
 import { SeerrDiscoverModal } from '../media/components/SeerrDiscoverModal.js';
+import { SeerrRequestsModal } from '../media/components/SeerrRequestsModal.js';
 import { SectionGridModal } from '../media/components/SectionGridModal.js';
 import { DeleteMediaConfirmModal } from '../media/components/DeleteMediaConfirmModal.js';
 
 export function MediaPage() {
   const { t } = useTranslation('media');
+  const qc = useQueryClient();
   const topRef = useRef<HTMLDivElement>(null);
   const { data: overview, isLoading, error } = useMediaOverview();
   const { downloads: liveDownloads } = useMediaQueueLive(overview?.downloads);
   const mutations = useMediaMutations();
+
+  const { data: requestsData, isLoading: isRequestsLoading } = useQuery({
+    queryKey: ['media', 'requests'],
+    queryFn: () => fetchSeerrRequestsApi().catch(() => ({ connected: false, requests: [] })),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+  const pendingRequestsCount = (requestsData?.requests ?? []).filter((r) => r.status === 1).length;
 
   const { data: adminSettings } = useQuery({
     queryKey: ['ui-defaults'],
@@ -66,6 +82,8 @@ export function MediaPage() {
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
   const [selectedDiscover, setSelectedDiscover] = useState<SeerrDiscoverItem | null>(null);
   const [isDownloadsOpen, setIsDownloadsOpen] = useState(false);
+  const [isRequestsOpen, setIsRequestsOpen] = useState(false);
+  const [busyRequestId, setBusyRequestId] = useState<number | null>(null);
   const [sectionGridData, setSectionGridData] = useState<{
     title: string;
     badge?: string;
@@ -259,6 +277,60 @@ export function MediaPage() {
     );
   };
 
+  const handleApproveRequest = async (req: SeerrRequestItem) => {
+    setBusyRequestId(req.id);
+    try {
+      const res = await approveSeerrRequestApi(req.id, req.title);
+      if (res.success) {
+        showToast(t('requests.approvedToast', { title: req.title }));
+        void qc.invalidateQueries({ queryKey: ['media', 'requests'] });
+        void qc.invalidateQueries({ queryKey: ['media', 'overview'] });
+      } else {
+        showToast(t('requests.actionFailed'));
+      }
+    } catch {
+      showToast(t('requests.actionFailed'));
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
+  const handleDeclineRequest = async (req: SeerrRequestItem) => {
+    setBusyRequestId(req.id);
+    try {
+      const res = await declineSeerrRequestApi(req.id, req.title);
+      if (res.success) {
+        showToast(t('requests.declinedToast', { title: req.title }));
+        void qc.invalidateQueries({ queryKey: ['media', 'requests'] });
+        void qc.invalidateQueries({ queryKey: ['media', 'overview'] });
+      } else {
+        showToast(t('requests.actionFailed'));
+      }
+    } catch {
+      showToast(t('requests.actionFailed'));
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
+  const handleCancelRequestById = async (req: SeerrRequestItem) => {
+    setBusyRequestId(req.id);
+    try {
+      const res = await cancelSeerrRequestByIdApi(req.id, req.title);
+      if (res.success) {
+        showToast(t('requests.cancelledToast', { title: req.title }));
+        void qc.invalidateQueries({ queryKey: ['media', 'requests'] });
+        void qc.invalidateQueries({ queryKey: ['media', 'overview'] });
+      } else {
+        showToast(t('requests.actionFailed'));
+      }
+    } catch {
+      showToast(t('requests.actionFailed'));
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
   const handleToggleWatched = (id: string) => {
     mutations.watchedMutation.mutate(id, {
       onSuccess: ({ isWatched }) => {
@@ -430,8 +502,22 @@ export function MediaPage() {
           </nav>
         </div>
 
-        {/* Torrent pill + Omni-search trigger */}
+        {/* Requests pill + Torrent pill + Omni-search trigger */}
         <div className="flex items-center gap-2 flex-nowrap shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsRequestsOpen(true)}
+            title={t('requests.buttonTitle')}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] hover:bg-[var(--surface-3,var(--surface))] text-xs font-semibold text-[var(--ink)] transition-all cursor-pointer whitespace-nowrap"
+          >
+            <span className="ms text-[18px] text-cyan-400" aria-hidden="true">inbox</span>
+            <span className="hidden sm:inline">{t('requests.button')}</span>
+            {pendingRequestsCount > 0 && (
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-black text-[10.5px] font-bold tabular-nums">
+                {pendingRequestsCount}
+              </span>
+            )}
+          </button>
           {!(adminSettings?.hideDownloads ?? false) && (
             <DownloadsPill
               downloads={downloads}
@@ -694,6 +780,20 @@ export function MediaPage() {
           downloads={downloads}
           cleanuparr={cleanuparr}
           onClose={() => setIsDownloadsOpen(false)}
+        />
+      )}
+
+      {/* MODAL: SEERR REQUESTS */}
+      {isRequestsOpen && (
+        <SeerrRequestsModal
+          connected={Boolean(requestsData?.connected || overview?.seerrUrl)}
+          requests={requestsData?.requests ?? []}
+          isLoading={isRequestsLoading}
+          busyId={busyRequestId}
+          onApprove={handleApproveRequest}
+          onDecline={handleDeclineRequest}
+          onCancel={handleCancelRequestById}
+          onClose={() => setIsRequestsOpen(false)}
         />
       )}
     </div>

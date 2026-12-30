@@ -10,7 +10,7 @@ import { useActivityRunning } from '../activity/useActivity';
 
 export function MobileNav({ user, hidden = false }: { user: PublicUser; hidden?: boolean }) {
   const { t } = useTranslation('nav');
-  const items = visibleItems(user.role === 'admin', 'mobile', useFeatures());
+  const items = visibleItems(user.role === 'admin', 'mobile', useFeatures(), user.permissions);
   const { pathname } = useLocation();
   const { data: avisosCount } = useAvisosCount();
   const running = useActivityRunning();

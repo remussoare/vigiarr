@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { SERVICES, THEMES, LANGUAGES, AI_PROVIDERS, ACTIVITY_CATEGORIES, type ServiceId } from '@vigiarr/shared';
+import { SERVICES, THEMES, LANGUAGES, AI_PROVIDERS, ACTIVITY_CATEGORIES, WolDeviceSchema, type ServiceId } from '@vigiarr/shared';
 import type { AppDeps } from '../app.js';
 import { getConnection, listConnections, recordProbe, saveConnection, deleteConnection } from '../connections/store.js';
 import { probe } from '../connections/probes.js';
@@ -12,6 +12,8 @@ import { logAudit } from '../audit/log.js';
 import { getSettings, saveSettings } from '../settings/store.js';
 import { setLanguage } from '../i18n/index.js';
 import { publishActivity } from '../server/activity/store.js';
+import { invalidateNetworkCache, setDnsProtection } from '../server/network/dns-vpn.js';
+import { deleteWolDevice, getWolDevice, listWolDevices, sendWakeOnLan, upsertWolDevice } from '../server/network/wol.js';
 
 const Svc = z.object({ service: z.enum(SERVICES) });
 const HttpUrl = z
@@ -20,8 +22,15 @@ const HttpUrl = z
   .url()
   .refine((u) => /^https?:\/\//i.test(u), 'http(s)')
   .refine((u) => { const x = new URL(u); return !x.username && !x.password; }, 'sin credenciales en la URL');
+const MqttUrl = z
+  .string()
+  .trim()
+  .url()
+  .refine((u) => /^mqtts?:\/\//i.test(u), 'mqtt(s)')
+  .refine((u) => { const x = new URL(u); return !x.username && !x.password; }, 'sin credenciales en la URL');
 const Body = z.object({ url: HttpUrl, apiKey: z.string().max(512).nullable().optional() });
-const TestBody = z.object({ url: z.union([HttpUrl, z.literal('')]).optional(), apiKey: z.string().max(512).optional() }).optional();
+const MqttBody = z.object({ url: MqttUrl, apiKey: z.string().max(512).nullable().optional() });
+const TestBody = z.object({ url: z.union([HttpUrl, MqttUrl, z.literal('')]).optional(), apiKey: z.string().max(512).optional() }).optional();
 const SettingsBody = z.object({
   language: z.enum(LANGUAGES).optional(),
   mediaServer: z.enum(['jellyfin', 'plex']).optional(),
@@ -42,6 +51,9 @@ const SettingsBody = z.object({
   casaOutdoor: z.array(z.string().max(100)).max(20).optional(),
   casaEnergy: z.record(z.string().max(40), z.string().max(200)).optional(),
   kwhPrice: z.number().min(0).max(10).optional(),
+  kwhSellPrice: z.number().min(0).max(10).optional(),
+  priceBuyEntity: z.string().trim().max(200).optional(),
+  priceSellEntity: z.string().trim().max(200).optional(),
   casaRoomsView: z.enum(['tarjetas', 'tarjetas-2', 'baldosas', 'baldosas-v3']).optional(),
   casaRoomsCols: z.number().int().min(2).max(4).optional(),
   casaRoomsUniformSize: z.boolean().optional(),
@@ -76,6 +88,7 @@ const SettingsBody = z.object({
   deployAutoHours: z.number().int().min(1).max(168).optional(),
   dockerSweepMinutes: z.number().int().min(0).max(1440).optional(),
   dockerPruneHours: z.number().int().min(0).max(720).optional(),
+  wolDevices: z.array(WolDeviceSchema).max(64).optional(),
 });
 
 import { detectServiceContainer } from '../server/docker/service-detector.js';
@@ -153,10 +166,17 @@ export async function adminConnectionRoutes(app: FastifyInstance, deps: AppDeps)
     const s = Svc.safeParse(req.params);
     if (!s.success) return reply.code(400).send({ error: 'unknown_service' });
     const isDocker = s.data.service === 'docker';
-    const b = isDocker ? { success: true as const, data: { url: 'unix:///var/run/docker.sock' } } : Body.safeParse(req.body);
+    const isMqtt = s.data.service === 'mqtt';
+    const b = isDocker
+      ? { success: true as const, data: { url: 'unix:///var/run/docker.sock' } }
+      : isMqtt
+        ? MqttBody.safeParse(req.body)
+        : Body.safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid_body' });
     saveConnection(db, key, s.data.service, b.data);
     if (s.data.service === 'homeassistant') deps.ha?.restart();
+    if (s.data.service === 'mqtt') deps.mqtt?.restart();
+    if (['adguard', 'pihole', 'tailscale', 'wg_easy'].includes(s.data.service)) invalidateNetworkCache(db);
     logAudit(db, { userId: req.user!.id, action: 'connection.save', target: s.data.service, details: { url: b.data.url.split('?')[0], apiKeyChanged: 'apiKey' in b.data && b.data.apiKey !== undefined && b.data.apiKey !== '' } }, clock);
     return view(s.data.service);
   });
@@ -165,6 +185,8 @@ export async function adminConnectionRoutes(app: FastifyInstance, deps: AppDeps)
     const s = Svc.safeParse(req.params);
     if (!s.success) return reply.code(400).send({ error: 'unknown_service' });
     deleteConnection(db, s.data.service);
+    if (s.data.service === 'mqtt') deps.mqtt?.restart();
+    if (['adguard', 'pihole', 'tailscale', 'wg_easy'].includes(s.data.service)) invalidateNetworkCache(db);
     const currentSettings = getSettings(db);
     if (currentSettings.aiProvider === s.data.service) {
       saveSettings(db, { aiProvider: 'auto', aiModel: '' });
@@ -241,5 +263,69 @@ export async function adminConnectionRoutes(app: FastifyInstance, deps: AppDeps)
     if (patch.activityFamily !== undefined) publishActivity(deps);
     logAudit(db, { userId: req.user!.id, action: 'setting.save', target: 'settings', details: b.data }, clock);
     return next;
+  });
+
+  // ---- Home Network: DNS AdBlock control & Wake-on-LAN management (Admin only) ----
+  const DnsProtectionBody = z.object({
+    enabled: z.boolean(),
+    pauseMinutes: z.number().int().min(1).max(1440).optional(),
+  });
+  app.post('/network/dns/protection', async (req, reply) => {
+    const b = DnsProtectionBody.safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid_body' });
+    try {
+      return await setDnsProtection(deps, b.data.enabled, b.data.pauseMinutes, {
+        userId: req.user!.id,
+        by: req.user!.username,
+      });
+    } catch (e) {
+      const msg = (e as Error).message;
+      if (msg === 'dns_not_configured') return reply.code(404).send({ error: 'not_configured' });
+      return reply.code(502).send({ error: 'dns_error', detail: msg });
+    }
+  });
+
+  const WolUpsertBody = z.object({
+    id: z.string().trim().max(64).optional(),
+    name: z.string().trim().min(1).max(80),
+    mac: z.string().trim().regex(/^(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i, 'invalid_mac'),
+    broadcastIp: z.string().trim().max(64).optional(),
+    port: z.number().int().min(1).max(65535).optional(),
+    hostToCheck: z.string().trim().max(128).optional(),
+  });
+
+  app.get('/network/wol', async () => ({ devices: listWolDevices(db) }));
+
+  app.post('/network/wol', async (req, reply) => {
+    const b = WolUpsertBody.safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid_body' });
+    try {
+      const dev = upsertWolDevice(db, b.data);
+      logAudit(db, { userId: req.user!.id, action: 'network.wol.save', target: dev.id, details: { name: dev.name, mac: dev.mac } }, clock);
+      return dev;
+    } catch (e) {
+      return reply.code(400).send({ error: (e as Error).message });
+    }
+  });
+
+  app.delete('/network/wol/:id', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const removed = deleteWolDevice(db, id);
+    if (!removed) return reply.code(404).send({ error: 'not_found' });
+    logAudit(db, { userId: req.user!.id, action: 'network.wol.delete', target: id }, clock);
+    return { ok: true };
+  });
+
+  app.post('/network/wol/:id/wake', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const dev = getWolDevice(db, id);
+    if (!dev) return reply.code(404).send({ error: 'not_found' });
+    try {
+      const res = await sendWakeOnLan(dev.mac, dev.broadcastIp || '255.255.255.255', dev.port || 9);
+      logAudit(db, { userId: req.user!.id, action: 'network.wol.wake', target: dev.id, details: { name: dev.name, mac: dev.mac } }, clock);
+      return { ok: true, device: dev, ...res };
+    } catch (e) {
+      return reply.code(502).send({ error: 'wol_failed', detail: (e as Error).message });
+    }
   });
 }

@@ -2,8 +2,10 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { readFileSync } from 'node:fs';
 import { listUptimeMonitors } from '../server/uptime/monitor.js';
+import { getNetworkOverview } from '../server/network/dns-vpn.js';
 import type { AppDeps } from '../app.js';
 import { makeGuards } from '../auth/guards.js';
+import { canAccessModule, canControlDocker } from '../auth/permissions.js';
 import { containerAlerts, containerHistory } from '../server/docker/health.js';
 import { METRICS, RANGES, fsGrowth, queryHistory } from '../server/glances/history.js';
 import { createServerMonitor, type ServerMonitor } from '../server/glances/sampler.js';
@@ -42,8 +44,20 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
   const guards = makeGuards(deps.db, clock);
   app.addHook('preHandler', guards.requireAuth);
 
-  app.get('/now', async () => deps.monitor.latest() ?? (await deps.monitor.tick()));
-  app.get('/monitors', async () => ({ monitors: listUptimeMonitors(deps.db, clock()) }));
+  app.get('/now', async (req, reply) => {
+    if (!canAccessModule(req.user, 'servidor')) return reply.code(403).send({ error: 'forbidden' });
+    return deps.monitor.latest() ?? (await deps.monitor.tick());
+  });
+  app.get('/monitors', async (req, reply) => {
+    if (!canAccessModule(req.user, 'servidor')) return reply.code(403).send({ error: 'forbidden' });
+    return { monitors: listUptimeMonitors(deps.db, clock()) };
+  });
+
+  app.get('/network', async (req, reply) => {
+    if (!canAccessModule(req.user, 'servidor')) return reply.code(403).send({ error: 'forbidden' });
+    const force = (req.query as { force?: string }).force === '1';
+    return getNetworkOverview(deps, { force });
+  });
 
   // Downloaded icon of a container (same host, long cache: the name is stable).
   app.get('/icons/:file', async (req, reply) => {
@@ -69,7 +83,8 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
     return containerHistory(deps.db, (req.params as { name: string }).name, range, clock());
   });
 
-  app.get('/containers', async (req) => {
+  app.get('/containers', async (req, reply) => {
+    if (!canAccessModule(req.user, 'docker')) return reply.code(403).send({ error: 'forbidden' });
     const r = await docker.list({ lanHost: req.hostname });
     if (!r.available) return r;
     const all = (req.query as { all?: string }).all === '1';
@@ -78,6 +93,7 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
 
   const Action = z.object({ name: z.string().min(1).max(255), action: z.enum(['start', 'stop', 'restart']) });
   app.post('/containers/:name/:action', async (req, reply) => {
+    if (!canControlDocker(req.user)) return reply.code(403).send({ error: 'forbidden' });
     const p = Action.safeParse(req.params);
     if (!p.success) return reply.code(404).send({ error: 'not_found' });
     try {
@@ -89,6 +105,7 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
   });
 
   app.post('/stacks/:stack/restart', async (req, reply) => {
+    if (!canControlDocker(req.user)) return reply.code(403).send({ error: 'forbidden' });
     const { stack } = req.params as { stack: string };
     try {
       await restartStack({ ...deps, docker: deps.docker }, req.user!, stack);
@@ -99,6 +116,7 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
   });
 
   app.get('/containers/:name/logs', async (req, reply) => {
+    if (!canAccessModule(req.user, 'docker')) return reply.code(403).send({ error: 'forbidden' });
     const { name } = req.params as { name: string };
     const tail = Math.min(Math.max(Number((req.query as { tail?: string }).tail ?? 200) || 200, 1), 2000);
     try {
@@ -110,6 +128,7 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
   });
 
   app.get('/containers/:name/sheet', async (req, reply) => {
+    if (!canAccessModule(req.user, 'docker')) return reply.code(403).send({ error: 'forbidden' });
     const { name } = req.params as { name: string };
     try {
       const { raw } = await findContainer(deps.docker, name);

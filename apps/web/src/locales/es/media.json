@@ -209,6 +209,34 @@
     "series": "Serie",
     "unsupported": "Tu navegador no soporta reproducción directa de este formato de vídeo."
   },
+  "requests": {
+    "actionFailed": "No se pudo completar la acción",
+    "approve": "Aprobar",
+    "approvedToast": "✓ Solicitud aprobada: \"{{title}}\"",
+    "button": "Solicitudes",
+    "buttonTitle": "Ver solicitudes de Seerr",
+    "cancel": "Cancelar",
+    "cancelledToast": "🗑 Solicitud cancelada: \"{{title}}\"",
+    "decline": "Rechazar",
+    "declinedToast": "✕ Solicitud rechazada: \"{{title}}\"",
+    "empty": "No hay solicitudes en esta categoría.",
+    "filter": {
+      "all": "Todas ({{count}})",
+      "approved": "Aprobadas ({{count}})",
+      "declined": "Rechazadas ({{count}})",
+      "pending": "Pendientes ({{count}})"
+    },
+    "loading": "Cargando solicitudes...",
+    "notConnected": "Seerr no está configurado. Conéctalo en Ajustes › Conexiones para gestionar solicitudes.",
+    "requestedBy": "Solicitado por {{name}}",
+    "status": {
+      "approved": "Aprobada",
+      "declined": "Rechazada",
+      "pending": "Pendiente"
+    },
+    "subtitle": "Peticiones registradas en Seerr por los usuarios",
+    "title": "Solicitudes de Seerr"
+  },
   "search": {
     "clear": "Limpiar búsqueda",
     "groupLibrary": "En tu Biblioteca",

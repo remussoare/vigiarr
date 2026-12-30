@@ -2,10 +2,12 @@ import type { AlertItem, ButtonDo } from '@vigiarr/shared';
 import type { AppDeps } from '../app.js';
 import { logAudit } from '../audit/log.js';
 import { resolveAction } from '../casa/actions.js';
+import { setOnvifCamerasMotionAlerts } from '../casa/onvif-store.js';
 import { casaState } from '../casa/service.js';
 import { hhmmOf } from '../rules/labels.js';
 import { runCasaAction } from '../rules/actions.js';
 import { casaInput } from '../rules/support.js';
+import { runAction as runDockerAction } from '../server/docker/actions.js';
 import { startActivityRun } from '../server/activity/store.js';
 import { actionOf, claim, finishDone, getButton, groupOf, liveOf, markCleaned, metaOf, registerGroup, releaseFailed, rowsForAlerts, setMessage, thenOf, type ButtonChannel, type ButtonRow } from './store.js';
 import { photoUrlFor } from './photo.js';
@@ -62,9 +64,16 @@ export async function pressButton(deps: AppDeps, id: string, who: Presser): Prom
   const casa = casaState(deps);
   const dev = what.kind === 'casa' ? casa.devices[what.entityId] : undefined;
   const label = what.kind === 'casa' && dev ? (resolveAction(dev, casaInput(dev, what)) as { label?: string }).label ?? what.action : '';
+  const runKind = what.kind === 'media_torrents' ? 'media' : 'casa';
+  const runTarget =
+    what.kind === 'casa' ? `casa:${what.entityId}`
+    : what.kind === 'docker' ? `container:${what.container}`
+    : what.kind === 'camera_motion' ? `casa:cameras:${what.scope}`
+    : what.kind === 'media_torrents' ? 'media:downloads'
+    : `boton:${row.ruleId}`;
   const run = startActivityRun(deps, {
-    kind: 'casa',
-    target: what.kind === 'casa' ? `casa:${what.entityId}` : `boton:${row.ruleId}`,
+    kind: runKind,
+    target: runTarget,
     userId: who.userId ?? null,
     by: who.name,
     details: {
@@ -84,6 +93,54 @@ export async function pressButton(deps: AppDeps, id: string, who: Presser): Prom
     } catch (e) {
       reason = (e as Error).message ? t('buttons.press.haNoResponse') : t('buttons.press.unknownFailure');
       audit(`casa:${what.entityId}`, { error: (e as Error).message });
+    }
+  } else if (what.kind === 'docker') {
+    run.step(`${what.op} ${what.container}`);
+    if (!deps.docker) {
+      reason = 'Docker unavailable';
+    } else {
+      try {
+        await runDockerAction({ ...deps, docker: deps.docker }, null, what.container, what.op);
+        audit(`docker:${what.container}`, { action: what.op });
+      } catch (e) {
+        reason = (e as Error).message || t('buttons.press.unknownFailure');
+        audit(`docker:${what.container}`, { action: what.op, error: reason });
+      }
+    }
+  } else if (what.kind === 'camera_motion') {
+    run.step(row.label || t('buttons.press.action'));
+    try {
+      const res = setOnvifCamerasMotionAlerts(
+        deps.db,
+        { scope: what.scope, cameraId: what.cameraId?.trim(), enabled: what.enabled },
+        now,
+      );
+      audit(`casa:cameras:${what.scope}`, {
+        action: what.enabled ? 'motion_alerts_on' : 'motion_alerts_off',
+        scope: what.scope,
+        ...(what.cameraId ? { cameraId: what.cameraId } : {}),
+        matched: res.matched,
+        changed: res.changed,
+      });
+      if (res.changed > 0 && deps.hub?.hasSubscribers('casa.state')) {
+        deps.hub.publish('casa.state', casaState(deps));
+      }
+      if (res.matched === 0) reason = 'No matching camera';
+    } catch (e) {
+      reason = (e as Error).message || t('buttons.press.unknownFailure');
+    }
+  } else if (what.kind === 'media_torrents') {
+    run.step(row.label || t('buttons.press.action'));
+    if (!deps.mediaService) {
+      reason = 'Media unavailable';
+    } else {
+      try {
+        await deps.mediaService.toggleAllDownloads(what.pause);
+        audit('media:downloads', { action: what.pause ? 'pause' : 'resume' });
+      } catch (e) {
+        reason = (e as Error).message || t('buttons.press.unknownFailure');
+        audit('media:downloads', { action: what.pause ? 'pause' : 'resume', error: reason });
+      }
     }
   } else {
     audit(`boton:${row.id}`, { action: 'dismiss' });

@@ -8,9 +8,9 @@ import { getNotificationSettings } from '../../notifications/store.js';
 import { sendTelegram } from '../../notifications/telegram.js';
 import { sendNtfy } from '../../notifications/ntfy.js';
 import { startActivityRun } from '../activity/store.js';
-import { composeOp, sanitizeOutput, validateCompose, ComposeError } from './compose.js';
+import { composeOp, effectiveConfig, sanitizeOutput, validateCompose, ComposeError } from './compose.js';
 import { t } from '../../i18n/index.js';
-import { refreshImageAfterUpdate, checkImageNow } from '../docker/updates.js';
+import { refreshImageAfterUpdate, checkImageNow, resolveContainerImageRef } from '../docker/updates.js';
 import { explainPortConflict } from '../docker/port-conflict.js';
 import { resolveProjectDir, PROJECT_NAME } from './fs.js';
 import { syncDiscoveredProject, findProjectByIdOrName } from './store.js';
@@ -29,21 +29,35 @@ import { getSettings } from '../../settings/store.js';
 
 const execFileAsync = promisify(execFile);
 
+export const COMMIT_SHA_RE = /^[0-9a-f]{7,40}$/i;
+
 export interface GitPort {
   lsRemoteHead(repoUrl: string, branch: string, token?: string | null, user?: string | null): Promise<string | null>;
   syncRepo(dir: string, repoUrl: string, branch: string, token?: string | null, user?: string | null): Promise<{ commitSha: string; commitMessage: string; log: string }>;
+  checkoutCommit?(dir: string, commitSha: string, repoUrl?: string | null, token?: string | null, user?: string | null): Promise<{ commitSha: string; commitMessage: string; log: string }>;
   dockerLogin?(registryHost: string, user: string, token: string): Promise<void>;
 }
 
 export function buildAuthEnv(repoUrl: string, token?: string | null, user?: string | null): Record<string, string> {
   if (!token?.trim()) return {};
-  let origin: string;
+  let parsed: URL;
   try {
-    origin = new URL(repoUrl).origin;
+    parsed = new URL(repoUrl);
   } catch {
     return {};
   }
-  const u = user?.trim() || 'git';
+  const origin = parsed.origin;
+  let inferredUser = '';
+  if (!user?.trim()) {
+    const segs = parsed.pathname.split('/').filter(Boolean);
+    if (segs.length >= 2) {
+      const candidate = decodeURIComponent(segs[0]).trim();
+      if (candidate && /^[a-zA-Z0-9._@-]+$/.test(candidate)) {
+        inferredUser = candidate;
+      }
+    }
+  }
+  const u = user?.trim() || inferredUser || 'git';
   const b64 = Buffer.from(`${u}:${token.trim()}`, 'utf8').toString('base64');
   return {
     GIT_CONFIG_COUNT: '1',
@@ -99,6 +113,41 @@ export function createRealGitPort(): GitPort {
         return { commitSha, commitMessage, log: logs.filter(Boolean).join('\n') };
       } finally {
         // Never lose local .env secrets, and never follow a symlink .env introduced by the remote repo.
+        if (savedEnv !== null) {
+          rmSync(envPath, { force: true });
+          writeFileSync(envPath, savedEnv, { mode: 0o600, flag: 'wx' });
+        }
+      }
+    },
+
+    async checkoutCommit(dir, commitSha, repoUrl, token, user) {
+      if (!COMMIT_SHA_RE.test(commitSha)) throw new Error('invalid_commit_sha');
+      const envPath = join(dir, '.env');
+      const savedEnv = existsSync(envPath) ? readFileSync(envPath) : null;
+      const extraEnv = repoUrl ? buildAuthEnv(repoUrl, token, user) : {};
+      const logs: string[] = [];
+
+      try {
+        let hasCommit = true;
+        try {
+          await runGit(['cat-file', '-e', `${commitSha}^{commit}`], { cwd: dir });
+        } catch {
+          hasCommit = false;
+        }
+        if (!hasCommit && repoUrl) {
+          try {
+            logs.push(await runGit(['fetch', '--depth', '1', '--', repoUrl, commitSha], { cwd: dir, extraEnv }));
+          } catch {
+            logs.push(await runGit(['fetch', '--unshallow', '--', repoUrl], { cwd: dir, extraEnv }).catch(() => runGit(['fetch', '--', repoUrl], { cwd: dir, extraEnv })));
+          }
+        }
+        logs.push(await runGit(['checkout', '--detach', commitSha], { cwd: dir }));
+        logs.push(await runGit(['reset', '--hard', commitSha], { cwd: dir }));
+        const resolvedSha = (await runGit(['rev-parse', 'HEAD'], { cwd: dir })).split('\n')[0]?.trim() || commitSha;
+        const commitMessage = (await runGit(['log', '-1', '--format=%s'], { cwd: dir })).split('\n')[0]?.trim() ?? '';
+        return { commitSha: resolvedSha, commitMessage, log: logs.filter(Boolean).join('\n') };
+      } finally {
+        // Preserve local .env safely without following symlinks
         if (savedEnv !== null) {
           rmSync(envPath, { force: true });
           writeFileSync(envPath, savedEnv, { mode: 0o600, flag: 'wx' });
@@ -256,7 +305,56 @@ export function verifyWebhookRequest(
 type DeployDeps = Pick<AppDeps, 'db' | 'hub' | 'clock' | 'dockerLocks' | 'compose' | 'docker' | 'notificationsFetch'> & {
   config: { stacksDir?: string; secretKey: Buffer; publicUrl?: string };
   git?: GitPort;
+  registryFetch?: typeof fetch;
 };
+
+async function checkoutCommitSafe(
+  git: GitPort,
+  dir: string,
+  commitSha: string,
+  cfg: ProjectDeployConfigWithSecrets,
+): Promise<{ commitSha: string; commitMessage: string; log: string }> {
+  if (!COMMIT_SHA_RE.test(commitSha)) throw new Error('invalid_commit_sha');
+  if (git.checkoutCommit) {
+    const envPath = join(dir, '.env');
+    const savedEnv = existsSync(envPath) ? readFileSync(envPath) : null;
+    try {
+      return await git.checkoutCommit(dir, commitSha, cfg.repoUrl, cfg.token, cfg.registryUser);
+    } finally {
+      if (savedEnv !== null) {
+        rmSync(envPath, { force: true });
+        writeFileSync(envPath, savedEnv, { mode: 0o600, flag: 'wx' });
+      }
+    }
+  }
+  return await createRealGitPort().checkoutCommit!(dir, commitSha, cfg.repoUrl, cfg.token, cfg.registryUser);
+}
+
+async function checkProjectStartupFailure(
+  docker: NonNullable<DeployDeps['docker']>,
+  projectName: string,
+): Promise<{ name: string; reason: string } | null> {
+  const containers = await docker.listContainers().catch(() => []);
+  const normProj = projectName.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  const members = containers.filter((c) => {
+    const p = (c.Labels?.['com.docker.compose.project'] ?? '').toLowerCase();
+    return p === projectName.toLowerCase() || p === normProj;
+  });
+  for (const c of members) {
+    const cname = (c.Names[0] ?? c.Id).replace(/^\//, '');
+    const ins = await docker.inspectContainer(c.Id).catch(() => null);
+    const state = (ins?.State?.Status ?? c.State ?? '').toLowerCase();
+    const exitCode = ins?.State?.ExitCode ?? 0;
+    const health = ins?.State?.Health?.Status?.toLowerCase();
+    if ((state === 'exited' || state === 'dead') && exitCode !== 0) {
+      return { name: cname, reason: `${state} (exit ${exitCode})` };
+    }
+    if (health === 'unhealthy') {
+      return { name: cname, reason: 'unhealthy' };
+    }
+  }
+  return null;
+}
 
 async function notifyDeployResult(
   deps: DeployDeps,
@@ -381,6 +479,7 @@ export async function runProjectAutoDeploy(
   });
 
   const logs: string[] = [];
+  const previousCommit = cfg.lastCommit ?? null;
   let finalCommitSha = opts.commitSha ?? cfg.lastCommit ?? null;
   let finalCommitMsg = opts.commitMessage ?? cfg.lastCommitMessage ?? null;
 
@@ -431,6 +530,39 @@ export async function runProjectAutoDeploy(
     act.step(upLabel);
     const upOut = await composeOp(composeRunner, dir, composeFile, 'up', [], useBuild ? ['--build'] : [], { baseLabel: upLabel, onUpdate: (l) => act.updateStep(l) });
     if (upOut) logs.push(upOut);
+
+    // Healthcheck Gate: if any project container immediately crashed or turned unhealthy after git_compose deploy,
+    // automatically revert to previousCommit and bring the stack back up.
+    if (
+      deps.docker &&
+      cfg.strategy === 'git_compose' &&
+      previousCommit &&
+      finalCommitSha &&
+      previousCommit !== finalCommitSha &&
+      COMMIT_SHA_RE.test(previousCommit)
+    ) {
+      const waitMs = deps.clock ? 0 : 2500;
+      if (waitMs > 0) {
+        await new Promise((r) => setTimeout(r, waitMs));
+      }
+      const failedContainer = await checkProjectStartupFailure(deps.docker, cfg.projectName);
+      if (failedContainer) {
+        const shortPrev = previousCommit.slice(0, 7);
+        act.step(`Fallo de arranque en ${failedContainer.name}; revirtiendo a ${shortPrev}`);
+        logs.push(`[healthcheck-gate] ${failedContainer.name}: ${failedContainer.reason} -> reverting to ${shortPrev}`);
+        try {
+          const rev = await checkoutCommitSafe(git, dir, previousCommit, cfg);
+          if (rev.log) logs.push(rev.log);
+          const revUp = await composeOp(composeRunner, dir, composeFile, 'up', [], useBuild ? ['--build'] : []);
+          if (revUp) logs.push(revUp);
+        } catch (revErr) {
+          logs.push(`[healthcheck-gate] rollback error: ${(revErr as Error).message}`);
+        }
+        throw new Error(
+          `Contenedor «${failedContainer.name}» falló tras desplegar (${failedContainer.reason}); revertido automáticamente a ${shortPrev}`,
+        );
+      }
+    }
 
     // Refresh cached update status for containers in this project so "update available" clears immediately.
     if (deps.docker) {
@@ -563,8 +695,127 @@ export async function createProjectFromGit(
 }
 
 /**
+ * Rolls back a `git_compose` project to a previous commit SHA:
+ * checks out the validated commit while preserving `.env`, validates and runs `compose up -d`,
+ * records a `project_deploy_runs` entry and updates `lastCommit`.
+ */
+export async function rollbackProjectDeploy(
+  deps: DeployDeps,
+  projectIdOrName: string,
+  targetCommitSha: string,
+  user: { id?: number | null; username: string },
+): Promise<{ status: 'passed' | 'failed'; runId: number; commitSha: string; error?: string }> {
+  const cleanSha = targetCommitSha.trim();
+  if (!COMMIT_SHA_RE.test(cleanSha)) throw new Error('invalid_commit_sha');
+
+  const cfg = getDeployConfig(deps.db, deps.config.secretKey, projectIdOrName);
+  if (!cfg) throw new Error('deploy_not_configured');
+  const stacksDir = deps.config.stacksDir;
+  if (!stacksDir) throw new Error('stacks_dir_unset');
+  const composeRunner = deps.compose;
+  if (!composeRunner) throw new Error('compose_runner_unset');
+  const git = deps.git ?? createRealGitPort();
+  const now = () => (deps.clock ?? Date.now)();
+
+  const locks = deps.dockerLocks ?? new Set<string>();
+  const lockKey = `project:${cfg.projectName}`;
+  if (locks.has(lockKey)) throw new Error('busy');
+  locks.add(lockKey);
+
+  const runId = startDeployRun(
+    deps.db,
+    {
+      projectId: cfg.projectId,
+      projectName: cfg.projectName,
+      trigger: 'manual',
+      by: user.username,
+      commitSha: cleanSha,
+      commitMessage: `Rollback → ${cleanSha.slice(0, 7)}`,
+    },
+    now(),
+  );
+
+  const act = startActivityRun(deps, {
+    kind: 'rollback',
+    target: `project:${cfg.projectName}`,
+    userId: user.id ?? null,
+    by: user.username,
+    details: { commitSha: cleanSha },
+  });
+
+  const logs: string[] = [];
+  let resolvedSha = cleanSha;
+  let commitMsg = `Rollback → ${cleanSha.slice(0, 7)}`;
+
+  try {
+    const dir = resolveProjectDir(stacksDir, cfg.projectName);
+    act.step(`Revirtiendo Git a ${cleanSha.slice(0, 7)}`);
+    const checkedOut = await checkoutCommitSafe(git, dir, cleanSha, cfg);
+    if (checkedOut.log) logs.push(checkedOut.log);
+    if (checkedOut.commitSha) resolvedSha = checkedOut.commitSha;
+    if (checkedOut.commitMessage) commitMsg = `Rollback: ${checkedOut.commitMessage}`;
+
+    const composeFile =
+      ['compose.yaml', 'compose.yml', 'docker-compose.yaml', 'docker-compose.yml'].find((f) =>
+        existsSync(join(dir, f)),
+      ) ?? 'compose.yaml';
+    syncDiscoveredProject(deps.db, stacksDir, cfg.projectName, composeFile, null, now());
+
+    act.step('Validando compose');
+    const check = await validateCompose(composeRunner, dir, composeFile);
+    if (!check.ok) {
+      throw new Error(check.errors.join('; ') || 'compose inválido');
+    }
+
+    const useBuild = cfg.buildOnDeploy;
+    const upLabel = useBuild ? 'Compilando y desplegando versión anterior' : 'Desplegando versión anterior';
+    act.step(upLabel);
+    const upOut = await composeOp(composeRunner, dir, composeFile, 'up', [], useBuild ? ['--build'] : [], {
+      baseLabel: upLabel,
+      onUpdate: (l) => act.updateStep(l),
+    });
+    if (upOut) logs.push(upOut);
+
+    const logText = logs.filter(Boolean).join('\n');
+    finishDeployRun(
+      deps.db,
+      runId,
+      cfg.projectId,
+      { status: 'passed', commitSha: resolvedSha, commitMessage: commitMsg, log: logText },
+      now(),
+    );
+    act.done();
+    void notifyDeployResult(deps, {
+      projectName: cfg.projectName,
+      status: 'passed',
+      commitSha: resolvedSha,
+      commitMessage: commitMsg,
+    });
+    return { status: 'passed', runId, commitSha: resolvedSha };
+  } catch (e) {
+    const rawErrMsg = e instanceof ComposeError ? (e.output.trim().split('\n').pop() || e.message) : (e as Error).message;
+    if (e instanceof ComposeError && e.output) logs.push(e.output);
+    const logText = sanitizeOutput(logs.filter(Boolean).join('\n'));
+    const explained = await explainPortConflict(deps.docker, logText || rawErrMsg);
+    const errMsg = sanitizeOutput(explained ?? rawErrMsg);
+    finishDeployRun(
+      deps.db,
+      runId,
+      cfg.projectId,
+      { status: 'failed', commitSha: resolvedSha, commitMessage: commitMsg, error: errMsg, log: logText },
+      now(),
+    );
+    act.fail(explained ?? t('activity.project.deployFailed'), { error: errMsg, logTail: logText.slice(-4000) });
+    return { status: 'failed', runId, commitSha: resolvedSha, error: errMsg };
+  } finally {
+    locks.delete(lockKey);
+  }
+}
+
+/**
  * Checks all projects with polling enabled (`watch` = fast minutes, `scheduled` = calm hours)
- * and deploys any project whose remote HEAD commit changed.
+ * and deploys any project whose remote HEAD commit changed (git_compose) or whose OCI image
+ * has a newer digest in the registry (registry_image).
  */
 export async function pollProjectDeploysOnce(deps: DeployDeps): Promise<number> {
   if (!deps.config.stacksDir || !deps.compose) return 0;
@@ -579,7 +830,6 @@ export async function pollProjectDeploysOnce(deps: DeployDeps): Promise<number> 
   for (const cfg of configs) {
     if (cfg.pollMode === 'off') continue;
     if (cfg.lastStatus === 'running') continue;
-    if (cfg.strategy === 'registry_image') continue;
 
     const intervalMs =
       cfg.pollMode === 'watch'
@@ -589,6 +839,67 @@ export async function pollProjectDeploysOnce(deps: DeployDeps): Promise<number> 
     if (cfg.lastCheckedAt && now - cfg.lastCheckedAt < intervalMs) continue;
 
     touchDeployChecked(deps.db, cfg.projectId, now);
+
+    if (cfg.strategy === 'registry_image') {
+      if (!deps.docker) continue;
+      try {
+        const proj = findProjectByIdOrName(deps.db, cfg.projectId);
+        if (!proj) continue;
+        const containers = await deps.docker.listContainers().catch(() => []);
+        const normProj = cfg.projectName.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        const imageRefs = new Map<string, string | undefined>();
+        for (const c of containers) {
+          const p = (c.Labels?.['com.docker.compose.project'] ?? '').toLowerCase();
+          if (p === cfg.projectName.toLowerCase() || p === normProj) {
+            const ref = await resolveContainerImageRef(deps.docker, c);
+            if (ref && !ref.startsWith('sha256:') && !ref.startsWith('vigiarr-backup/')) {
+              if (!imageRefs.has(ref)) imageRefs.set(ref, c.ImageID);
+            }
+          }
+        }
+        if (imageRefs.size === 0 && deps.compose) {
+          try {
+            const dir = resolveProjectDir(deps.config.stacksDir, cfg.projectName);
+            const composeFile = ['compose.yaml', 'compose.yml', 'docker-compose.yaml', 'docker-compose.yml'].find((f) =>
+              existsSync(join(dir, f)),
+            );
+            if (composeFile) {
+              const eff = await effectiveConfig(deps.compose, dir, composeFile);
+              for (const svc of eff.services) {
+                if (svc.image && !svc.build && !imageRefs.has(svc.image)) {
+                  imageRefs.set(svc.image, undefined);
+                }
+              }
+            }
+          } catch {
+            /* ignore compose parse errors during poll */
+          }
+        }
+        const dockerDeps = { ...deps, docker: deps.docker } as AppDeps & { docker: NonNullable<typeof deps.docker> };
+        let hasUpdate = false;
+        for (const [img, localImageId] of imageRefs.entries()) {
+          const row = await checkImageNow(dockerDeps, img, now, deps.registryFetch ?? fetch, {
+            localImageId,
+            projectName: cfg.projectName,
+          });
+          if (row?.status === 'available') {
+            hasUpdate = true;
+            break;
+          }
+        }
+        if (hasUpdate) {
+          triggered++;
+          await runProjectAutoDeploy(deps, cfg.projectId, {
+            trigger: cfg.pollMode === 'watch' ? 'watch' : 'scheduled',
+            by: cfg.pollMode === 'watch' ? 'polling:watch' : 'polling:auto',
+          });
+        }
+      } catch {
+        /* registry unreachable; will retry on next interval */
+      }
+      continue;
+    }
+
     try {
       const remoteSha = await git.lsRemoteHead(cfg.repoUrl, cfg.branch, cfg.token, cfg.registryUser);
       if (!remoteSha) continue;

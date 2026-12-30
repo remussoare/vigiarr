@@ -1,7 +1,9 @@
 import { t } from '../../i18n/index.js';
 import { rmSync, existsSync } from 'node:fs';
+import { eq } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import type { User } from '../../users/repo.js';
+import { projects, projectDeploys, projectDeployRuns } from '../../db/schema.js';
 import { logAudit } from '../../audit/log.js';
 import { DockerBusyError, isInternal, isSelfContainer } from '../docker/actions.js';
 import { formatPullProgress } from '../docker/port.js';
@@ -383,6 +385,107 @@ export async function previewTechnicalRename(
     throw new FsConflictError('already_exists');
   }
   return { ok: true, warnings: [] };
+}
+
+export interface TechnicalRenameResult {
+  ok: true;
+  id: string;
+  oldName: string;
+  name: string;
+  path: string;
+  restarted: boolean;
+}
+
+/**
+ * Full technical rename of a stack folder:
+ * 1. Validates target name and absence of collisions (`previewTechnicalRename`).
+ * 2. Stops the stack (`compose down`) if it was running.
+ * 3. Atomically renames the folder on disk (`renameProjectDir`).
+ * 4. Updates `projects` (`name`, `path`) and `project_deploys`/`project_deploy_runs` (`projectName`).
+ * 5. Brings the stack back up (`compose up -d`) if it was running before.
+ */
+export async function executeTechnicalRename(
+  deps: Deps,
+  user: { id: number; username: string },
+  idOrName: string,
+  newFolderName: string,
+): Promise<TechnicalRenameResult> {
+  const cleanTarget = newFolderName.trim();
+  await previewTechnicalRename(deps, idOrName, cleanTarget);
+  const stacksDir = stacksOf(deps.config);
+  const now = deps.clock ? deps.clock() : Date.now();
+
+  let record = findProjectByIdOrName(deps.db, idOrName);
+  const oldFolder = record ? record.name : idOrName;
+  const summary = summarizeProject(stacksDir, oldFolder);
+  if (!summary) throw new FsNotFoundError('not_found');
+  if (!record) {
+    record = syncDiscoveredProject(deps.db, stacksDir, summary.name, summary.composeFile, summary.composeProjectName ?? null, now);
+  }
+
+  return await withLock(deps, oldFolder, async () => {
+    const oldDir = resolveProjectDir(stacksDir, oldFolder);
+    const composeFile = summary.composeFile;
+    const link = await linkage(deps, stacksDir, oldFolder, summary.mtime, {
+      composeProjectName: record!.composeProjectName,
+    });
+    const wasRunning = link.running > 0;
+
+    if (wasRunning && composeFile && deps.compose) {
+      await composeOp(deps.compose, oldDir, composeFile, 'down');
+    }
+
+    const newDir = renameProjectDir(stacksDir, oldFolder, cleanTarget);
+
+    deps.db.$client.transaction(() => {
+      deps.db
+        .update(projects)
+        .set({
+          name: cleanTarget,
+          path: newDir,
+          ...(record!.composeProjectName === oldFolder ? { composeProjectName: cleanTarget } : {}),
+          updatedAt: now,
+        })
+        .where(eq(projects.id, record!.id))
+        .run();
+
+      deps.db
+        .update(projectDeploys)
+        .set({ projectName: cleanTarget, updatedAt: now })
+        .where(eq(projectDeploys.projectId, record!.id))
+        .run();
+
+      deps.db
+        .update(projectDeployRuns)
+        .set({ projectName: cleanTarget })
+        .where(eq(projectDeployRuns.projectId, record!.id))
+        .run();
+    })();
+
+    if (wasRunning && composeFile && deps.compose) {
+      await composeOp(deps.compose, newDir, composeFile, 'up');
+    }
+
+    logAudit(
+      deps.db,
+      {
+        userId: user.id,
+        action: 'project.rename_folder',
+        target: `project:${record!.id}`,
+        details: { from: oldFolder, to: cleanTarget, restarted: wasRunning },
+      },
+      deps.clock,
+    );
+
+    return {
+      ok: true,
+      id: record!.id,
+      oldName: oldFolder,
+      name: cleanTarget,
+      path: newDir,
+      restarted: wasRunning,
+    };
+  });
 }
 
 

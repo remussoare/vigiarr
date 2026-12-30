@@ -42,13 +42,21 @@ export const SERVICES = [
   'seerr',
   'radarr',
   'sonarr',
+  'prowlarr',
   'cleanuparr',
   'jellyfin',
   'plex',
   'glances',
   'docker',
   'transmission',
+  'qbittorrent',
+  'sabnzbd',
   'homeassistant',
+  'mqtt',
+  'adguard',
+  'pihole',
+  'wg_easy',
+  'tailscale',
   'ollama',
   'openai',
   'claude',
@@ -59,11 +67,33 @@ export const SERVICES = [
 ] as const;
 export type ServiceId = (typeof SERVICES)[number];
 
+export const WolDeviceSchema = z.object({
+  id: z.string().min(1).max(64),
+  name: z.string().trim().min(1).max(80),
+  mac: z.string().trim().regex(/^(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i, 'invalid_mac'),
+  broadcastIp: z.string().trim().max(64).optional(),
+  port: z.number().int().min(1).max(65535).optional(),
+  hostToCheck: z.string().trim().max(128).optional(),
+});
+export type WolDevice = z.infer<typeof WolDeviceSchema>;
+
 export const AiConfigSchema = z.object({
   provider: z.enum(AI_PROVIDERS).default('auto'),
   model: z.string().default(''),
 });
 export type AiConfig = z.infer<typeof AiConfigSchema>;
+
+export const USER_MODULES = ['docker', 'servidor', 'multimedia', 'casa'] as const;
+export type UserModule = (typeof USER_MODULES)[number];
+
+export const UserPermissionsSchema = z.object({
+  modules: z.array(z.enum(USER_MODULES)).optional(),
+  canControlDocker: z.boolean().optional(),
+  canManageDownloads: z.boolean().optional(),
+  allowedZones: z.array(z.string()).nullable().optional(),
+  allowedCameras: z.array(z.string()).nullable().optional(),
+});
+export type UserPermissions = z.infer<typeof UserPermissionsSchema>;
 
 export interface PublicUser {
   id: number;
@@ -72,6 +102,7 @@ export interface PublicUser {
   theme: ThemeId;
   totpEnabled: boolean;
   seerrUserId: number | null;
+  permissions?: UserPermissions | null;
 }
 
 export const MIN_PASSWORD_LENGTH = 10;
@@ -89,7 +120,7 @@ export type DownloadStatus = z.infer<typeof DownloadStatusSchema>;
 export const DownloadItemSchema = z.object({
   id: z.string(),
   title: z.string(),
-  client: z.enum(['radarr', 'sonarr', 'transmission']),
+  client: z.enum(['radarr', 'sonarr', 'transmission', 'qbittorrent', 'sabnzbd']),
   progress: z.number().min(0).max(100),
   speedBytesPerSec: z.number().min(0),
   etaSeconds: z.number().min(0),
@@ -264,8 +295,37 @@ export const MediaOverviewResponseSchema = z.object({
   radarrUrl: z.string().optional(),
   sonarrUrl: z.string().optional(),
   transmissionUrl: z.string().optional(),
+  qbittorrentUrl: z.string().optional(),
+  sabnzbdUrl: z.string().optional(),
+  prowlarrUrl: z.string().optional(),
 });
 export type MediaOverviewResponse = z.infer<typeof MediaOverviewResponseSchema>;
+
+export const SeerrUserSchema = z.object({
+  id: z.number(),
+  displayName: z.string(),
+  email: z.string().optional(),
+  avatar: z.string().optional(),
+});
+export type SeerrUser = z.infer<typeof SeerrUserSchema>;
+
+export const SeerrRequestItemSchema = z.object({
+  id: z.number(),
+  status: z.number(),
+  mediaType: z.enum(['movie', 'tv']),
+  tmdbId: z.number(),
+  title: z.string(),
+  poster: z.string().optional(),
+  year: z.number().optional(),
+  requestedBy: z.object({
+    id: z.number(),
+    displayName: z.string(),
+  }),
+  createdAt: z.string(),
+  canCancel: z.boolean().optional(),
+  canModerate: z.boolean().optional(),
+});
+export type SeerrRequestItem = z.infer<typeof SeerrRequestItemSchema>;
 
 export const MediaSearchResponseSchema = z.object({
   library: z.array(MediaItemSchema),
@@ -532,6 +592,10 @@ export const RuleTriggerSchema = z.object({
   containerName: z.string().optional(),
   mount: z.string().optional(),
   threshold: z.number().optional(),
+  /** camera_detection: ONVIF detection kind ('any' | 'motion' | 'person' | 'vehicle' | 'line' | 'intrusion' | 'tamper'). */
+  detectionKind: z.enum(['any', 'motion', 'person', 'vehicle', 'line', 'intrusion', 'tamper']).optional(),
+  /** uptime_down / uptime_up: optional specific monitor id (empty = any monitor). */
+  monitorId: z.string().optional(),
   mediaSource: z.enum(['jellyfin', 'plex', 'radarr', 'sonarr', 'any']).optional(),
   mediaType: z.enum(['movie', 'tv', 'all']).optional(),
 });
@@ -566,12 +630,15 @@ export const CasaActionSchema = z.object({
 });
 export type CasaAction = z.infer<typeof CasaActionSchema>;
 
-/** What a notification button does: a device action, open a link, or nothing (just remove the buttons). */
+/** What a notification button does: a device action, Docker op, camera motion toggle, media torrent toggle, open a link, or nothing (just remove the buttons). */
 export const ButtonDoSchema = z.union([
   z.object({ kind: z.literal('dismiss') }),
   /** Open a link (accepts {{variables}}; empty = Vigiarr's public address). It does not go through Vigiarr: it does not expire nor count as a press. */
   z.object({ kind: z.literal('link'), url: z.string() }),
   CasaActionSchema.extend({ kind: z.literal('casa') }),
+  z.object({ kind: z.literal('docker'), container: z.string().min(1), op: z.enum(['start', 'stop', 'restart']) }),
+  z.object({ kind: z.literal('camera_motion'), scope: z.enum(['indoor', 'outdoor', 'all', 'camera']), cameraId: z.string().optional(), enabled: z.boolean() }),
+  z.object({ kind: z.literal('media_torrents'), pause: z.boolean() }),
 ]);
 export type ButtonDo = z.infer<typeof ButtonDoSchema>;
 
@@ -607,7 +674,20 @@ const RuleActionObject = z.object({
     'media_resume_torrents',
     'cleanup_run',
     'ntfy',
+    'delay',
+    'webhook',
+    'wol_wake',
   ]),
+  /** For `wol_wake`: Wake-on-LAN device id from settings.wolDevices. */
+  deviceId: z.string().optional(),
+  /** For `delay`: wait asynchronously between actions (1..3600 seconds). */
+  seconds: z.number().min(1).max(3600).optional(),
+  /** For `webhook`: HTTP(S) target URL (supports {{variables}}). */
+  url: z.string().optional(),
+  /** For `webhook`: HTTP method (default POST). */
+  method: z.enum(['GET', 'POST', 'PUT']).optional(),
+  /** For `webhook`: optional body payload (supports {{variables}}). */
+  body: z.string().optional(),
   alert: z
     .object({
       level: AlertLevelSchema.default('aviso'),
@@ -666,13 +746,30 @@ const RuleActionObject = z.object({
  * it is now a “Buttons” button with “Open a link”.
  */
 export const RuleActionSchema = z.preprocess((raw) => {
-  const a = raw as { telegram?: { button?: { label?: string; url?: string }; buttons?: unknown[] } } | null;
-  const b = a?.telegram?.button;
-  if (!a || typeof a !== 'object' || !a.telegram || !('button' in a.telegram)) return raw;
-  const { button: _old, ...rest } = a.telegram;
+  if (!raw || typeof raw !== 'object') return raw;
+  let obj = raw as Record<string, any>;
+  // Normalize nested delay/webhook objects into flat fields if provided that way.
+  if (obj.type === 'delay' && obj.delay && typeof obj.delay === 'object' && obj.seconds === undefined) {
+    const { delay, ...rest } = obj;
+    obj = { ...rest, seconds: delay.seconds };
+  }
+  if (obj.type === 'webhook' && obj.webhook && typeof obj.webhook === 'object' && obj.url === undefined) {
+    const { webhook, ...rest } = obj;
+    obj = { ...rest, url: webhook.url, method: webhook.method, body: webhook.body };
+  }
+  if (obj.type === 'webhook' && obj.method === undefined) {
+    obj = { ...obj, method: 'POST' };
+  }
+  if (obj.type === 'wol_wake' && obj.wol && typeof obj.wol === 'object' && obj.deviceId === undefined) {
+    const { wol, ...rest } = obj;
+    obj = { ...rest, deviceId: wol.deviceId };
+  }
+  const b = obj?.telegram?.button;
+  if (!obj.telegram || !('button' in obj.telegram)) return obj;
+  const { button: _old, ...rest } = obj.telegram;
   const link = b?.label?.trim() ? [{ label: b.label, do: { kind: 'link', url: b.url ?? '' } }] : [];
   const buttons = [...link, ...(Array.isArray(rest.buttons) ? rest.buttons : [])].slice(0, 3);
-  return { ...a, telegram: { ...rest, ...(buttons.length ? { buttons } : {}) } };
+  return { ...obj, telegram: { ...rest, ...(buttons.length ? { buttons } : {}) } };
 }, RuleActionObject);
 export type RuleAction = z.infer<typeof RuleActionObject>;
 

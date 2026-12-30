@@ -103,6 +103,17 @@
       "chatHome": "Home chat",
       "silent": "Silent"
     },
+    "delay": {
+      "seconds": "Wait seconds",
+      "hint": "Non-blocking pause before running the next action (1–3600 s)."
+    },
+    "webhook": {
+      "url": "Webhook URL",
+      "urlPlaceholder": "https://example.com/hook",
+      "method": "HTTP method",
+      "body": "Body (optional, supports {{variables}})",
+      "bodyPlaceholder": "{\"event\": \"{{regla}}\"}"
+    },
     "wait": {
       "hours_one": "{{count}} hour",
       "hours_other": "{{count}} hours",
@@ -484,6 +495,15 @@
     "deleted": "Automation deleted",
     "editNamed": "Edit {{name}}",
     "editRule": "Edit rule",
+    "testRule": "Test rule",
+    "testNamed": "Test {{name}}",
+    "testOk": "Test of “{{name}}” completed",
+    "testFail": "Test of “{{name}}” reported errors",
+    "runsTitle": "Recent runs",
+    "runsNamed": "Runs for {{name}}",
+    "runsEmpty": "No runs recorded yet.",
+    "runsStatusOk": "OK",
+    "runsStatusError": "Error",
     "empty": "There are no automations yet. Start with a template, the AI or “New rule”.",
     "lastTime": "Last time: {{when}}",
     "newRule": "New rule",
@@ -513,6 +533,7 @@
       "alert": "Vigiarr alert",
       "camera_motion": "Camera motion alerts",
       "cleanup_run": "Clean up with Cleanuparr",
+      "delay": "Wait (delay)",
       "device": "Do something with a device",
       "docker_restart": "Restart a container",
       "docker_start": "Start a container",
@@ -521,7 +542,8 @@
       "media_pause_torrents": "Pause downloads",
       "media_resume_torrents": "Resume downloads",
       "ntfy": "Send via ntfy",
-      "telegram": "Send a Telegram message"
+      "telegram": "Send a Telegram message",
+      "webhook": "Call a webhook"
     },
     "condition": {
       "device_state": "A device is in a state",
@@ -564,6 +586,9 @@
     "trigger": {
       "away": {
         "label": "Activity while the house is empty"
+      },
+      "camera_detection": {
+        "label": "An ONVIF camera detects something"
       },
       "cu_cleaned": {
         "hint": "maximum seeding time or ratio reached",
@@ -621,6 +646,12 @@
       },
       "time": {
         "label": "At a time"
+      },
+      "uptime_down": {
+        "label": "An uptime monitor goes down"
+      },
+      "uptime_up": {
+        "label": "An uptime monitor recovers"
       }
     },
     "triggerGroup": {
@@ -630,6 +661,10 @@
     "vars": {
       "away": {
         "device": "active sensors"
+      },
+      "camera_detection": {
+        "camera": "camera",
+        "kind": "detection kind"
       },
       "cu_cleaned": {
         "count": "how many",
@@ -701,6 +736,15 @@
         "room": "room",
         "state": "new state",
         "zone": "zone"
+      },
+      "uptime_down": {
+        "error": "error",
+        "monitor": "monitor",
+        "url": "URL"
+      },
+      "uptime_up": {
+        "monitor": "monitor",
+        "url": "URL"
       }
     }
   },
@@ -734,6 +778,7 @@
         "cameraMotionOn": "enables motion alerts on {{target}}",
         "casaIncomplete": "home action (incomplete)",
         "cleanupRun": "cleans up with Cleanuparr (no longer works: remove it)",
+        "delay": "waits {{seconds}} s",
         "dockerRestart": "restarts {{target}}",
         "dockerStart": "starts {{target}}",
         "dockerStop": "stops {{target}}",
@@ -744,6 +789,7 @@
         "resumeDownloads": "resumes downloads",
         "setting": "sets {{what}} of {{who}}{{value}}{{miss}}",
         "telegram": "sends a Telegram message{{silent}}{{extras}}",
+        "webhook": "calls webhook {{url}}",
         "verb": {
           "activate": "activates",
           "close": "closes",
@@ -763,6 +809,7 @@
         "cameraMotionOn": "Enable motion alerts on {{target}}",
         "casaIncomplete": "Home action (incomplete)",
         "cleanupRun": "Clean up with Cleanuparr (no longer works)",
+        "delay": "Wait {{seconds}} s",
         "dockerRestart": "Restart {{target}}",
         "dockerStart": "Start {{target}}",
         "dockerStop": "Stop {{target}}",
@@ -773,6 +820,7 @@
         "resumeDownloads": "Resume downloads",
         "setting": "Set {{what}} of {{who}}{{value}}{{miss}}",
         "telegram": "Send a Telegram message{{silent}}{{extras}}",
+        "webhook": "Webhook {{url}}",
         "verb": {
           "activate": "Activate",
           "close": "Close",
@@ -853,7 +901,12 @@
       "atMissing": "at a time (still to be chosen)",
       "awayAny": "there is motion or something opens while the house is empty",
       "awayDevice": "{{who}} triggers while the house is empty",
+      "cameraDetection": "{{who}} detects {{kind}}",
+      "cameraDetectionAny": "an ONVIF camera detects {{kind}}",
       "containerDown": "{{name}} goes down with an error",
+      "uptimeDown": "{{name}} goes down",
+      "uptimeUp": "{{name}} recovers",
+      "anyMonitor": "a monitor",
       "disk": "{{mount}} exceeds {{threshold}}%",
       "every": "every {{interval}}",
       "everyMissing": "every so often (interval missing)",
@@ -942,6 +995,24 @@
     "away": {
       "anySensor": "Any sensor",
       "onlySensor": "Only this sensor (optional)"
+    },
+    "cameraDetection": {
+      "camera": "ONVIF camera (optional)",
+      "anyCamera": "Any ONVIF camera",
+      "kind": "Detection kind",
+      "kinds": {
+        "any": "Any",
+        "motion": "Motion",
+        "person": "Person",
+        "vehicle": "Vehicle",
+        "line": "Line crossing",
+        "intrusion": "Intrusion",
+        "tamper": "Tampering"
+      }
+    },
+    "uptime": {
+      "monitor": "Monitor (optional)",
+      "anyMonitor": "Any monitor"
     },
     "container": "Container",
     "disk": {

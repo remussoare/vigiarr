@@ -10,7 +10,13 @@
     "cleanuparr": "API key (Cleanuparr › Settings)",
     "plex": "Plex token",
     "transmission": "Username:Password (if it has one)",
+    "qbittorrent": "Username:Password (empty for local bypass)",
     "homeassistant": "Long-lived access token",
+    "mqtt": "Username:Password (optional)",
+    "adguard": "Username:Password (Basic Auth)",
+    "pihole": "Password (v6) or API key (v5)",
+    "wgEasy": "wg-easy password",
+    "tailscale": "API Key / Bearer token",
     "apiKeyOptional": "API key (optional)",
     "openai": "API key (Bearer token)"
   },

@@ -82,7 +82,8 @@ export function More({ user, onLoggedOut }: { user: PublicUser; onLoggedOut: () 
   const shell = useOutletContext<ShellContext | undefined>();
   const running = useActivityRunning();
   const features = useFeatures();
-  const show = (f: 'docker' | 'servidor' | 'casa') => !features || features[f];
+  const allowedMods = user.role !== 'admin' && user.permissions?.modules ? new Set(user.permissions.modules) : null;
+  const show = (f: 'docker' | 'servidor' | 'casa') => (!features || features[f]) && (!allowedMods || allowedMods.has(f));
   async function logout() {
     await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
     onLoggedOut();

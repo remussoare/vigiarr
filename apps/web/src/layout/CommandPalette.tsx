@@ -61,7 +61,7 @@ export function CommandPalette({
   const entries = useMemo<Entry[]>(() => {
     if (!open) return [];
     const list: Entry[] = [];
-    const vis = visibleItems(isAdmin, 'rail', features);
+    const vis = visibleItems(isAdmin, 'rail', features, user.permissions);
     for (const item of vis) {
       const target = item.to ?? item.path;
       list.push({

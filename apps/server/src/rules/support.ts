@@ -19,8 +19,8 @@ export interface RuleCapabilities {
 }
 
 export const RULE_EVENTS: Record<RuleTriggerDomain, string[]> = {
-  casa: ['state_changed', 'numeric_state', 'everyone_away', 'everyone_left', 'someone_home', 'someone_left'],
-  servidor: ['disk_threshold'],
+  casa: ['state_changed', 'numeric_state', 'everyone_away', 'everyone_left', 'someone_home', 'someone_left', 'camera_detection'],
+  servidor: ['disk_threshold', 'uptime_down', 'uptime_up'],
   docker: ['container_down'],
   media: ['jellyfin_item_added', 'media_imported', 'radarr_imported', 'sonarr_imported', 'download_failed', ...CLEANUPARR_EVENTS],
   schedule: ['interval', 'time', 'sun'],
@@ -34,7 +34,16 @@ export function usesTransition(t: Pick<RuleTrigger, 'event' | 'from' | 'to' | 'f
 /** Triggers that are an instant (not a lasting state): their alert is an event sent once. */
 export function isEventTrigger(trigger: RuleTrigger): boolean {
   const { domain, event } = trigger;
-  return domain === 'media' || domain === 'schedule' || event === 'everyone_left' || event === 'someone_home' || event === 'someone_left' || usesTransition(trigger);
+  return (
+    domain === 'media' ||
+    domain === 'schedule' ||
+    event === 'everyone_left' ||
+    event === 'someone_home' ||
+    event === 'someone_left' ||
+    event === 'camera_detection' ||
+    event === 'uptime_up' ||
+    usesTransition(trigger)
+  );
 }
 
 export const RULE_CONDITIONS = ['presence', 'disk_percent', 'device_state', 'time_range', 'sun', 'numeric_state'] as const;
@@ -141,14 +150,17 @@ function casaActionProblems(a: { casa?: CasaAction }, casa?: CasaState | null): 
 /** Camera and buttons of Telegram, ntfy and Alert: each button's text, the camera and what each one does. */
 function notifyExtrasProblems(x: { camera?: string; poster?: boolean; buttons?: NotificationButton[]; buttonTtlMinutes?: number }, where: string, casa?: CasaState | null): string[] {
   const out: string[] = [];
-  if (x.camera?.trim() && !/^camera\.\S+$/.test(x.camera.trim())) out.push(t('rules.problems.notify.badCamera', { where }));
+  if (x.camera?.trim() && !/^(camera\.\S+|onvif:\S+)$/.test(x.camera.trim())) out.push(t('rules.problems.notify.badCamera', { where }));
   if (x.poster && x.camera?.trim()) out.push(t('rules.problems.notify.cameraAndPoster', { where }));
   if ((x.buttons?.length ?? 0) > 3) out.push(t('rules.problems.notify.tooManyButtons', { where }));
   if (x.buttonTtlMinutes !== undefined && !(Number.isInteger(x.buttonTtlMinutes) && x.buttonTtlMinutes >= 1 && x.buttonTtlMinutes <= 1440)) out.push(t('rules.problems.notify.buttonTtl'));
-  const hacer = (d: ButtonDo): string[] =>
-    d.kind === 'dismiss' ? []
-    : d.kind === 'link' ? (urlOk(d.url, true) ? [] : [t('rules.problems.notify.badLink', { where })])
-    : casaActionProblems({ casa: d }, casa).map((p) => t('rules.problems.notify.buttonPrefix', { where, problem: p }));
+  const hacer = (d: ButtonDo): string[] => {
+    if (d.kind === 'dismiss' || d.kind === 'media_torrents') return [];
+    if (d.kind === 'link') return urlOk(d.url, true) ? [] : [t('rules.problems.notify.badLink', { where })];
+    if (d.kind === 'docker') return d.container?.trim() ? [] : [t('rules.problems.action.dockerNoContainer')];
+    if (d.kind === 'camera_motion') return d.scope === 'camera' && !d.cameraId?.trim() ? [t('rules.problems.action.cameraMotionNoCamera')] : [];
+    return casaActionProblems({ casa: d }, casa).map((p) => t('rules.problems.notify.buttonPrefix', { where, problem: p }));
+  };
   for (const b of x.buttons ?? []) {
     if (!b.label?.trim()) out.push(t('rules.problems.notify.buttonNeedsLabel', { where }));
     out.push(...hacer(b.do));
@@ -217,6 +229,22 @@ export function ruleProblems(rule: AutomationRule, casa?: CasaState | null, caps
       const name = a.docker?.containerName?.trim() ?? '';
       const fallen = !name || name === FALLEN_CONTAINER;
       if (fallen && !triggers.some((trg) => trg.event === 'container_down')) out.push(t('rules.problems.action.dockerNoContainer'));
+    }
+    if (a.type === 'delay') {
+      const s = a.seconds;
+      if (typeof s !== 'number' || !Number.isFinite(s) || s < 1 || s > 3600) {
+        out.push(t('rules.problems.action.delayRange'));
+      }
+    }
+    if (a.type === 'webhook') {
+      if (!a.url?.trim() || !urlOk(a.url, true)) {
+        out.push(t('rules.problems.action.webhookUrl'));
+      }
+    }
+    if (a.type === 'wol_wake') {
+      if (!a.deviceId?.trim()) {
+        out.push(t('rules.problems.action.wolNoDevice'));
+      }
     }
   }
   return out;

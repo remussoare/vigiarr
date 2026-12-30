@@ -19,6 +19,9 @@ const LABEL_TYPES: Record<RuleAction['type'], true> = {
   media_pause_torrents: true,
   media_resume_torrents: true,
   cleanup_run: true,
+  delay: true,
+  webhook: true,
+  wol_wake: true,
 };
 
 export interface TestResult { label: string; ok: boolean; detail: string }
@@ -44,6 +47,10 @@ export async function testRule(deps: AppDeps, rule: AutomationRule): Promise<Tes
       const n = action.alert?.buttons?.length ?? 0;
       const extras = [action.alert?.poster ? posterNote : '', action.alert?.camera ? t('rules.test.cameraPhoto') : '', n ? t('rules.test.buttons', { count: n }) : ''].filter(Boolean).join(t('rules.test.and'));
       out.push({ label, ok: true, detail: t('rules.test.wouldLookLike', { title: fill(action.alert?.title ?? '', vars), extras: extras ? t('rules.test.withExtras', { extras }) : '' }) });
+      continue;
+    }
+    if (action.type === 'delay') {
+      out.push({ label, ok: true, detail: t('rules.test.delaySkipped', { seconds: action.seconds ?? 1 }) });
       continue;
     }
     // Test messages are distinguishable from real ones.
@@ -108,6 +115,11 @@ function sampleVars(deps: AppDeps, rule: AutomationRule, casa: ReturnType<typeof
     Object.assign(v, { trabajo: t('rules.sample.job'), cantidad: '2' });
   } else if (trg.domain === 'media') {
     Object.assign(v, { title: t('rules.sample.mediaTitle'), year: String(d.getFullYear()), type: t('rules.media.movie'), source: 'Jellyfin', sinopsis: t('rules.sample.synopsis'), nota: '7.5', enlace: 'https://jellyfin.example/web/#/details?id=prueba' });
+  } else if (trg.event === 'camera_detection') {
+    const dev = trg.entityId ? casa?.devices[trg.entityId] : undefined;
+    Object.assign(v, { camera: dev?.name ?? 'Camera', device: dev?.name ?? 'Camera', kind: trg.detectionKind && trg.detectionKind !== 'any' ? trg.detectionKind : 'person', tipo: trg.detectionKind && trg.detectionKind !== 'any' ? trg.detectionKind : 'person' });
+  } else if (trg.event === 'uptime_down' || trg.event === 'uptime_up') {
+    Object.assign(v, { monitor: 'Service', device: 'Service', url: 'https://example.com', error: trg.event === 'uptime_down' ? 'Timeout' : '', status: trg.event === 'uptime_down' ? 'down' : 'up' });
   } else if (trg.event === 'interval') {
     v.interval = String(trg.intervalSeconds ?? (trg.intervalMinutes ?? 60) * 60);
   }

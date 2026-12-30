@@ -26,6 +26,7 @@ import { casaRoutes } from './routes/casa.js';
 import { adminCasaRoutes } from './routes/admin-casa.js';
 import { adminNotificationRoutes } from './routes/admin-notifications.js';
 import { adminMonitorRoutes } from './routes/admin-monitors.js';
+import { adminBackupRoutes } from './routes/admin-backups.js';
 import { adminRulesRoutes } from './routes/admin-rules.js';
 import { avisosRoutes } from './routes/avisos.js';
 import { ntfyHookRoutes } from './botones/ntfy.js';
@@ -48,6 +49,7 @@ import { createMediaWatcher, type MediaWatcher } from './media/realtime.js';
 import { createMediaService } from './media/service.js';
 import type { IMediaService } from './media/types.js';
 import type { HaPort } from './casa/ha-types.js';
+import type { MqttBridgePort } from './casa/mqtt-bridge.js';
 import type { Go2RtcPort } from './casa/go2rtc.js';
 import { createOnvifMotionWatcher, type OnvifMotionPort } from './casa/onvif-motion.js';
 import { stopAllOnvifRecordings } from './casa/onvif-events.js';
@@ -96,6 +98,10 @@ export interface AppDeps {
   mediaWatcher?: MediaWatcher;
   /** Connection to Home Assistant (real, or simulated in the demo). Without it, Home is left unconfigured. */
   ha?: HaPort;
+  /** Optional direct MQTT / Zigbee2MQTT bridge (works standalone without Home Assistant). */
+  mqtt?: MqttBridgePort;
+  /** Optional fetch injection for home network DNS/VPN adapters (AdGuard, Pi-hole, Tailscale, wg-easy). */
+  networkFetch?: typeof fetch;
   /** Embedded or external go2rtc streaming manager for native ONVIF cameras. */
   go2rtc?: Go2RtcPort;
   /** Optional fetch injection for ONVIF camera tests. */
@@ -116,6 +122,8 @@ export interface AppDeps {
   git?: GitPort;
   /** Background Git polling loop for Auto-Deploy (enabled by default, disable in unit tests if needed). */
   deployPolling?: boolean;
+  /** Optional fetch injection for Vigiarr Vault backup destinations (WebDAV/S3) in tests. */
+  backupFetch?: typeof fetch;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -130,9 +138,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (!reply.hasHeader('Content-Security-Policy')) {
       reply.header(
         'Content-Security-Policy',
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org https://cdn.jsdelivr.net; media-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org https://cdn.jsdelivr.net; media-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
       );
     }
+    reply.header('Permissions-Policy', 'geolocation=(), payment=(), usb=(), microphone=(self), camera=()');
     // HSTS only if the request arrived over https (req.protocol honors X-Forwarded-Proto from trusted proxies).
     if (req.protocol === 'https') reply.header('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
     reply.header('X-Content-Type-Options', 'nosniff');
@@ -200,6 +209,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     deps.alertsRealtime?.stop();
     deps.onvifMotion?.stop();
     stopAllOnvifRecordings();
+    deps.mqtt?.stop();
     stopCasa();
     stopButtons();
     stopDeployPoller();
@@ -236,6 +246,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           await admin.register(adminCasaRoutes, deps);
           await admin.register(adminNotificationRoutes, deps);
           await admin.register(adminMonitorRoutes, deps);
+          await admin.register(adminBackupRoutes, deps);
           await admin.register(adminRulesRoutes, deps);
         },
         { prefix: '/admin' },
@@ -255,6 +266,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       setHeaders: (reply, filePath) => {
         if (filePath.includes('/assets/') || filePath.includes('\\assets\\')) {
           reply.header('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (filePath.endsWith('sw.js')) {
+          reply.header('Cache-Control', 'no-cache');
         } else if (!filePath.endsWith('.html')) {
           reply.header('Cache-Control', 'public, max-age=3600');
         }

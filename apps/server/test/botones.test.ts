@@ -437,7 +437,7 @@ describe('Alert in Vigiarr', () => {
     const img = await s.app.inject({ method: 'GET', url: a.photoUrl!, headers: { cookie } });
     expect(img.statusCode).toBe(200);
     expect(img.headers['content-type']).toContain('image/');
-    expect(img.headers['content-security-policy']).toBe('sandbox');
+    expect(img.headers['content-security-policy']).toBe("default-src 'none'; sandbox");
     expect(img.headers['x-content-type-options']).toBe('nosniff');
     expect((await s.app.inject({ method: 'GET', url: '/api/avisos/foto/..%2F..%2Fetc', headers: { cookie } })).statusCode).toBe(404);
     // press

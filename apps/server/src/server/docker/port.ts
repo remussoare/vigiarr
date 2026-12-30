@@ -126,6 +126,10 @@ export interface DockerPort {
   logs(id: string, opts: { tail: number; follow: boolean; since?: number }): Promise<Readable>;
   /** Interactive session (docker exec with TTY): input/output stream and resize. */
   exec(id: string, opts: { cmd: string[]; tty: boolean }): Promise<ExecSession>;
+  /** Reads a path inside a container (even stopped) as a tar stream (Docker Archive API). */
+  getArchive?(id: string, path: string): Promise<NodeJS.ReadableStream>;
+  /** Extracts a tar buffer into a container directory (even stopped) (Docker Archive API). */
+  putArchive?(id: string, path: string, tar: Buffer): Promise<void>;
   events(onEvent: (e: DockerEvent) => void): () => void;
   pull(ref: string, onProgress?: (p: PullProgress) => void): Promise<void>;
   inspectImage(ref: string): Promise<ImageInfo | null>;

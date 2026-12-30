@@ -82,6 +82,12 @@ export class DockerodePort implements DockerPort {
     const stream = (await ex.start({ hijack: true, stdin: true, Tty: opts.tty })) as unknown as import('node:stream').Duplex;
     return { stream, resize: async (cols: number, rows: number) => void (await ex.resize({ w: cols, h: rows })) };
   }
+  async getArchive(id: string, path: string): Promise<NodeJS.ReadableStream> {
+    return (await this.d.getContainer(id).getArchive({ path })) as unknown as NodeJS.ReadableStream;
+  }
+  async putArchive(id: string, path: string, tar: Buffer): Promise<void> {
+    await this.d.getContainer(id).putArchive(tar, { path });
+  }
   events(onEvent: (e: DockerEvent) => void) {
     let stream: (NodeJS.ReadableStream & { destroy?: () => void }) | undefined;
     let closed = false;

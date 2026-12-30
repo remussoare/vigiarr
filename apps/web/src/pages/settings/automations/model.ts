@@ -8,7 +8,7 @@ import type { Kind } from '../../casa/types';
 const tr = (key: string, params?: Record<string, unknown>): string => i18n.t(`automations:model.${key}`, params);
 
 /** What the engine can do (same as apps/server/src/rules/support.ts). */
-export type TriggerKey = 'state' | 'numeric' | 'time' | 'sun' | 'interval' | 'left' | 'home' | 'gone' | 'away' | 'disk' | 'down' | 'media' | 'download_failed' | 'cu_removed' | 'cu_cleaned' | 'cu_strikes' | 'cu_unhealthy' | 'cu_job';
+export type TriggerKey = 'state' | 'numeric' | 'time' | 'sun' | 'interval' | 'left' | 'home' | 'gone' | 'away' | 'camera_detection' | 'disk' | 'uptime_down' | 'uptime_up' | 'down' | 'media' | 'download_failed' | 'cu_removed' | 'cu_cleaned' | 'cu_strikes' | 'cu_unhealthy' | 'cu_job';
 
 export interface TriggerType {
   key: TriggerKey;
@@ -40,7 +40,10 @@ export const TRIGGER_TYPES: TriggerType[] = [
   { key: 'home', icon: 'login', category: 'casa', make: () => ({ domain: 'casa', event: 'someone_home' }) },
   { key: 'gone', icon: 'directions_walk', category: 'casa', make: () => ({ domain: 'casa', event: 'someone_left' }) },
   { key: 'away', icon: 'shield', category: 'seguridad', make: () => ({ domain: 'casa', event: 'everyone_away' }) },
+  { key: 'camera_detection', icon: 'videocam', category: 'seguridad', make: () => ({ domain: 'casa', event: 'camera_detection', detectionKind: 'any' }) },
   { key: 'disk', icon: 'hard_drive', category: 'servidor', make: () => ({ domain: 'servidor', event: 'disk_threshold', threshold: 90 }) },
+  { key: 'uptime_down', icon: 'language', category: 'servidor', make: () => ({ domain: 'servidor', event: 'uptime_down' }) },
+  { key: 'uptime_up', icon: 'language', category: 'servidor', make: () => ({ domain: 'servidor', event: 'uptime_up' }) },
   { key: 'down', icon: 'deployed_code', category: 'docker', make: () => ({ domain: 'docker', event: 'container_down' }) },
   { key: 'media', icon: 'movie', category: 'media', group: 'media', make: () => ({ domain: 'media', event: 'jellyfin_item_added', mediaSource: 'jellyfin', mediaType: 'all' }) },
   { key: 'download_failed', icon: 'error', category: 'media', group: 'media', hint: true, make: () => ({ domain: 'media', event: 'download_failed', mediaSource: 'any' }) },
@@ -77,7 +80,10 @@ export const TRIGGER_VARS: Record<TriggerKey, { v: string; k: string }[]> = {
   home: [{ v: '{{device}}', k: 'home.device' }],
   gone: [{ v: '{{device}}', k: 'gone.device' }],
   away: [{ v: '{{device}}', k: 'away.device' }],
+  camera_detection: [{ v: '{{camera}}', k: 'camera_detection.camera' }, { v: '{{kind}}', k: 'camera_detection.kind' }],
   disk: [{ v: '{{mount}}', k: 'disk.mount' }, { v: '{{percent}}', k: 'disk.percent' }, { v: '{{threshold}}', k: 'disk.threshold' }],
+  uptime_down: [{ v: '{{monitor}}', k: 'uptime_down.monitor' }, { v: '{{url}}', k: 'uptime_down.url' }, { v: '{{error}}', k: 'uptime_down.error' }],
+  uptime_up: [{ v: '{{monitor}}', k: 'uptime_up.monitor' }, { v: '{{url}}', k: 'uptime_up.url' }],
   down: [{ v: '{{container}}', k: 'down.container' }, { v: '{{state}}', k: 'down.state' }],
   media: [{ v: '{{title}}', k: 'media.title' }, { v: '{{year}}', k: 'media.year' }, { v: '{{type}}', k: 'media.type' }, { v: '{{source}}', k: 'media.source' }, { v: '{{sinopsis}}', k: 'media.synopsis' }, { v: '{{nota}}', k: 'media.rating' }, { v: '{{enlace}}', k: 'media.link' }],
   download_failed: [{ v: '{{title}}', k: 'download_failed.title' }, { v: '{{motivo}}', k: 'download_failed.reason' }, { v: '{{origen}}', k: 'download_failed.origin' }, { v: '{{por}}', k: 'download_failed.by' }],
@@ -119,7 +125,7 @@ export const CONDITION_TYPES: { key: ConditionKey; icon: string; make: () => Rul
   { key: 'disk_percent', icon: 'hard_drive', make: () => ({ type: 'disk_percent', operator: '>=', value: 90 }) },
 ];
 
-export type ActionKey = 'alert' | 'telegram' | 'ntfy' | 'device' | 'lights_off' | 'camera_motion' | 'docker_restart' | 'docker_start' | 'docker_stop' | 'media_pause_torrents' | 'media_resume_torrents' | 'cleanup_run';
+export type ActionKey = 'alert' | 'telegram' | 'ntfy' | 'device' | 'lights_off' | 'camera_motion' | 'docker_restart' | 'docker_start' | 'docker_stop' | 'media_pause_torrents' | 'media_resume_torrents' | 'delay' | 'webhook' | 'cleanup_run';
 export const ACTION_TYPES: { key: ActionKey; icon: string }[] = [
   { key: 'alert', icon: 'notifications' },
   { key: 'telegram', icon: 'send' },
@@ -132,6 +138,8 @@ export const ACTION_TYPES: { key: ActionKey; icon: string }[] = [
   { key: 'docker_stop', icon: 'deployed_code' },
   { key: 'media_pause_torrents', icon: 'pause_circle' },
   { key: 'media_resume_torrents', icon: 'play_circle' },
+  { key: 'delay', icon: 'hourglass_empty' },
+  { key: 'webhook', icon: 'webhook' },
   { key: 'cleanup_run', icon: 'cleaning_services' },
 ];
 /** What is offered when adding an action: "Clean up with Cleanuparr" no longer (Cleanuparr offers no such command); rules that had it keep showing it. */
@@ -159,6 +167,10 @@ export function newAction(key: ActionKey, fallenOk = false): RuleAction {
     case 'docker_start':
     case 'docker_stop':
       return { type: key, docker: { containerName: fallenOk ? '{{container}}' : '', action: key === 'docker_restart' ? 'restart' : key === 'docker_start' ? 'start' : 'stop' } };
+    case 'delay':
+      return { type: 'delay', seconds: 30 };
+    case 'webhook':
+      return { type: 'webhook', url: '', method: 'POST' };
     default:
       return { type: key };
   }
@@ -197,8 +209,11 @@ export function triggerInfo(t: RuleTrigger, data: EditorData): CardInfo {
     case 'left':
     case 'home':
     case 'gone': subtitle = tr('subtitle.presence'); break;
-    case 'away': subtitle = tr('subtitle.security'); break;
-    case 'disk': subtitle = tr('subtitle.server'); break;
+    case 'away':
+    case 'camera_detection': subtitle = tr('subtitle.security'); break;
+    case 'disk':
+    case 'uptime_down':
+    case 'uptime_up': subtitle = tr('subtitle.server'); break;
     case 'down': subtitle = 'Docker'; break;
     case 'media':
     case 'download_failed': subtitle = tr('subtitle.media'); break;
@@ -252,6 +267,8 @@ export function actionInfo(a: RuleAction, data: EditorData): CardInfo {
     case 'docker_stop': return { icon: 'deployed_code', title, subtitle: 'Docker' };
     case 'media_pause_torrents': return { icon: 'pause_circle', title, subtitle: tr('subtitle.downloads') };
     case 'media_resume_torrents': return { icon: 'play_circle', title, subtitle: tr('subtitle.downloads') };
+    case 'delay': return { icon: 'hourglass_empty', title, subtitle: tr('subtitle.interval') };
+    case 'webhook': return { icon: 'webhook', title, subtitle: a.method ?? 'POST' };
     case 'cleanup_run': return { icon: 'cleaning_services', title, subtitle: tr('subtitle.cleanupDead') };
   }
 }

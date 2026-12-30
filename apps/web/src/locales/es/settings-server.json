@@ -75,7 +75,8 @@
     "title": "Copia de seguridad de Vigiarr",
     "hint": "Descarga una copia consistente en caliente de la base de datos de Vigiarr (ajustes, usuarios, cámaras, proyectos y reglas).",
     "download": "Descargar backup (.db)",
-    "downloading": "Generando copia…"
+    "downloading": "Generando copia…",
+    "vaultLink": "Abrir Vigiarr Vault (copias programadas)"
   },
   "sources": {
     "title": "Origen de métricas",

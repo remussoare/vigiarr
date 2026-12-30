@@ -312,7 +312,71 @@ const TABS: { id: Tab; labelKey: string; icon: string; admin?: boolean }[] = [
   { id: 'editar', labelKey: 'detail.tabs.edit', icon: 'edit', admin: true },
 ];
 
-function Logs({ name }: { name: string }) {
+interface AiDiagnosis {
+  cause: string;
+  fix: string;
+  provider?: string;
+  model?: string;
+}
+
+function AiDiagnoseBox({ name, logLines }: { name: string; logLines?: string[] }) {
+  const { t } = useTranslation('containers');
+  const diagnose = useMutation({
+    mutationFn: () =>
+      api<AiDiagnosis>('/admin/docker/diagnose', {
+        method: 'POST',
+        json: {
+          kind: 'container',
+          target: name,
+          ...(logLines?.length ? { logTail: logLines.slice(-60).join('\n') } : {}),
+        },
+      }),
+  });
+  const errCode = (diagnose.error as ApiError | null)?.code;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2 flex-wrap">
+        <button
+          type="button"
+          className="c-btn"
+          disabled={diagnose.isPending}
+          onClick={() => diagnose.mutate()}
+        >
+          <span className={`ms text-[16px] ${diagnose.isPending ? 'animate-spin' : ''}`} aria-hidden>
+            {diagnose.isPending ? 'progress_activity' : 'auto_awesome'}
+          </span>
+          {diagnose.isPending ? t('detail.logs.diagnosing') : t('detail.logs.diagnose')}
+        </button>
+      </div>
+      {diagnose.error && (
+        <p role="alert" className="text-xs text-error m-0">
+          {errCode === 'ai_not_configured' ? t('detail.logs.diagnosisNoAi') : (diagnose.error as ApiError).detail || t('detail.logs.diagnosisError')}
+        </p>
+      )}
+      {diagnose.data && (
+        <div className="rounded-xl border border-border bg-surface-2 p-3 flex flex-col gap-2 text-xs">
+          <div className="flex items-center gap-1.5 font-bold text-ink">
+            <span className="ms text-[16px] text-[var(--accent)]" aria-hidden>auto_awesome</span>
+            <span>{t('detail.logs.diagnosisTitle')}</span>
+            {diagnose.data.model && <span className="c-sub font-mono ml-auto">{diagnose.data.model}</span>}
+          </div>
+          <div>
+            <b className="text-muted block mb-0.5">{t('detail.logs.diagnosisCause')}</b>
+            <p className="m-0 text-ink whitespace-pre-wrap">{diagnose.data.cause}</p>
+          </div>
+          {diagnose.data.fix && (
+            <div>
+              <b className="text-muted block mb-0.5">{t('detail.logs.diagnosisFix')}</b>
+              <p className="m-0 text-ink whitespace-pre-wrap">{diagnose.data.fix}</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Logs({ name, isAdmin = false }: { name: string; isAdmin?: boolean }) {
   const { t } = useTranslation('containers');
   const logs = useQuery({ queryKey: ['server', 'logs', name], queryFn: () => api<{ lines: Line[] }>(`/server/containers/${encodeURIComponent(name)}/logs?tail=300`) });
   const { lines, state } = useLiveLogs(name, logs.data?.lines);
@@ -367,6 +431,7 @@ function Logs({ name }: { name: string }) {
           {t('detail.logs.download')}
         </button>
       </div>
+      {isAdmin && <AiDiagnoseBox name={name} logLines={lines.map((l) => l.text)} />}
       <pre ref={preRef} className="font-mono text-xs bg-surface-2 rounded-xl p-3 h-[60vh] overflow-auto whitespace-pre-wrap">
         {shown.map((l, i) => (
           <div key={i} style={{ color: l.stream === 'stderr' ? 'var(--error)' : undefined }}>
@@ -520,6 +585,11 @@ function Overview({ c, isAdmin, status, checking, onCheck, onUpdate }: { c: Cont
         </Stat>
         <Stat label={t('detail.overview.state')}><span className="c-sub"><StateDot c={c} />{lifeOf(c) ? ` · ${lifeOf(c)}` : ''}</span></Stat>
       </Card>
+      {isAdmin && (c.state === 'exited' || c.state === 'dead' || c.state === 'restarting' || c.health === 'unhealthy') && (
+        <Card className="!p-4">
+          <AiDiagnoseBox name={c.name} />
+        </Card>
+      )}
       {health && health.alerts.length > 0 && (
         <section aria-label={t('detail.overview.alertsAria')} className="bg-surface border border-border rounded-card p-4">
           <b className="text-[15px]">{t('detail.overview.alerts')}</b>
@@ -908,7 +978,7 @@ export function ContainerDetail({ isAdmin = false }: { isAdmin?: boolean }) {
         </nav>
       </Card>
       {tab === 'resumen' && (c ? <Overview c={c} isAdmin={isAdmin} status={updateStatus.data} checking={checkNow.isPending} onCheck={() => checkNow.mutate()} onUpdate={update} /> : <Card><p className="text-sm text-muted">{t('detail.loading')}</p></Card>)}
-      {tab === 'logs' && <Logs name={name} />}
+      {tab === 'logs' && <Logs name={name} isAdmin={isAdmin} />}
       {tab === 'archivos' && <ContainerFilesTab name={name} />}
       {tab === 'terminal' && <TerminalTab name={name} />}
       {tab === 'configuracion' && <Config s={sheet.data} name={name} isAdmin={isAdmin} />}

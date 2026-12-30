@@ -1,7 +1,7 @@
 import type { AutomationRule } from '@vigiarr/shared';
 import type { AppDeps } from '../app.js';
-import { buildCatalog, type Device, type Kind } from '../casa/catalog.js';
-import { loadOverrides } from '../casa/overrides.js';
+import type { Device, Kind } from '../casa/catalog.js';
+import { casaState } from '../casa/service.js';
 import { listConnections } from '../connections/store.js';
 import { getNotificationSettings } from '../notifications/store.js';
 import { listRules } from './store.js';
@@ -66,29 +66,33 @@ export async function buildAiContext(deps: AppDeps, prompt: string): Promise<AiC
   const lines: string[] = [];
   const devices = new Map<string, Device>();
 
-  if (deps.ha && deps.ha.status() !== 'unset') {
+  const cat = (() => {
     try {
-      const cat = buildCatalog(deps.ha.snapshot(), loadOverrides(deps.db), deps.ha.status());
-      for (const d of Object.values(cat.devices)) devices.set(d.id, d);
-      const zones = new Map(cat.floors.flatMap((f) => f.zones.map((z) => [z.id, z.name] as const)));
-      const zoneName = (id: string | null) => (id ? (zones.get(id) ?? '') : '');
-      lines.push('Floors and zones of the house:');
-      for (const f of cat.floors) {
-        const zs = f.zones.filter((z) => z.devices.length).map((z) => z.name);
-        if (zs.length) lines.push(`- ${f.name}${f.outdoor ? ' (outdoor)' : ''}: ${zs.join(', ')}`);
-      }
-      lines.push('', 'People (presence):');
-      lines.push(...(cat.people.length ? cat.people.map((p) => `- ${p.name}: ${p.home === true ? 'home' : p.home === false ? 'away' : 'unknown'}`) : ['(none)']));
-      const rel = relevantDevices(prompt, [...devices.values()], zoneName);
-      lines.push('', `Relevant Home Assistant devices (${rel.length} of ${devices.size}; use only these ids):`);
-      for (const d of rel) {
-        const extra = [d.attrs.deviceClass ? `class: ${d.attrs.deviceClass}` : '', zoneName(d.zone) ? `zone: ${zoneName(d.zone)}` : '',
-          ...(d.kind === 'climate' ? [['modes', d.caps.hvacModes], ['fan', d.caps.fanModes], ['swing', d.caps.swingModes], ['presets', d.caps.presetModes]].map(([n, l]) => ((l as string[] | undefined)?.length ? `${n}: ${(l as string[]).join('/')}` : '')) : []),
-        ].filter(Boolean).join(', ');
-        lines.push(`- ${d.id}: "${d.name}" (type: ${d.kind}, state: ${d.state}${extra ? `, ${extra}` : ''})`);
-      }
+      const st = casaState(deps);
+      return st.status !== 'unset' ? st : null;
     } catch {
-      lines.push('Home Assistant: not available right now.');
+      return null;
+    }
+  })();
+
+  if (cat) {
+    for (const d of Object.values(cat.devices)) devices.set(d.id, d);
+    const zones = new Map(cat.floors.flatMap((f) => f.zones.map((z) => [z.id, z.name] as const)));
+    const zoneName = (id: string | null) => (id ? (zones.get(id) ?? '') : '');
+    lines.push('Floors and zones of the house:');
+    for (const f of cat.floors) {
+      const zs = f.zones.filter((z) => z.devices.length).map((z) => z.name);
+      if (zs.length) lines.push(`- ${f.name}${f.outdoor ? ' (outdoor)' : ''}: ${zs.join(', ')}`);
+    }
+    lines.push('', 'People (presence):');
+    lines.push(...(cat.people.length ? cat.people.map((p) => `- ${p.name}: ${p.home === true ? 'home' : p.home === false ? 'away' : 'unknown'}`) : ['(none)']));
+    const rel = relevantDevices(prompt, [...devices.values()], zoneName);
+    lines.push('', `Relevant Home Assistant & ONVIF devices (${rel.length} of ${devices.size}; use only these ids):`);
+    for (const d of rel) {
+      const extra = [d.attrs.deviceClass ? `class: ${d.attrs.deviceClass}` : '', zoneName(d.zone) ? `zone: ${zoneName(d.zone)}` : '',
+        ...(d.kind === 'climate' ? [['modes', d.caps.hvacModes], ['fan', d.caps.fanModes], ['swing', d.caps.swingModes], ['presets', d.caps.presetModes]].map(([n, l]) => ((l as string[] | undefined)?.length ? `${n}: ${(l as string[]).join('/')}` : '')) : []),
+      ].filter(Boolean).join(', ');
+      lines.push(`- ${d.id}: "${d.name}" (type: ${d.kind}, state: ${d.state}${extra ? `, ${extra}` : ''})`);
     }
   } else {
     lines.push('Home Assistant: not connected (no home devices).');

@@ -32,5 +32,35 @@
   "device": {
     "unknown": "Unknown device",
     "other": "Other"
+  },
+  "push": {
+    "title": "Push notifications on this device",
+    "hint": "Receive native Vigiarr alerts directly in this browser or installed PWA, with no external apps required.",
+    "active": "Active",
+    "inactive": "Off",
+    "enable": "Enable notifications",
+    "disable": "Disable",
+    "test": "Send test notification",
+    "enabledMsg": "Push notifications enabled on this device.",
+    "disabledMsg": "Push notifications disabled on this device.",
+    "testSent": "Test notification sent.",
+    "testFailed": "Could not deliver the test notification.",
+    "denied": "Notification permission was denied by the browser.",
+    "unsupported": "This browser does not support Web Push notifications (on iOS, install Vigiarr to the Home Screen first).",
+    "error": "Could not configure Push notifications."
+  },
+  "passkeys": {
+    "title": "Passkeys (FaceID / TouchID)",
+    "hint": "Sign in without a password or TOTP codes using your device biometrics or a security key.",
+    "nameLabel": "Device name (optional)",
+    "namePlaceholder": "e.g. MacBook Pro, iPhone",
+    "add": "Add Passkey / FaceID / TouchID",
+    "added": "Passkey registered successfully.",
+    "cancelled": "Registration cancelled.",
+    "error": "Could not register the Passkey.",
+    "unsupported": "This browser does not support Passkeys (WebAuthn).",
+    "created": "Added {{when}}",
+    "lastUsed": "last used {{when}}",
+    "remove": "Remove"
   }
 }

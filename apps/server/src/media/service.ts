@@ -1,3 +1,4 @@
+import { and, eq } from 'drizzle-orm';
 import type {
   CalendarItem,
   CleanuparrNotice,
@@ -7,13 +8,15 @@ import type {
   MediaOverviewResponse,
   MediaSearchResponse,
   SeerrDiscoverItem,
+  SeerrRequestItem,
   ServiceId,
 } from '@vigiarr/shared';
 import type { AppDeps } from '../app.js';
+import { userMediaState } from '../db/schema.js';
 import { getConnection } from '../connections/store.js';
 import { getSettings } from '../settings/store.js';
 import { detectServiceContainer } from '../server/docker/service-detector.js';
-import type { IMediaService } from './types.js';
+import type { IMediaService, MediaUserContext } from './types.js';
 import { t } from '../i18n/index.js';
 import { LANGUAGES } from '@vigiarr/shared';
 import {
@@ -28,12 +31,17 @@ import {
 } from './mock-data.js';
 import { Readable } from 'node:stream';
 import {
+  approveSeerrRequest,
   cleanUrl,
+  declineSeerrRequest,
   deleteJellyfinItem,
+  deleteQbittorrentTorrent,
   deleteRadarrMovie,
   deleteRadarrMovieByTmdb,
   deleteRadarrQueueItem,
+  deleteSabnzbdItem,
   deleteSeerrRequest,
+  deleteSeerrRequestById,
   deleteSonarrQueueItem,
   deleteSonarrSeries,
   deleteSonarrSeriesByTitleOrTmdb,
@@ -42,11 +50,14 @@ import {
   fetchJellyfinItemMeta,
   fetchJellyfinRecentlyAdded,
   fetchPlexRecentlyAdded,
+  fetchQbittorrentTorrents,
   fetchRadarrCalendar,
   fetchRadarrMovies,
   fetchRadarrQueue,
   fetchRadarrFailures,
+  fetchSabnzbdQueue,
   fetchSeerrDiscover,
+  fetchSeerrRequests,
   fetchSeerrSection,
   fetchSeerrTrailer,
   fetchSeerrTrailers,
@@ -58,11 +69,19 @@ import {
   fetchSonarrSeriesSeasons,
   fetchTransmissionTorrents,
   monitorSonarrSeason,
+  pauseQbittorrentTorrent,
+  pauseSabnzbdItem,
   pauseTransmissionTorrent,
+  setAllQbittorrentTorrents,
+  setAllSabnzbdQueue,
   setAllTransmissionTorrents,
+  setQbittorrentTorrentsForMount,
+  setTransmissionPriority,
   setTransmissionTorrentsForMount,
   refreshJellyfinLibrary,
   requestSeerrMedia,
+  resumeQbittorrentTorrent,
+  resumeSabnzbdItem,
   resumeTransmissionTorrent,
   safeFetchJson,
   searchSeerr,
@@ -140,7 +159,18 @@ export class MediaService implements IMediaService {
     try {
       const lanHost = getSettings(this.deps.db).serverLanHost || 'localhost';
       const rawContainers = await this.deps.docker.listContainers().catch(() => []);
-      const services: ServiceId[] = ['radarr', 'sonarr', 'seerr', 'jellyfin', 'plex', 'cleanuparr', 'transmission'];
+      const services: ServiceId[] = [
+        'radarr',
+        'sonarr',
+        'seerr',
+        'jellyfin',
+        'plex',
+        'cleanuparr',
+        'transmission',
+        'qbittorrent',
+        'sabnzbd',
+        'prowlarr',
+      ];
       for (const s of services) {
         const detected = detectServiceContainer(rawContainers, s, lanHost);
         if (detected?.url) {
@@ -176,42 +206,77 @@ export class MediaService implements IMediaService {
   }
 
   private hasConfiguredServices(): boolean {
-    const services: ServiceId[] = ['radarr', 'sonarr', 'seerr', 'jellyfin', 'plex', 'cleanuparr', 'transmission'];
+    const services: ServiceId[] = [
+      'radarr',
+      'sonarr',
+      'seerr',
+      'jellyfin',
+      'plex',
+      'cleanuparr',
+      'transmission',
+      'qbittorrent',
+      'sabnzbd',
+      'prowlarr',
+    ];
     return services.some((s) => Boolean(this.getConn(s)));
+  }
+
+  private getUserWatchedMap(userId?: number): Map<string, boolean> {
+    const map = new Map<string, boolean>();
+    if (userId == null || !this.deps.db) return map;
+    try {
+      const rows = this.deps.db
+        .select()
+        .from(userMediaState)
+        .where(eq(userMediaState.userId, userId))
+        .all();
+      for (const r of rows) {
+        map.set(r.mediaId, Boolean(r.watched));
+      }
+    } catch {
+      /* ignore */
+    }
+    return map;
   }
 
   private mergeDownloads(
     rawRadarrDownloads: DownloadItem[],
     rawSonarrDownloads: DownloadItem[],
     rawTransmissionDownloads: DownloadItem[],
+    rawQbittorrentDownloads: DownloadItem[] = [],
+    rawSabnzbdDownloads: DownloadItem[] = [],
   ): DownloadItem[] {
     const norm = safeNorm;
 
     let filteredRadarrDownloads = rawRadarrDownloads;
     let filteredSonarrDownloads = rawSonarrDownloads;
-    const transmissionDownloads = rawTransmissionDownloads.map((d) => ({ ...d }));
+    const directDownloads = [
+      ...rawTransmissionDownloads.map((d) => ({ ...d })),
+      ...rawQbittorrentDownloads.map((d) => ({ ...d })),
+      ...rawSabnzbdDownloads.map((d) => ({ ...d })),
+    ];
 
-    if (transmissionDownloads.length > 0) {
-      const transmissionHashes = new Set<string>();
-      const transmissionNormNames = new Set<string>();
-      for (const tr of transmissionDownloads) {
-        if (tr.downloadId) transmissionHashes.add(tr.downloadId.toLowerCase());
-        if (tr.rawTitle) transmissionNormNames.add(norm(tr.rawTitle));
-        if (tr.title) transmissionNormNames.add(norm(tr.title));
+    if (directDownloads.length > 0) {
+      const directHashes = new Set<string>();
+      const directNormNames = new Set<string>();
+      for (const tr of directDownloads) {
+        if (tr.downloadId) directHashes.add(tr.downloadId.toLowerCase());
+        if (tr.rawTitle) directNormNames.add(norm(tr.rawTitle));
+        if (tr.title) directNormNames.add(norm(tr.title));
       }
 
-      const matchesTransmission = (arrItem: DownloadItem): boolean => {
-        if (arrItem.downloadId && transmissionHashes.has(arrItem.downloadId.toLowerCase())) {
+      const matchesDirectClient = (arrItem: DownloadItem): boolean => {
+        if (arrItem.downloadId && directHashes.has(arrItem.downloadId.toLowerCase())) {
           return true;
         }
-        if (arrItem.rawTitle && transmissionNormNames.has(norm(arrItem.rawTitle))) {
+        if (arrItem.rawTitle && directNormNames.has(norm(arrItem.rawTitle))) {
           return true;
         }
         const itemNorm = norm(arrItem.title);
-        if (itemNorm && transmissionNormNames.has(itemNorm)) {
+        if (itemNorm && directNormNames.has(itemNorm)) {
           return true;
         }
-        for (const tr of transmissionDownloads) {
+        for (const tr of directDownloads) {
           const tNorm = norm(tr.rawTitle || tr.title);
           if (itemNorm.length > 5 && tNorm.includes(itemNorm)) return true;
           if (tNorm.length > 5 && itemNorm.includes(tNorm)) return true;
@@ -227,8 +292,8 @@ export class MediaService implements IMediaService {
         return false;
       };
 
-      // Enrich Transmission download title with clean human-readable title from Radarr/Sonarr if matched
-      for (const tr of transmissionDownloads) {
+      // Enrich direct client download title with clean human-readable title from Radarr/Sonarr if matched
+      for (const tr of directDownloads) {
         const tHash = tr.downloadId?.toLowerCase();
         const tNorm = norm(tr.rawTitle || tr.title);
         const isSame = (arrItem: DownloadItem) => {
@@ -239,7 +304,6 @@ export class MediaService implements IMediaService {
         };
         const arrItems = [...rawSonarrDownloads, ...rawRadarrDownloads];
         const matchArr = arrItems.find(isSame);
-        // Radarr/Sonarr warning or error (blocked import…) moves to the download that is shown, which is the Transmission one.
         const problemArr = arrItems.find((a) => a.problem && isSame(a));
         if (problemArr) tr.problem = problemArr.problem;
         if (
@@ -251,16 +315,16 @@ export class MediaService implements IMediaService {
         }
       }
 
-      filteredRadarrDownloads = rawRadarrDownloads.filter((d) => !matchesTransmission(d));
-      filteredSonarrDownloads = rawSonarrDownloads.filter((d) => !matchesTransmission(d));
+      filteredRadarrDownloads = rawRadarrDownloads.filter((d) => !matchesDirectClient(d));
+      filteredSonarrDownloads = rawSonarrDownloads.filter((d) => !matchesDirectClient(d));
     }
 
-    return [...transmissionDownloads, ...filteredRadarrDownloads, ...filteredSonarrDownloads]
+    return [...directDownloads, ...filteredRadarrDownloads, ...filteredSonarrDownloads]
       .filter((d) => !this.cancelledIds.has(d.id))
       .map((d) => {
         const priority = this.localPriorities.get(d.id) || d.priority;
-        // Transmission reports live paused/downloading/seeding status directly; only apply local pause overlays to Arr items.
-        if (d.client === 'transmission') {
+        // Direct clients report live paused/downloading/seeding status; only apply local pause overlays to Arr items.
+        if (d.client === 'transmission' || d.client === 'qbittorrent' || d.client === 'sabnzbd') {
           return { ...d, priority };
         }
         const isPaused = this.allPaused || this.localPausedIds.has(d.id);
@@ -282,24 +346,40 @@ export class MediaService implements IMediaService {
     const radarrConn = this.getConn('radarr');
     const sonarrConn = this.getConn('sonarr');
     const transmissionConn = this.getConn('transmission');
+    const qbittorrentConn = this.getConn('qbittorrent');
+    const sabnzbdConn = this.getConn('sabnzbd');
 
-    const [radarrQueueRes, sonarrQueueRes, transmissionRes] = await Promise.allSettled([
+    const [radarrQueueRes, sonarrQueueRes, transmissionRes, qbittorrentRes, sabnzbdRes] = await Promise.allSettled([
       radarrConn ? fetchRadarrQueue(radarrConn, this.fetchImpl) : Promise.resolve([]),
       sonarrConn ? fetchSonarrQueue(sonarrConn, this.fetchImpl) : Promise.resolve([]),
       transmissionConn ? fetchTransmissionTorrents(transmissionConn, this.fetchImpl) : Promise.resolve([]),
+      qbittorrentConn ? fetchQbittorrentTorrents(qbittorrentConn, this.fetchImpl) : Promise.resolve([]),
+      sabnzbdConn ? fetchSabnzbdQueue(sabnzbdConn, this.fetchImpl) : Promise.resolve([]),
     ]);
 
     const rawRadarrDownloads = radarrQueueRes.status === 'fulfilled' ? radarrQueueRes.value : [];
     const rawSonarrDownloads = sonarrQueueRes.status === 'fulfilled' ? sonarrQueueRes.value : [];
     const rawTransmissionDownloads = transmissionRes.status === 'fulfilled' ? transmissionRes.value : [];
+    const rawQbittorrentDownloads = qbittorrentRes.status === 'fulfilled' ? qbittorrentRes.value : [];
+    const rawSabnzbdDownloads = sabnzbdRes.status === 'fulfilled' ? sabnzbdRes.value : [];
 
-    return this.mergeDownloads(rawRadarrDownloads, rawSonarrDownloads, rawTransmissionDownloads);
+    return this.mergeDownloads(
+      rawRadarrDownloads,
+      rawSonarrDownloads,
+      rawTransmissionDownloads,
+      rawQbittorrentDownloads,
+      rawSabnzbdDownloads,
+    );
   }
 
-  async getOverview(): Promise<MediaOverviewResponse> {
+  async getOverview(user?: MediaUserContext | number): Promise<MediaOverviewResponse> {
     await this.syncContainerConns();
+    const userId = typeof user === 'number' ? user : user?.userId;
+    const userWatched = this.getUserWatchedMap(userId);
     if (!this.hasConfiguredServices()) {
-      const allMock = [...this.mockRecentlyAdded];
+      const allMock = this.mockRecentlyAdded.map((m) =>
+        userWatched.has(m.id) ? { ...m, isWatched: userWatched.get(m.id) } : { ...m },
+      );
       const norm = safeNorm;
       const libraryByNormTitle = new Map<string, MediaItem>();
       for (const m of allMock) {
@@ -313,7 +393,7 @@ export class MediaService implements IMediaService {
       return {
         downloads: [...this.mockDownloads],
         calendar: [...this.mockCalendar],
-        recentlyAdded: [...this.mockRecentlyAdded],
+        recentlyAdded: allMock,
         trending: correlate(this.mockTrending),
         popular: correlate(this.mockPopular),
         upcomingMovies: correlate(this.mockUpcomingMovies),
@@ -329,6 +409,9 @@ export class MediaService implements IMediaService {
     const plexConn = this.getConn('plex');
     const cleanuparrConn = this.getConn('cleanuparr');
     const transmissionConn = this.getConn('transmission');
+    const qbittorrentConn = this.getConn('qbittorrent');
+    const sabnzbdConn = this.getConn('sabnzbd');
+    const prowlarrConn = this.getConn('prowlarr');
 
     // Calendar date window: from pastDaysCount to 35 days ahead
     const now = new Date();
@@ -347,6 +430,8 @@ export class MediaService implements IMediaService {
       radarrQueueRes,
       sonarrQueueRes,
       transmissionRes,
+      qbittorrentRes,
+      sabnzbdRes,
       radarrCalRes,
       sonarrCalRes,
       jellyfinRecentRes,
@@ -361,6 +446,8 @@ export class MediaService implements IMediaService {
       radarrConn ? fetchRadarrQueue(radarrConn, this.fetchImpl) : Promise.resolve([]),
       sonarrConn ? fetchSonarrQueue(sonarrConn, this.fetchImpl) : Promise.resolve([]),
       transmissionConn ? fetchTransmissionTorrents(transmissionConn, this.fetchImpl) : Promise.resolve([]),
+      qbittorrentConn ? fetchQbittorrentTorrents(qbittorrentConn, this.fetchImpl) : Promise.resolve([]),
+      sabnzbdConn ? fetchSabnzbdQueue(sabnzbdConn, this.fetchImpl) : Promise.resolve([]),
       radarrConn ? fetchRadarrCalendar(radarrConn, startIso, endIso, this.fetchImpl) : Promise.resolve([]),
       sonarrConn ? fetchSonarrCalendar(sonarrConn, startIso, endIso, this.fetchImpl) : Promise.resolve([]),
       jellyfinConn ? fetchJellyfinRecentlyAdded(jellyfinConn, this.fetchImpl) : Promise.resolve([]),
@@ -373,12 +460,20 @@ export class MediaService implements IMediaService {
       sonarrConn ? fetchSonarrFailures(sonarrConn, this.fetchImpl) : Promise.resolve([]),
     ]);
 
-    // 1. Process Downloads (prefer Transmission when active as it provides real-time speed & status)
+    // 1. Process Downloads (prefer direct download clients when active as they provide real-time speed & status)
     const rawRadarrDownloads = radarrQueueRes.status === 'fulfilled' ? radarrQueueRes.value : [];
     const rawSonarrDownloads = sonarrQueueRes.status === 'fulfilled' ? sonarrQueueRes.value : [];
     const rawTransmissionDownloads = transmissionRes.status === 'fulfilled' ? transmissionRes.value : [];
+    const rawQbittorrentDownloads = qbittorrentRes.status === 'fulfilled' ? qbittorrentRes.value : [];
+    const rawSabnzbdDownloads = sabnzbdRes.status === 'fulfilled' ? sabnzbdRes.value : [];
     const norm = safeNorm;
-    const combinedDownloads = this.mergeDownloads(rawRadarrDownloads, rawSonarrDownloads, rawTransmissionDownloads);
+    const combinedDownloads = this.mergeDownloads(
+      rawRadarrDownloads,
+      rawSonarrDownloads,
+      rawTransmissionDownloads,
+      rawQbittorrentDownloads,
+      rawSabnzbdDownloads,
+    );
 
     // 2. Process Calendar (releases from pastDaysCount up to 35 days)
     const rawRadarrCal = radarrCalRes.status === 'fulfilled' ? radarrCalRes.value : [];
@@ -471,10 +566,12 @@ export class MediaService implements IMediaService {
       };
     };
 
-    // Apply local watched status if toggled and enrich URLs
+    // Apply per-user persisted watched state (or fallback local watched status) and enrich URLs
     recentlyAdded = recentlyAdded.map((item) => {
       let current = item;
-      if (this.localWatchedIds.has(item.id)) {
+      if (userWatched.has(item.id)) {
+        current = { ...current, isWatched: userWatched.get(item.id) };
+      } else if (userId == null && this.localWatchedIds.has(item.id)) {
         current = { ...current, isWatched: this.localWatchedIds.get(item.id) };
       }
       return enrichUrls(current);
@@ -590,6 +687,9 @@ export class MediaService implements IMediaService {
       radarrUrl: radarrConn ? cleanUrl(radarrConn.url) : undefined,
       sonarrUrl: sonarrConn ? cleanUrl(sonarrConn.url) : undefined,
       transmissionUrl: transmissionConn ? cleanUrl(transmissionConn.url) : undefined,
+      qbittorrentUrl: qbittorrentConn ? cleanUrl(qbittorrentConn.url) : undefined,
+      sabnzbdUrl: sabnzbdConn ? cleanUrl(sabnzbdConn.url) : undefined,
+      prowlarrUrl: prowlarrConn ? cleanUrl(prowlarrConn.url) : undefined,
     };
   }
 
@@ -788,6 +888,14 @@ export class MediaService implements IMediaService {
       const transmissionConn = this.getConn('transmission');
       const torrentId = parseInt(id.replace('transmission:', ''), 10);
       if (transmissionConn) await pauseTransmissionTorrent(transmissionConn, torrentId, this.fetchImpl);
+    } else if (id.startsWith('qbittorrent:')) {
+      const qbitConn = this.getConn('qbittorrent');
+      const hash = id.slice('qbittorrent:'.length);
+      if (qbitConn) await pauseQbittorrentTorrent(qbitConn, hash, this.fetchImpl);
+    } else if (id.startsWith('sabnzbd:')) {
+      const sabConn = this.getConn('sabnzbd');
+      const nzoId = id.slice('sabnzbd:'.length);
+      if (sabConn) await pauseSabnzbdItem(sabConn, nzoId, this.fetchImpl);
     }
 
     this.localPausedIds.add(id);
@@ -810,6 +918,14 @@ export class MediaService implements IMediaService {
       const transmissionConn = this.getConn('transmission');
       const torrentId = parseInt(id.replace('transmission:', ''), 10);
       if (transmissionConn) await resumeTransmissionTorrent(transmissionConn, torrentId, this.fetchImpl);
+    } else if (id.startsWith('qbittorrent:')) {
+      const qbitConn = this.getConn('qbittorrent');
+      const hash = id.slice('qbittorrent:'.length);
+      if (qbitConn) await resumeQbittorrentTorrent(qbitConn, hash, this.fetchImpl);
+    } else if (id.startsWith('sabnzbd:')) {
+      const sabConn = this.getConn('sabnzbd');
+      const nzoId = id.slice('sabnzbd:'.length);
+      if (sabConn) await resumeSabnzbdItem(sabConn, nzoId, this.fetchImpl);
     }
 
     this.localPausedIds.delete(id);
@@ -826,6 +942,14 @@ export class MediaService implements IMediaService {
       if (!item) throw new Error(`Download with id ${id} not found`);
       item.priority = priority;
       return { ...item };
+    }
+
+    if (id.startsWith('transmission:')) {
+      const transmissionConn = this.getConn('transmission');
+      const torrentId = parseInt(id.replace('transmission:', ''), 10);
+      if (transmissionConn && Number.isFinite(torrentId)) {
+        await setTransmissionPriority(transmissionConn, torrentId, priority, this.fetchImpl);
+      }
     }
 
     this.localPriorities.set(id, priority);
@@ -848,6 +972,22 @@ export class MediaService implements IMediaService {
       const torrentId = parseInt(id.replace('transmission:', ''), 10);
       if (transmissionConn) {
         await deleteTransmissionTorrent(transmissionConn, torrentId, false, this.fetchImpl);
+      } else {
+        this.cancelledIds.add(id);
+      }
+    } else if (id.startsWith('qbittorrent:')) {
+      const qbitConn = this.getConn('qbittorrent');
+      const hash = id.slice('qbittorrent:'.length);
+      if (qbitConn) {
+        await deleteQbittorrentTorrent(qbitConn, hash, false, this.fetchImpl);
+      } else {
+        this.cancelledIds.add(id);
+      }
+    } else if (id.startsWith('sabnzbd:')) {
+      const sabConn = this.getConn('sabnzbd');
+      const nzoId = id.slice('sabnzbd:'.length);
+      if (sabConn) {
+        await deleteSabnzbdItem(sabConn, nzoId, this.fetchImpl);
       } else {
         this.cancelledIds.add(id);
       }
@@ -886,7 +1026,7 @@ export class MediaService implements IMediaService {
       return [...this.mockDownloads];
     }
 
-    // Real download clients (currently Transmission): if one fails, the error arrives with its name.
+    // Real download clients (Transmission, qBittorrent, SABnzbd): if one fails, the error arrives with its name.
     const fallos: string[] = [];
     const transmissionConn = this.getConn('transmission');
     if (transmissionConn) {
@@ -898,6 +1038,26 @@ export class MediaService implements IMediaService {
         }
       } catch (e) {
         fallos.push(`Transmission: ${(e as Error).message}`);
+      }
+    }
+    const qbittorrentConn = this.getConn('qbittorrent');
+    if (qbittorrentConn) {
+      try {
+        if (opts?.mount) {
+          await setQbittorrentTorrentsForMount(qbittorrentConn, opts.mount, pause, opts.knownMounts, this.fetchImpl);
+        } else {
+          await setAllQbittorrentTorrents(qbittorrentConn, pause, this.fetchImpl);
+        }
+      } catch (e) {
+        fallos.push(`qBittorrent: ${(e as Error).message}`);
+      }
+    }
+    const sabnzbdConn = this.getConn('sabnzbd');
+    if (sabnzbdConn && !opts?.mount) {
+      try {
+        await setAllSabnzbdQueue(sabnzbdConn, pause, this.fetchImpl);
+      } catch (e) {
+        fallos.push(`SABnzbd: ${(e as Error).message}`);
       }
     }
     if (fallos.length > 0) {
@@ -912,6 +1072,7 @@ export class MediaService implements IMediaService {
     tmdbId: number,
     mediaType: 'movie' | 'tv',
     seasons?: number[] | 'all',
+    user?: MediaUserContext,
   ): Promise<{ success: boolean }> {
     await this.syncContainerConns();
     this.cancelledRequestTmdbIds.delete(tmdbId);
@@ -919,7 +1080,14 @@ export class MediaService implements IMediaService {
     let ok = false;
     const seerrConn = this.getConn('seerr');
     if (seerrConn) {
-      ok = await requestSeerrMedia(seerrConn, tmdbId, mediaType, seasons, this.fetchImpl);
+      ok = await requestSeerrMedia(
+        seerrConn,
+        tmdbId,
+        mediaType,
+        seasons,
+        this.fetchImpl,
+        user?.seerrUserId,
+      );
     }
 
     if (mediaType === 'tv') {
@@ -951,8 +1119,91 @@ export class MediaService implements IMediaService {
     return { success: true };
   }
 
-  async toggleWatched(id: string): Promise<{ isWatched: boolean }> {
-    if (!this.hasConfiguredServices() || id.startsWith('rec-')) {
+  async listRequests(user?: MediaUserContext): Promise<{ connected: boolean; requests: SeerrRequestItem[] }> {
+    await this.syncContainerConns();
+    const seerrConn = this.getConn('seerr');
+    if (!seerrConn) return { connected: false, requests: [] };
+    const raw = await fetchSeerrRequests(seerrConn, this.fetchImpl);
+    const isAdmin = user?.role === 'admin';
+    const requests: SeerrRequestItem[] = raw.map((r) => ({
+      ...r,
+      canModerate: isAdmin,
+      canCancel:
+        isAdmin ||
+        (r.status === 1 &&
+          typeof user?.seerrUserId === 'number' &&
+          user.seerrUserId > 0 &&
+          r.requestedBy.id === user.seerrUserId),
+    }));
+    return { connected: true, requests };
+  }
+
+  async approveRequest(requestId: number): Promise<{ success: boolean }> {
+    await this.syncContainerConns();
+    const seerrConn = this.getConn('seerr');
+    if (!seerrConn) return { success: false };
+    const ok = await approveSeerrRequest(seerrConn, requestId, this.fetchImpl);
+    return { success: ok };
+  }
+
+  async declineRequest(requestId: number): Promise<{ success: boolean }> {
+    await this.syncContainerConns();
+    const seerrConn = this.getConn('seerr');
+    if (!seerrConn) return { success: false };
+    const ok = await declineSeerrRequest(seerrConn, requestId, this.fetchImpl);
+    return { success: ok };
+  }
+
+  async cancelSeerrRequestById(
+    requestId: number,
+    user?: MediaUserContext,
+  ): Promise<{ success: boolean; forbidden?: boolean }> {
+    await this.syncContainerConns();
+    const seerrConn = this.getConn('seerr');
+    if (!seerrConn) return { success: false };
+    if (user && user.role !== 'admin') {
+      const list = await fetchSeerrRequests(seerrConn, this.fetchImpl);
+      const target = list.find((r) => r.id === requestId);
+      const isOwnerPending =
+        target &&
+        target.status === 1 &&
+        typeof user.seerrUserId === 'number' &&
+        user.seerrUserId > 0 &&
+        target.requestedBy.id === user.seerrUserId;
+      if (!isOwnerPending) return { success: false, forbidden: true };
+    }
+    const ok = await deleteSeerrRequestById(seerrConn, requestId, this.fetchImpl);
+    return { success: ok };
+  }
+
+  async toggleWatched(id: string, userId?: number): Promise<{ isWatched: boolean }> {
+    const isMockMode = !this.hasConfiguredServices() || id.startsWith('rec-');
+    if (userId != null && this.deps.db) {
+      let mockItem: MediaItem | undefined;
+      if (isMockMode) {
+        mockItem = this.mockRecentlyAdded.find((m) => m.id === id);
+        if (!mockItem) throw new Error(`Media item with id ${id} not found`);
+      }
+      const existing = this.deps.db
+        .select()
+        .from(userMediaState)
+        .where(and(eq(userMediaState.userId, userId), eq(userMediaState.mediaId, id)))
+        .get();
+      const currentWatched = existing ? Boolean(existing.watched) : Boolean(mockItem?.isWatched ?? false);
+      const nextWatched = !currentWatched;
+      const now = (this.deps.clock ?? Date.now)();
+      this.deps.db
+        .insert(userMediaState)
+        .values({ userId, mediaId: id, watched: nextWatched, updatedAt: now })
+        .onConflictDoUpdate({
+          target: [userMediaState.userId, userMediaState.mediaId],
+          set: { watched: nextWatched, updatedAt: now },
+        })
+        .run();
+      return { isWatched: nextWatched };
+    }
+
+    if (isMockMode) {
       const item = this.mockRecentlyAdded.find((m) => m.id === id);
       if (!item) throw new Error(`Media item with id ${id} not found`);
       item.isWatched = !item.isWatched;
@@ -1424,7 +1675,33 @@ export class MediaService implements IMediaService {
   async cancelSeerrRequest(
     tmdbId: number,
     mediaType: 'movie' | 'tv',
+    user?: MediaUserContext,
   ): Promise<{ success: boolean }> {
+    const seerrConn = this.getConn('seerr');
+    if (seerrConn && user && user.role !== 'admin') {
+      // Family users can only cancel their own pending Seerr requests
+      const list = await fetchSeerrRequests(seerrConn, this.fetchImpl);
+      const mine = list.filter(
+        (r) =>
+          r.tmdbId === tmdbId &&
+          r.mediaType === mediaType &&
+          r.status === 1 &&
+          typeof user.seerrUserId === 'number' &&
+          user.seerrUserId > 0 &&
+          r.requestedBy.id === user.seerrUserId,
+      );
+      if (mine.length === 0) return { success: false };
+      let deleted = false;
+      for (const m of mine) {
+        if (await deleteSeerrRequestById(seerrConn, m.id, this.fetchImpl)) deleted = true;
+      }
+      if (deleted) {
+        this.requestedTmdbIds.delete(tmdbId);
+        this.cancelledRequestTmdbIds.add(tmdbId);
+      }
+      return { success: deleted };
+    }
+
     this.requestedTmdbIds.delete(tmdbId);
     this.cancelledRequestTmdbIds.add(tmdbId);
 
@@ -1441,7 +1718,6 @@ export class MediaService implements IMediaService {
       }
     }
 
-    const seerrConn = this.getConn('seerr');
     if (seerrConn) {
       await deleteSeerrRequest(seerrConn, tmdbId, mediaType, this.fetchImpl).catch(() => null);
     }

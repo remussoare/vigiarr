@@ -1,10 +1,11 @@
 import { t } from '../i18n/index.js';
-import { mkdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../app.js';
 import type { DockerPort } from '../server/docker/port.js';
+import { findPortOwners } from '../server/docker/port-conflict.js';
 import { dockerError } from './server.js';
 import { logAudit } from '../audit/log.js';
 import { discoverProjects, scanTree, stacksDirExists, stacksOf, summarizeProject } from '../server/projects/scanner.js';
@@ -24,7 +25,7 @@ import {
 } from '../server/projects/fs.js';
 import { listEnvVars, parseEnvVars } from '../server/projects/env.js';
 import { composeLogs, effectiveConfig, validateBuffer, validateCompose, type ComposeRunner } from '../server/projects/compose.js';
-import { buildProject, deleteProject, deployProject, previewTechnicalRename, renameProjectVisual, runProjectOperation } from '../server/projects/operations.js';
+import { buildProject, deleteProject, deployProject, executeTechnicalRename, previewTechnicalRename, renameProjectVisual, runProjectOperation } from '../server/projects/operations.js';
 import { linkage, type LinkCandidate, type LinkedContainer, type LinkedInfo } from '../server/projects/linkage.js';
 import { deleteProjectRecord, findProjectByIdOrName, syncDiscoveredProject } from '../server/projects/store.js';
 import {
@@ -37,7 +38,8 @@ import {
   toPublicDeployConfig,
   upsertDeployConfig,
 } from '../server/projects/deploy-store.js';
-import { createProjectFromGit, runProjectAutoDeploy } from '../server/projects/git-deploy.js';
+import { COMMIT_SHA_RE, createProjectFromGit, rollbackProjectDeploy, runProjectAutoDeploy } from '../server/projects/git-deploy.js';
+import { getStackTemplate, renderTemplateEnv, STACK_TEMPLATES } from '../server/projects/templates.js';
 import { getSettings } from '../settings/store.js';
 
 type Deps = AppDeps & { docker: DockerPort };
@@ -153,6 +155,101 @@ export async function adminProjectsRoutes(app: FastifyInstance, deps: Deps) {
         autoHours: s.deployAutoHours ?? 6,
       },
     };
+  });
+
+  // ---- Curated 1-Click Stack Templates ("Plantillas Vigiarr") ----
+  app.get('/projects/templates', async () => {
+    const templates = await Promise.all(
+      STACK_TEMPLATES.map(async (tpl) => {
+        const defaultPorts = await Promise.all(
+          tpl.defaultPorts.map(async (p) => {
+            const owners = await findPortOwners(deps.docker, p.defaultPort, p.proto);
+            return {
+              ...p,
+              inUse: owners.length > 0,
+              owners,
+            };
+          }),
+        );
+        return {
+          id: tpl.id,
+          name: tpl.name,
+          category: tpl.category,
+          icon: tpl.icon,
+          descriptionEs: tpl.descriptionEs,
+          descriptionEn: tpl.descriptionEn,
+          defaultPorts,
+          envVars: tpl.envVars,
+        };
+      }),
+    );
+    return { templates };
+  });
+
+  const FromTemplateBody = z.object({
+    templateId: z.string().trim().min(1).max(64),
+    name: z.string().trim().regex(PROJECT_NAME),
+    ports: z.record(z.string(), z.coerce.number().int().min(1).max(65535)).optional(),
+    env: z.record(z.string(), z.string().max(1024)).optional(),
+    deploy: z.boolean().optional(),
+  });
+
+  app.post('/projects/from-template', async (req, reply) => {
+    const b = FromTemplateBody.safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid_body' });
+    const tpl = getStackTemplate(b.data.templateId);
+    if (!tpl) return reply.code(404).send({ error: 'template_not_found' });
+
+    try {
+      const { envContent, resolvedPorts } = renderTemplateEnv(tpl, {
+        ports: b.data.ports,
+        env: b.data.env,
+      });
+
+      // Validate that none of the selected host ports are already occupied by another container
+      for (const rp of resolvedPorts) {
+        const owners = await findPortOwners(deps.docker, rp.port, rp.proto);
+        if (owners.length > 0) {
+          return reply.code(409).send({
+            error: 'port_conflict',
+            key: rp.key,
+            port: rp.port,
+            proto: rp.proto,
+            owners,
+          });
+        }
+      }
+
+      mkdirSync(stacksDir(), { recursive: true });
+      const root = realpathSync(stacksDir());
+      const dir = join(root, b.data.name);
+      if (existsSync(dir)) return reply.code(409).send({ error: 'name_taken' });
+      mkdirSync(dir);
+
+      writeFileSync(join(dir, 'docker-compose.yml'), tpl.composeYaml, { mode: 0o644 });
+      writeFileSync(join(dir, '.env'), envContent, { mode: 0o600 });
+
+      const rec = syncDiscoveredProject(deps.db, stacksDir(), b.data.name, 'docker-compose.yml', null, clock());
+      let runId: number | null = null;
+      if (b.data.deploy !== false && deps.compose) {
+        runId = await deployProject({ ...deps, config: { stacksDir: stacksDir() } }, req.user!, rec.name, {});
+      }
+
+      logAudit(
+        deps.db,
+        {
+          userId: req.user!.id,
+          action: 'project.create_template',
+          target: `project:${rec.name}`,
+          details: { templateId: tpl.id, ports: resolvedPorts },
+        },
+        clock,
+      );
+
+      return reply.code(201).send({ ok: true, id: rec.id, name: rec.name, templateId: tpl.id, runId });
+    } catch (e) {
+      return fsError(e, reply);
+    }
   });
 
   app.get('/projects/:name', async (req, reply) => {
@@ -481,6 +578,31 @@ export async function adminProjectsRoutes(app: FastifyInstance, deps: Deps) {
     }
   });
 
+  const RenameFolderBody = z
+    .object({
+      newFolderName: z.string().trim().min(1).max(128).optional(),
+      newDirectoryName: z.string().trim().min(1).max(128).optional(),
+    })
+    .refine((v) => !!(v.newFolderName || v.newDirectoryName), { message: 'invalid_body' });
+
+  app.post('/projects/:name/rename-folder', async (req, reply) => {
+    const p = Name.safeParse(req.params);
+    const b = RenameFolderBody.safeParse(req.body);
+    if (!p.success || !b.success) return reply.code(400).send({ error: 'invalid_body' });
+    const targetName = (b.data.newFolderName ?? b.data.newDirectoryName)!;
+    try {
+      const result = await executeTechnicalRename(
+        { ...deps, config: { stacksDir: stacksDir() } },
+        req.user!,
+        p.data.name,
+        targetName,
+      );
+      return reply.code(200).send(result);
+    } catch (e) {
+      return fsError(e, reply);
+    }
+  });
+
   const LogsQ = z.object({ service: z.string().max(100).optional(), tail: z.coerce.number().int().min(1).max(2000).optional() });
   app.get('/projects/:name/logs', async (req, reply) => {
     const p = Name.safeParse(req.params);
@@ -621,6 +743,21 @@ export async function adminProjectsRoutes(app: FastifyInstance, deps: Deps) {
     if (!p.success) return reply.code(404).send({ error: 'not_found' });
     const rec = findProjectByIdOrName(deps.db, p.data.name) ?? findProjectByIdOrName(deps.db, folderOf(p.data.name));
     if (!rec) return reply.code(404).send({ error: 'not_found' });
+    const q = (req.query ?? {}) as { async?: string };
+    const body = (req.body ?? {}) as { async?: boolean };
+    const isAsync = body.async === true || q.async === '1' || q.async === 'true';
+
+    if (isAsync) {
+      const cfg = getDeployConfig(deps.db, deps.config.secretKey, rec.id);
+      if (!cfg) return reply.code(404).send({ error: 'deploy_not_configured' });
+      void runProjectAutoDeploy(
+        { ...deps, config: { ...deps.config, stacksDir: stacksDir() } },
+        rec.id,
+        { trigger: 'manual', by: req.user!.username, userId: req.user!.id },
+      ).catch(() => undefined);
+      return reply.code(202).send({ status: 'queued', started: true });
+    }
+
     try {
       const res = await runProjectAutoDeploy(
         { ...deps, config: { ...deps.config, stacksDir: stacksDir() } },
@@ -631,6 +768,44 @@ export async function adminProjectsRoutes(app: FastifyInstance, deps: Deps) {
     } catch (e) {
       const msg = (e as Error).message;
       if (msg === 'deploy_not_configured') return reply.code(404).send({ error: msg });
+      return reply.code(500).send({ error: msg });
+    }
+  });
+
+  const RollbackDeployBody = z.object({
+    commitSha: z.string().trim().regex(COMMIT_SHA_RE),
+  });
+
+  app.post('/projects/:name/git-deploy/rollback', async (req, reply) => {
+    const p = Name.safeParse(req.params);
+    const b = RollbackDeployBody.safeParse(req.body);
+    if (!p.success) return reply.code(404).send({ error: 'not_found' });
+    if (!b.success) return reply.code(400).send({ error: 'invalid_commit_sha' });
+    const rec = findProjectByIdOrName(deps.db, p.data.name) ?? findProjectByIdOrName(deps.db, folderOf(p.data.name));
+    if (!rec) return reply.code(404).send({ error: 'not_found' });
+    try {
+      const res = await rollbackProjectDeploy(
+        { ...deps, config: { ...deps.config, stacksDir: stacksDir() } },
+        rec.id,
+        b.data.commitSha,
+        req.user!,
+      );
+      logAudit(
+        deps.db,
+        {
+          userId: req.user!.id,
+          action: 'project.git_deploy_rollback',
+          target: `project:${rec.name}`,
+          details: { commitSha: b.data.commitSha, status: res.status },
+        },
+        clock,
+      );
+      return reply.code(res.status === 'failed' ? 500 : 200).send(res);
+    } catch (e) {
+      const msg = (e as Error).message;
+      if (msg === 'deploy_not_configured') return reply.code(404).send({ error: msg });
+      if (msg === 'invalid_commit_sha') return reply.code(400).send({ error: msg });
+      if (msg === 'busy') return reply.code(409).send({ error: msg });
       return reply.code(500).send({ error: msg });
     }
   });

@@ -63,7 +63,7 @@ export async function avisosRoutes(app: FastifyInstance, deps: AppDeps) {
     if (!photo) return reply.code(404).send({ error: 'not_found' });
     return reply
       .header('Cache-Control', 'private, max-age=3600')
-      .header('Content-Security-Policy', 'sandbox')
+      .header('Content-Security-Policy', "default-src 'none'; sandbox")
       .header('X-Content-Type-Options', 'nosniff')
       .type(photo.contentType).send(photo.body);
   });

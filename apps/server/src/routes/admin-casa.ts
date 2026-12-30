@@ -41,8 +41,27 @@ const ADDABLE = new Set(['light', 'switch', 'cover', 'climate', 'media_player', 
 export async function adminCasaRoutes(app: FastifyInstance, deps: AppDeps) {
   const clock = deps.clock ?? Date.now;
 
-  /** All Home Assistant entities + native ONVIF cameras with their classification and the admin's settings. */
+  /** All Home Assistant entities + direct MQTT / Zigbee2MQTT devices + native ONVIF cameras with their classification and the admin's settings. */
   app.get('/casa/devices', async () => {
+    const ov = loadOverrides(deps.db);
+    const mqttList = (deps.mqtt?.getDevices() ?? []).map((d) => {
+      const o = ov.entities[d.id];
+      return {
+        id: d.id,
+        found: true,
+        name: o?.name || d.name,
+        autoName: d.name,
+        kind: o?.kind ?? d.kind,
+        autoKind: d.kind,
+        zone: o?.zone ?? 'mqtt_zigbee',
+        zoneName: o?.zone ?? 'MQTT / Zigbee',
+        autoVisible: true,
+        visible: o?.hidden !== 1,
+        hidden: o?.hidden ?? null,
+        isNew: false,
+        state: d.state,
+      };
+    });
     const onvifList = listOnvifCameras(deps.db)
       .filter((c) => c.enabled)
       .map((c) => ({
@@ -61,10 +80,10 @@ export async function adminCasaRoutes(app: FastifyInstance, deps: AppDeps) {
         state: 'idle',
       }));
     if (!deps.ha || deps.ha.status() === 'unset') {
-      return { status: onvifList.length ? 'connected' : 'unset', devices: onvifList };
+      const combined = [...mqttList, ...onvifList];
+      return { status: combined.length ? 'connected' : 'unset', devices: combined };
     }
     const snap = deps.ha.snapshot();
-    const ov = loadOverrides(deps.db);
     const cat = buildCatalog(snap, ov, deps.ha.status());
     const zoneName = new Map(cat.floors.flatMap((f) => f.zones).map((z) => [z.id, z.name]));
     const areaName = new Map(snap.areas.map((a) => [a.area_id, a.name]));
@@ -90,10 +109,11 @@ export async function adminCasaRoutes(app: FastifyInstance, deps: AppDeps) {
           state: snap.states[id].state,
         };
       });
+    const mqttIds = new Set(mqttList.map((m) => m.id));
     const orphans = Object.keys(ov.entities)
-      .filter((id) => !snap.states[id])
+      .filter((id) => !snap.states[id] && !mqttIds.has(id))
       .map((id) => ({ id, found: false, name: ov.entities[id].name ?? id, kind: ov.entities[id].kind ?? null, visible: false, hidden: ov.entities[id].hidden ?? null, isNew: false, zone: ov.entities[id].zone ?? null, zoneName: null, state: t('casa.device.notFound') }));
-    return { status: deps.ha.status(), devices: [...list, ...orphans, ...onvifList] };
+    return { status: deps.ha.status(), devices: [...list, ...mqttList, ...orphans, ...onvifList] };
   });
 
   /** Home Assistant areas as Vigiarr zones. */

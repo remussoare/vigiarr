@@ -3,8 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type ApiError } from '../../api';
-import { Button, Card, ErrorText } from '../../ui/kit';
+import { Button, Card, ErrorText, useConfirm } from '../../ui/kit';
 import { useFormat } from '../../i18n/useFormat';
+import { useActivityFeed } from '../../activity/useActivity';
 import {
   ProjectGitDeployModal,
   type ProjectDeployConfig,
@@ -24,12 +25,18 @@ export function DockerDeploys() {
   const fmt = useFormat();
   const qc = useQueryClient();
   const nav = useNavigate();
+  const { ask, dlg } = useConfirm();
+  const activity = useActivityFeed();
+
+  const hasActiveDeployActivity = activity.running.some(
+    (a) => (a.kind === 'project_deploy' || a.kind === 'rollback') && a.target?.startsWith('project:'),
+  );
 
   const q = useQuery({
     queryKey: ['admin', 'projects-deploys'],
     queryFn: () => api<DeploysOverview>('/admin/projects/deploys'),
     refetchInterval: (query) =>
-      query.state.data?.deploys?.some((d) => d.lastStatus === 'running') ? 3_000 : 15_000,
+      query.state.data?.deploys?.some((d) => d.lastStatus === 'running') || hasActiveDeployActivity ? 2_000 : 15_000,
   });
 
   const projectsQ = useQuery({
@@ -42,8 +49,35 @@ export function DockerDeploys() {
   const [showLinkPicker, setShowLinkPicker] = useState(false);
   const [showNewGit, setShowNewGit] = useState(false);
   const [expandedRunId, setExpandedRunId] = useState<number | null>(null);
+  const [diagTarget, setDiagTarget] = useState<string | null>(null);
+  const [diagResults, setDiagResults] = useState<Record<string, { cause: string; fix: string; model?: string; error?: string }>>({});
   const [runningProject, setRunningProject] = useState<string | null>(null);
+
+  const diagnoseDeploy = useMutation({
+    mutationFn: async ({ key, projectName, logTail }: { key: string; projectName: string; logTail?: string }) => {
+      setDiagTarget(key);
+      try {
+        const res = await api<{ cause: string; fix: string; model?: string }>('/admin/docker/diagnose', {
+          method: 'POST',
+          json: { kind: 'deploy', target: projectName, ...(logTail ? { logTail } : {}) },
+        });
+        return { key, res };
+      } finally {
+        setDiagTarget((cur) => (cur === key ? null : cur));
+      }
+    },
+    onSuccess: ({ key, res }) => {
+      setDiagResults((prev) => ({ ...prev, [key]: res }));
+    },
+    onError: (e, vars) => {
+      const code = (e as ApiError).code;
+      const msg = code === 'ai_not_configured' ? t('deploys.diagnosisNoAi') : (e as ApiError).detail || t('deploys.diagnosisError');
+      setDiagResults((prev) => ({ ...prev, [vars.key]: { cause: '', fix: '', error: msg } }));
+    },
+  });
+  const [rollingBackKey, setRollingBackKey] = useState<string | null>(null);
   const [runErr, setRunErr] = useState<string | null>(null);
+  const [runOk, setRunOk] = useState<string | null>(null);
 
   const [gitName, setGitName] = useState('');
   const [gitUrl, setGitUrl] = useState('');
@@ -51,6 +85,8 @@ export function DockerDeploys() {
   const [gitUser, setGitUser] = useState('');
   const [gitToken, setGitToken] = useState('');
   const [gitPollMode, setGitPollMode] = useState<'off' | 'watch' | 'scheduled'>('off');
+  const [showGitEnv, setShowGitEnv] = useState(false);
+  const [gitEnv, setGitEnv] = useState('');
   const [gitErr, setGitErr] = useState<string | null>(null);
 
   const invalidate = () =>
@@ -63,13 +99,51 @@ export function DockerDeploys() {
     mutationFn: async (projectName: string) => {
       setRunningProject(projectName);
       setRunErr(null);
+      setRunOk(null);
       try {
-        return await api<{ status?: string; error?: string }>(`/admin/projects/${encodeURIComponent(projectName)}/git-deploy/run`, { method: 'POST' });
+        return await api<{ status?: string; started?: boolean; error?: string }>(
+          `/admin/projects/${encodeURIComponent(projectName)}/git-deploy/run`,
+          { method: 'POST', json: { async: true } },
+        );
       } finally {
         setRunningProject((cur) => (cur === projectName ? null : cur));
       }
     },
-    onSuccess: () => void invalidate(),
+    onSuccess: (res) => {
+      if (res?.status === 'queued') {
+        setRunOk(t('detail.git.queued'));
+      }
+      void invalidate();
+    },
+    onError: (e) => {
+      setRunErr((e as ApiError).detail || (e as ApiError).message || t('detail.git.failed'));
+      void invalidate();
+    },
+  });
+
+  const rollbackRun = useMutation({
+    mutationFn: async ({ projectName, commitSha }: { projectName: string; commitSha: string }) => {
+      const key = `${projectName}:${commitSha}`;
+      setRollingBackKey(key);
+      setRunErr(null);
+      setRunOk(null);
+      try {
+        return await api<{ status: string; commitSha: string; error?: string }>(
+          `/admin/projects/${encodeURIComponent(projectName)}/git-deploy/rollback`,
+          { method: 'POST', json: { commitSha } },
+        );
+      } finally {
+        setRollingBackKey((cur) => (cur === key ? null : cur));
+      }
+    },
+    onSuccess: (res) => {
+      if (res.status === 'passed') {
+        setRunOk(t('detail.git.rolledBack', { sha: res.commitSha.slice(0, 7) }));
+      } else {
+        setRunErr(res.error || t('detail.git.failed'));
+      }
+      void invalidate();
+    },
     onError: (e) => {
       setRunErr((e as ApiError).detail || (e as ApiError).message || t('detail.git.failed'));
       void invalidate();
@@ -88,6 +162,7 @@ export function DockerDeploys() {
           token: gitToken.trim() || undefined,
           webhookEnabled: true,
           pollMode: gitPollMode,
+          ...(gitEnv.trim() ? { envContent: gitEnv } : {}),
         },
       }),
     onSuccess: (res) => {
@@ -103,6 +178,8 @@ export function DockerDeploys() {
       setGitUser('');
       setGitToken('');
       setGitPollMode('off');
+      setShowGitEnv(false);
+      setGitEnv('');
       setGitErr(null);
       if (res?.projectName) nav(`/docker/proyectos/${encodeURIComponent(res.projectName)}`);
     },
@@ -116,8 +193,18 @@ export function DockerDeploys() {
   const projectsList = projectsQ.data?.projects ?? [];
   const displayNameByFolder = new Map(projectsList.map((p) => [p.name, p.displayName || p.name]));
   const nameById = new Map(deploys.map((d) => [d.projectId, displayNameByFolder.get(d.projectName) || d.projectName]));
+  const deployById = new Map(deploys.map((d) => [d.projectId, d]));
+  const deployByName = new Map(deploys.map((d) => [d.projectName, d]));
   const configuredNames = new Set(deploys.map((d) => d.projectName));
   const unconfiguredProjects = projectsList.filter((p) => !configuredNames.has(p.name));
+  const activeStepByProject = new Map<string, string>();
+  for (const act of activity.running) {
+    if ((act.kind === 'project_deploy' || act.kind === 'rollback') && act.target?.startsWith('project:')) {
+      const pName = act.target.slice('project:'.length);
+      const lastStep = act.steps?.[act.steps.length - 1]?.label;
+      activeStepByProject.set(pName, lastStep || act.title);
+    }
+  }
 
   const onCreateSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -131,6 +218,7 @@ export function DockerDeploys() {
 
   return (
     <div className="flex flex-col gap-4 w-full min-w-0">
+      {dlg}
       {/* Header + Primary Actions */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
@@ -276,6 +364,30 @@ export function DockerDeploys() {
                 </select>
               </label>
             </div>
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                aria-expanded={showGitEnv}
+                onClick={() => setShowGitEnv((v) => !v)}
+                className="self-start inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-ink cursor-pointer"
+              >
+                <span aria-hidden className="ms text-[16px]">{showGitEnv ? 'expand_less' : 'expand_more'}</span>
+                <span>{t('deploys.envToggle')}</span>
+              </button>
+              {showGitEnv && (
+                <div className="flex flex-col gap-1">
+                  <textarea
+                    rows={4}
+                    value={gitEnv}
+                    onChange={(e) => setGitEnv(e.target.value)}
+                    placeholder={t('deploys.envPlaceholder')}
+                    aria-label={t('deploys.envToggle')}
+                    className="w-full rounded-xl bg-surface-2 border border-border px-3 py-2 text-xs font-mono text-ink resize-y"
+                  />
+                  <span className="c-sub !text-[11px]">{t('deploys.envHint')}</span>
+                </div>
+              )}
+            </div>
             {gitErr && <ErrorText>{gitErr}</ErrorText>}
             <div className="flex justify-end gap-2">
               <Button type="button" size="sm" variant="ghost" onClick={() => setShowNewGit(false)}>
@@ -289,6 +401,7 @@ export function DockerDeploys() {
         </Card>
       )}
       {runErr && <ErrorText>{runErr}</ErrorText>}
+      {runOk && <p className="text-xs text-ok font-medium m-0">{runOk}</p>}
 
       {/* Active Auto-Deploys */}
       <Card className="!p-4 flex flex-col gap-3">
@@ -338,6 +451,14 @@ export function DockerDeploys() {
                       {d.lastCommit ? ` · ${d.lastCommit.slice(0, 7)}` : ''}
                       {d.lastDeployedAt ? ` · ${fmt.dateTime(d.lastDeployedAt)}` : ''}
                     </div>
+                    {(activeStepByProject.get(d.projectName) || d.lastStatus === 'running') && (
+                      <div className="text-[11px] text-sky-400 flex items-center gap-1.5 mt-1 truncate">
+                        <span aria-hidden className="ms text-[14px] animate-spin">progress_activity</span>
+                        <span className="truncate">
+                          {activeStepByProject.get(d.projectName) ?? t('detail.git.status.running')}
+                        </span>
+                      </div>
+                    )}
                     {d.lastStatus === 'failed' && d.lastError && (
                       <div className="text-[11px] text-red-400 truncate mt-0.5">{d.lastError}</div>
                     )}
@@ -384,7 +505,17 @@ export function DockerDeploys() {
         ) : (
           <div className="flex flex-col divide-y divide-border">
             {runs.slice(0, 20).map((r) => {
+              const cfg = (r.projectId ? deployById.get(r.projectId) : undefined) ?? (r.projectName ? deployByName.get(r.projectName) : undefined);
               const projName = (r.projectId && nameById.get(r.projectId)) || r.projectName || r.projectId || '—';
+              const targetFolder = cfg?.projectName || r.projectName;
+              const canRollback =
+                !!cfg &&
+                cfg.strategy === 'git_compose' &&
+                r.status === 'passed' &&
+                !!r.commitSha &&
+                r.commitSha !== cfg.lastCommit &&
+                cfg.lastStatus !== 'running';
+              const rbKey = targetFolder && r.commitSha ? `${targetFolder}:${r.commitSha}` : '';
               const isOpen = expandedRunId === r.id;
               return (
                 <div key={r.id} className="py-2 flex flex-col gap-2">
@@ -407,6 +538,42 @@ export function DockerDeploys() {
                         <span className="text-red-400 truncate max-w-[180px]">{r.error}</span>
                       )}
                       <span>{fmt.dateTime(r.startedAt)}</span>
+                      {canRollback && targetFolder && r.commitSha && (
+                        <button
+                          type="button"
+                          disabled={rollingBackKey === rbKey}
+                          onClick={() =>
+                            ask({
+                              title: t('detail.git.rollbackTitle', { sha: r.commitSha!.slice(0, 7) }),
+                              message: t('detail.git.rollbackConfirm', { sha: r.commitSha!.slice(0, 7) }),
+                              confirmLabel: t('detail.git.rollback'),
+                              run: () => rollbackRun.mutate({ projectName: targetFolder, commitSha: r.commitSha! }),
+                            })
+                          }
+                          className="text-[11px] text-amber-500 hover:underline font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          {t('detail.git.rollback')}
+                        </button>
+                      )}
+                      {r.status === 'failed' && targetFolder && (
+                        <button
+                          type="button"
+                          disabled={diagTarget === `run:${r.id}`}
+                          onClick={() =>
+                            diagnoseDeploy.mutate({
+                              key: `run:${r.id}`,
+                              projectName: targetFolder,
+                              logTail: [r.error ?? '', r.log ?? ''].filter(Boolean).join('\n'),
+                            })
+                          }
+                          className="text-[11px] text-[var(--accent)] hover:underline font-semibold cursor-pointer inline-flex items-center gap-0.5 disabled:opacity-50"
+                        >
+                          <span aria-hidden className={`ms text-[14px] ${diagTarget === `run:${r.id}` ? 'animate-spin' : ''}`}>
+                            {diagTarget === `run:${r.id}` ? 'progress_activity' : 'auto_awesome'}
+                          </span>
+                          {diagTarget === `run:${r.id}` ? t('deploys.diagnosing') : t('deploys.diagnose')}
+                        </button>
+                      )}
                       {(r.log || r.error) && (
                         <button
                           type="button"
@@ -418,6 +585,25 @@ export function DockerDeploys() {
                       )}
                     </div>
                   </div>
+                  {diagResults[`run:${r.id}`] && (
+                    <div className="rounded-xl border border-border bg-surface-2 p-2.5 text-xs flex flex-col gap-1.5">
+                      {diagResults[`run:${r.id}`].error ? (
+                        <span className="text-red-400">{diagResults[`run:${r.id}`].error}</span>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-1.5 font-bold text-ink">
+                            <span aria-hidden className="ms text-[15px] text-[var(--accent)]">auto_awesome</span>
+                            <span>{t('deploys.diagnosisTitle')}</span>
+                            {diagResults[`run:${r.id}`].model && <span className="c-sub font-mono ml-auto">{diagResults[`run:${r.id}`].model}</span>}
+                          </div>
+                          <div><b className="text-muted">{t('deploys.diagnosisCause')}: </b><span className="text-ink">{diagResults[`run:${r.id}`].cause}</span></div>
+                          {diagResults[`run:${r.id}`].fix && (
+                            <div><b className="text-muted">{t('deploys.diagnosisFix')}: </b><span className="text-ink">{diagResults[`run:${r.id}`].fix}</span></div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
                   {isOpen && (r.log || r.error) && (
                     <pre className="text-[11px] font-mono bg-surface-2 border border-border rounded-xl p-2.5 max-h-60 overflow-auto whitespace-pre-wrap text-ink/90">
                       {r.log || r.error}

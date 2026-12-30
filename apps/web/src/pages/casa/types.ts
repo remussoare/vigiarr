@@ -12,7 +12,7 @@ export interface Device {
   available: boolean;
   state: string;
   caps: { brightness?: boolean; color?: boolean; position?: boolean; hvacModes?: string[]; minTemp?: number; maxTemp?: number; step?: number; fanModes?: string[]; swingModes?: string[]; presetModes?: string[] };
-  attrs: { brightnessPct?: number; position?: number; current?: number | null; target?: number | null; hvacAction?: string; volume?: number; motionSensor?: string; motion?: boolean; motionKind?: 'person' | 'vehicle' | 'line' | 'intrusion' | 'tamper' | 'motion'; battery?: number; fan?: string; swing?: string; deviceClass?: string; icon?: string; ptz?: boolean; source?: 'onvif' | 'ha'; outdoor?: boolean };
+  attrs: { brightnessPct?: number; position?: number; current?: number | null; target?: number | null; hvacAction?: string; volume?: number; motionSensor?: string; motion?: boolean; motionKind?: 'person' | 'vehicle' | 'line' | 'intrusion' | 'tamper' | 'motion'; recording?: boolean; battery?: number; fan?: string; swing?: string; deviceClass?: string; icon?: string; ptz?: boolean; source?: 'onvif' | 'ha'; outdoor?: boolean };
   isNew: boolean;
 }
 export interface Zone { id: string; name: string; floor: FloorId; icon: string; temp: number | null; devices: string[] }
@@ -54,8 +54,10 @@ export interface EnergyNow {
 }
 export interface EnergyDay {
   price: number;
+  sellPrice?: number;
+  buyPriceDynamic?: boolean;
   production: number | null; pv1: number | null; pv2: number | null;
-  consumption: number | null; bought: number | null; cost: number | null; sold: number | null;
+  consumption: number | null; bought: number | null; cost: number | null; netCost?: number | null; sold: number | null; surplusIncome?: number | null;
   saving: number | null; batteryIn: number | null; batteryOut: number | null;
   inverterKwh: number | null; selfSufficiency: number | null;
   origin: { loadKwh: number; sun: number; battery: number; grid: number } | null;

@@ -26,5 +26,7 @@ export const notifications = {
   'test.telegram.home.title': '🏠 Home test alert',
   'test.telegram.server.detail': 'Your Telegram bot is set up and ready to receive server and Docker alerts!',
   'test.telegram.server.title': '🖥️ Server test alert',
+  'test.webpush.detail': 'Web Push notifications are active on this device.',
+  'test.webpush.title': '🔔 Vigiarr test notification',
   'viewInApp': 'View in Vigiarr',
 } as const satisfies Record<string, string>;

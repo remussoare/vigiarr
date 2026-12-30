@@ -136,6 +136,42 @@ function TriggerFields({ trigger: t, onChange, onType }: { trigger: RuleTrigger;
       </div>
     );
   }
+  if (key === 'camera_detection') {
+    const onvifCams = [...data.devices.values()].filter((d) => d.kind === 'camera' && d.id.startsWith('onvif:'));
+    const kinds = ['any', 'motion', 'person', 'vehicle', 'line', 'intrusion', 'tamper'] as const;
+    return (
+      <>
+        <div className="row2">
+          {typeSelect}
+          <Select
+            label={tt('trigger.cameraDetection.camera')}
+            value={t.entityId ?? ''}
+            onChange={(v) => set({ entityId: v || undefined })}
+            options={[
+              { value: '', label: tt('trigger.cameraDetection.anyCamera') },
+              ...onvifCams.map((c) => ({ value: c.id, label: c.name })),
+              ...(t.entityId && !onvifCams.some((c) => c.id === t.entityId) ? [{ value: t.entityId, label: t.entityId }] : []),
+            ]}
+          />
+        </div>
+        <Select
+          className="narrow"
+          label={tt('trigger.cameraDetection.kind')}
+          value={t.detectionKind ?? 'any'}
+          onChange={(v) => set({ detectionKind: v as RuleTrigger['detectionKind'] })}
+          options={kinds.map((k) => ({ value: k, label: tt(`trigger.cameraDetection.kinds.${k}`) }))}
+        />
+      </>
+    );
+  }
+  if (key === 'uptime_down' || key === 'uptime_up') {
+    return (
+      <div className="row2">
+        {typeSelect}
+        <TextBox label={tt('trigger.uptime.monitor')} icon="language" value={t.monitorId ?? ''} placeholder={tt('trigger.uptime.anyMonitor')} onChange={(v) => set({ monitorId: v.trim() || undefined })} />
+      </div>
+    );
+  }
   if (key === 'home' || key === 'gone') {
     return (
       <div className="row2">

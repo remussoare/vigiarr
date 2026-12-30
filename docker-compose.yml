@@ -15,6 +15,8 @@ services:
     image: ghcr.io/remussoare/vigiarr:${VIGIARR_TAG:-latest}
     container_name: vigiarr
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "0.0.0.0:8080:8080"               # IPv4 only (prevents IPv6 from coming in through the Docker gateway); access at home: http://SERVER-IP:8080
     environment:
@@ -37,8 +39,9 @@ services:
         ipv4_address: ${VIGIARR_IP:-10.89.0.3}
 
   # Local ntfy notification server (private push alerts on phone and PC).
-  # Published on 127.0.0.1 only: to use it from your phone, put it behind your reverse proxy with HTTPS
-  # (or change the port to "SERVER-IP:8089:80" if you only use it on your trusted local network).
+  # SECURITY: published on 127.0.0.1 only with no built-in auth by default. Never expose port 8089 directly to the
+  # Internet without configuring ntfy auth/ACLs (NTFY_AUTH_DEFAULT_ACCESS=deny-all) and HTTPS behind your reverse proxy
+  # (or change the port to "SERVER-IP:8089:80" only on a trusted local network).
   ntfy:
     image: binwiederhier/ntfy:v2.11.0
     container_name: ntfy

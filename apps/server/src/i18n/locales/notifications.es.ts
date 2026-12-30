@@ -29,5 +29,7 @@ export const notifications: Catalog<typeof en> = {
   'test.telegram.home.title': '🏠 Alerta de prueba de Hogar',
   'test.telegram.server.detail': '¡Tu bot de Telegram está configurado y listo para recibir alertas de servidor y Docker!',
   'test.telegram.server.title': '🖥️ Alerta de prueba de Servidor',
+  'test.webpush.detail': 'Las notificaciones Web Push están activas en este dispositivo.',
+  'test.webpush.title': '🔔 Notificación de prueba de Vigiarr',
   'viewInApp': 'Ver en Vigiarr',
 };

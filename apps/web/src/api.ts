@@ -5,15 +5,22 @@ export class ApiError extends Error {
   }
 }
 
+const MUTABLE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
 /** fetch to the API with cookies and JSON; throws ApiError with the server's { error } code. */
 export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, ...rest } = init;
+  const method = (rest.method ?? 'GET').toUpperCase();
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
       credentials: 'same-origin',
       ...rest,
-      headers: { ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(rest.headers ?? {}) },
+      headers: {
+        ...(MUTABLE_METHODS.has(method) ? { 'X-Requested-With': 'vigiarr' } : {}),
+        ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(rest.headers ?? {}),
+      },
       body: json !== undefined ? JSON.stringify(json) : rest.body,
     });
   } catch (err: any) {

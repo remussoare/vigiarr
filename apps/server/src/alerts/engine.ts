@@ -1,15 +1,17 @@
 import type { AlertItem, AlertsSummary, AlertLevel, PriorityLevel } from '@vigiarr/shared';
 import type { AppDeps } from '../app.js';
-import { loadOverrides } from '../casa/overrides.js';
-import { buildCatalog } from '../casa/catalog.js';
+import { casaState } from '../casa/service.js';
 import { getDockerService } from '../server/docker/service.js';
 import { listOnvifCameras } from '../casa/onvif-store.js';
 import { isCameraAlertMuted } from '../botones/menu.js';
 import { getNotificationSettings } from '../notifications/store.js';
 import { evaluateRules, type RulesContext } from '../rules/evaluator.js';
 import { listUptimeMonitorStates } from '../server/uptime/monitor.js';
+import { listBackupTargetStates } from '../server/backups/store.js';
 import { isCrashed } from '../server/docker/manual-stops.js';
 import { mediaAlerts, withPriority } from './media-alerts.js';
+import { getConnection } from '../connections/store.js';
+import { fetchProwlarrIndexerIssues, type ProwlarrIndexerIssue } from '../media/adapters/prowlarr.js';
 import { t } from '../i18n/index.js';
 
 const MEDIA_TTL_MS = 60_000;
@@ -17,6 +19,7 @@ const MEDIA_TTL_MS = 60_000;
 const firstSeen = new WeakMap<AppDeps, Map<string, number>>();
 // Media summary per instance: each query asks Radarr, Sonarr, Seerr, Jellyfin… for 11 things
 const mediaCache = new WeakMap<AppDeps, { at: number; data: unknown }>();
+const prowlarrCache = new WeakMap<AppDeps, { at: number; issues: ProwlarrIndexerIssue[] }>();
 
 /** Media summary cached for a minute (alerts are evaluated every few seconds). */
 export async function cachedMediaOverview(deps: AppDeps, now: number): Promise<any> {
@@ -49,13 +52,12 @@ export async function evaluateAlerts(deps: AppDeps, dismissed: Set<string> = new
   const notifSettings = getNotificationSettings(deps.db, deps.config.secretKey);
 
   // ========================================================
-  // 1. HOME (Home Assistant)
+  // 1. HOME (Home Assistant + direct MQTT / Zigbee2MQTT)
   // ========================================================
-  if (deps.ha) {
+  if (deps.ha || deps.mqtt?.hasDevices()) {
     try {
-      const haStatus = deps.ha.status();
-      const snap = deps.ha.snapshot();
-      const ov = loadOverrides(deps.db);
+      const haStatus = deps.ha ? deps.ha.status() : 'unset';
+      const snap = deps.ha ? deps.ha.snapshot() : null;
       // "Connecting" (startup or reconnection) is not an outage.
       const isDown = haStatus === 'down';
 
@@ -79,7 +81,7 @@ export async function evaluateAlerts(deps: AppDeps, dismissed: Set<string> = new
         });
       }
 
-      const casa = buildCatalog(snap, ov, haStatus);
+      const casa = casaState(deps);
       const zoneMap = new Map<string, string>();
       for (const floor of casa.floors) {
         for (const zone of floor.zones) {
@@ -88,7 +90,7 @@ export async function evaluateAlerts(deps: AppDeps, dismissed: Set<string> = new
       }
 
       // Home Assistant alarm panel (alarm triggered / intrusion)
-      for (const st of Object.values(snap.states ?? {})) {
+      for (const st of Object.values(snap?.states ?? {})) {
         if (st.entity_id.startsWith('alarm_control_panel.') && st.state === 'triggered') {
           alerts.push({
             id: `casa:alarm:triggered:${st.entity_id}`,
@@ -594,6 +596,40 @@ export async function evaluateAlerts(deps: AppDeps, dismissed: Set<string> = new
     }
   }
 
+  // 4a. PROWLARR INDEXER HEALTH (60 s cache)
+  try {
+    const prowlarrConn = getConnection(deps.db, deps.config.secretKey, 'prowlarr');
+    if (prowlarrConn && prowlarrConn.url?.trim()) {
+      const hit = prowlarrCache.get(deps);
+      let issues: ProwlarrIndexerIssue[];
+      if (hit && now - hit.at < MEDIA_TTL_MS) {
+        issues = hit.issues;
+      } else {
+        issues = await fetchProwlarrIndexerIssues(prowlarrConn, deps.iconFetch ?? fetch).catch(() => []);
+        prowlarrCache.set(deps, { at: now, issues });
+      }
+      if (issues.length > 0) {
+        const names = issues
+          .map((i) => i.name)
+          .slice(0, 5)
+          .join(', ');
+        alerts.push({
+          id: 'media:prowlarr:indexers',
+          level: 'aviso',
+          source: 'media',
+          title: t('alerts.prowlarr.title', { count: issues.length }),
+          detail: t('alerts.prowlarr.detail', { names }),
+          timestamp: now,
+          icon: 'travel_explore',
+          href: '/ajustes/conexiones',
+          actionLabel: t('alerts.action.connections'),
+        });
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+
   // ========================================================
   // 4b. EXTERNAL SERVICES UPTIME & SSL MONITORS
   // ========================================================
@@ -622,6 +658,31 @@ export async function evaluateAlerts(deps: AppDeps, dismissed: Set<string> = new
           detail: m.sslDaysLeft <= 0 ? `Caducado (${m.url})` : `Caduca en ${m.sslDaysLeft} días (${m.url})`,
           href: '/servidor/monitores',
           timestamp: m.lastCheckedAt ?? now,
+        });
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+
+  // 4c. VIGIARR VAULT SCHEDULED BACKUPS
+  // ========================================================
+  try {
+    const backupList = listBackupTargetStates(deps.db).filter((b) => b.enabled);
+    for (const b of backupList) {
+      if (b.lastStatus === 'error') {
+        alerts.push({
+          id: `server:backup:failed:${b.id}`,
+          level: 'grave',
+          source: 'servidor',
+          icon: 'backup',
+          title: t('alerts.backup.failed.title', { name: b.name }),
+          detail: b.lastError
+            ? t('alerts.backup.failed.detailError', { error: b.lastError })
+            : t('alerts.backup.failed.detail'),
+          href: '/ajustes/servidor',
+          actionLabel: t('alerts.action.backups'),
+          timestamp: b.lastRunAt ?? now,
         });
       }
     }

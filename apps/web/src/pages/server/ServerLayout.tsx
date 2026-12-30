@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { NavLink, Route, Routes, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -11,6 +12,8 @@ import { Placeholder } from '../Placeholder';
 import { useServerNowQuery } from './useServer';
 import type { ServerNow } from './types';
 import { NavIcon } from '../../ui/DockerIcon';
+
+const BackupsCard = lazy(() => import('./BackupsCard').then((m) => ({ default: m.BackupsCard })));
 
 const TABS: { to: string; labelKey: string; icon: string; end?: boolean; admin?: boolean }[] = [
   { to: '', labelKey: 'tabs.summary', icon: 'monitoring', end: true },
@@ -73,6 +76,16 @@ export function ServerRoutes({ user }: { user: PublicUser }) {
         <Route path="resumen" element={<Navigate to="/servidor" replace />} />
         <Route path="discos" element={<Disks isAdmin={isAdmin} />} />
         <Route path="monitores" element={<ExternalMonitorsCard isAdmin={isAdmin} />} />
+        {isAdmin && (
+          <Route
+            path="backups"
+            element={
+              <Suspense fallback={null}>
+                <BackupsCard />
+              </Suspense>
+            }
+          />
+        )}
         <Route path="*" element={<Placeholder title={t('notFound.title')} note={t('notFound.note')} />} />
       </Routes>
     </section>

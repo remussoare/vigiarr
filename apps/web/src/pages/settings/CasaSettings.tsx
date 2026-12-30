@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
 import { Button, Card } from '../../ui/kit';
 import { useFormat } from '../../i18n/useFormat';
-import { OnvifCamerasSettings } from './OnvifCamerasSettings';
+
+const OnvifCamerasSettings = lazy(() => import('./OnvifCamerasSettings').then((m) => ({ default: m.OnvifCamerasSettings })));
 
 type Kind = 'light' | 'blind' | 'garage' | 'climate' | 'media' | 'appliance' | 'camera' | 'sensor' | 'scene' | 'weather' | 'person';
 interface AdminDevice { id: string; found: boolean; name: string; kind: Kind | null; zone: string | null; zoneName: string | null; visible: boolean; hidden: number | null; isNew: boolean; state: string; autoVisible?: boolean }
@@ -14,7 +15,7 @@ interface AdminZone { id: string; haName: string; name: string; floor: string; m
 interface AdminFloor { id: string; name: string; outdoor: boolean }
 interface SensorsRes { sensors: { id: string; name: string; unit: string | null; deviceClass: string | null }[]; defaults: Record<string, string>; fields: string[]; defaultPrice: number }
 interface WeatherLoc { name: string; lat: number; lon: number; country?: string; admin1?: string }
-interface SettingsRes { casaQuick?: string[]; casaEnergy?: Record<string, string>; kwhPrice?: number; casaRoomsView?: 'tarjetas' | 'tarjetas-2' | 'baldosas' | 'baldosas-v3'; casaRoomsCols?: number; casaRoomsUniformSize?: boolean; casaHomeTitle?: string; weatherProvider?: 'ha' | 'open-meteo'; weatherLocation?: WeatherLoc | null; casaHeaderLayout?: 'actual' | 'estado' | 'sistema-arriba'; casaShowServerSummary?: boolean; casaServerSummaryView?: 'lateral' | 'horizontal' | 'oculto'; casaMediaView?: 'horizontal' | 'vertical' | 'debajo-camaras' | 'oculto'; casaMediaLimit?: number; casaCamerasLimit?: number; casaCameraOrder?: string[]; casaCameraLiveHome?: boolean; casaCameraMobileLayout?: 'grid' | 'row'; onvifEventsRetentionDays?: number; onvifEventsMaxCount?: number; onvifEventsRecordClip?: boolean }
+interface SettingsRes { casaQuick?: string[]; casaEnergy?: Record<string, string>; kwhPrice?: number; kwhSellPrice?: number; priceBuyEntity?: string; priceSellEntity?: string; casaRoomsView?: 'tarjetas' | 'tarjetas-2' | 'baldosas' | 'baldosas-v3'; casaRoomsCols?: number; casaRoomsUniformSize?: boolean; casaHomeTitle?: string; weatherProvider?: 'ha' | 'open-meteo'; weatherLocation?: WeatherLoc | null; casaHeaderLayout?: 'actual' | 'estado' | 'sistema-arriba'; casaShowServerSummary?: boolean; casaServerSummaryView?: 'lateral' | 'horizontal' | 'oculto'; casaMediaView?: 'horizontal' | 'vertical' | 'debajo-camaras' | 'oculto'; casaMediaLimit?: number; casaCamerasLimit?: number; casaCameraOrder?: string[]; casaCameraLiveHome?: boolean; casaCameraMobileLayout?: 'grid' | 'row'; onvifEventsRetentionDays?: number; onvifEventsMaxCount?: number; onvifEventsRecordClip?: boolean }
 
 /** The texts for each type are in `settings-casa:kinds.<kind>`, and those for each energy field in `settings-casa:fields.<id>`. */
 const KIND_ICON: Record<Kind, string> = { light: 'lightbulb', blind: 'blinds', garage: 'garage', climate: 'device_thermostat', media: 'tv', appliance: 'power', camera: 'videocam', sensor: 'sensors', scene: 'movie', weather: 'cloud', person: 'person' };
@@ -66,7 +67,11 @@ export function CasaSettings() {
       {tab === 'dispositivos' && <Devices />}
       {tab === 'zonas' && <Zones />}
       {tab === 'energia' && <EnergyMap />}
-      {tab === 'camaras' && <OnvifCamerasSettings />}
+      {tab === 'camaras' && (
+        <Suspense fallback={null}>
+          <OnvifCamerasSettings />
+        </Suspense>
+      )}
       {tab === 'inicio' && <CasaHomeLayout />}
     </div>
   );
@@ -385,17 +390,33 @@ function EnergyMap() {
   const qc = useQueryClient();
   const [map, setMap] = useState<Record<string, string>>({});
   const [price, setPrice] = useState('');
+  const [sellPrice, setSellPrice] = useState('');
+  const [priceBuyEntity, setPriceBuyEntity] = useState('');
+  const [priceSellEntity, setPriceSellEntity] = useState('');
   useEffect(() => {
     if (settings.data) {
       setMap(settings.data.casaEnergy ?? {});
       setPrice(settings.data.kwhPrice != null ? f0.number(settings.data.kwhPrice, { maximumFractionDigits: 6, useGrouping: false }) : '');
+      setSellPrice(settings.data.kwhSellPrice != null ? f0.number(settings.data.kwhSellPrice, { maximumFractionDigits: 6, useGrouping: false }) : '');
+      setPriceBuyEntity(settings.data.priceBuyEntity ?? '');
+      setPriceSellEntity(settings.data.priceSellEntity ?? '');
     }
   }, [settings.data, f0]);
   const save = useMutation({
     mutationFn: () => {
       const n = Number(price.replace(',', '.'));
+      const ns = Number(sellPrice.replace(',', '.'));
       const clean = Object.fromEntries(Object.entries(map).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()]));
-      return api('/admin/settings', { method: 'PUT', json: { casaEnergy: clean, ...(price.trim() && Number.isFinite(n) && n > 0 ? { kwhPrice: n } : {}) } });
+      return api('/admin/settings', {
+        method: 'PUT',
+        json: {
+          casaEnergy: clean,
+          ...(price.trim() && Number.isFinite(n) && n > 0 ? { kwhPrice: n } : {}),
+          ...(sellPrice.trim() && Number.isFinite(ns) && ns >= 0 ? { kwhSellPrice: ns } : {}),
+          ...(priceBuyEntity.trim() || settings.data?.priceBuyEntity ? { priceBuyEntity: priceBuyEntity.trim() } : {}),
+          ...(priceSellEntity.trim() || settings.data?.priceSellEntity ? { priceSellEntity: priceSellEntity.trim() } : {}),
+        },
+      });
     },
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'settings'] }), qc.invalidateQueries({ queryKey: ['casa'] })]),
   });
@@ -438,10 +459,24 @@ function EnergyMap() {
               <span aria-hidden className="ms text-[19px] text-[var(--accent)]">euro</span>
               <b className="text-[13.5px]">{t('energy.groups.tariff')}</b>
             </div>
-            <label className="text-sm flex flex-col gap-1 max-w-xs">
-              <span className="text-muted text-xs">{t('energy.price')}</span>
-              <input className={inp} inputMode="decimal" placeholder={f0.number(sensors.data?.defaultPrice ?? 0.4, { maximumFractionDigits: 6, useGrouping: false })} value={price} onChange={(e) => setPrice(e.target.value)} aria-label={t('energy.priceAria')} />
-            </label>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <label className="text-sm flex flex-col gap-1">
+                <span className="text-muted text-xs">{t('energy.price')}</span>
+                <input className={inp} inputMode="decimal" placeholder={f0.number(sensors.data?.defaultPrice ?? 0.4, { maximumFractionDigits: 6, useGrouping: false })} value={price} onChange={(e) => setPrice(e.target.value)} aria-label={t('energy.priceAria')} />
+              </label>
+              <label className="text-sm flex flex-col gap-1">
+                <span className="text-muted text-xs">{t('energy.priceBuyEntity')}</span>
+                <input list="casa-sensors" className={`${inp} font-mono`} placeholder={t('energy.priceBuyEntityPlaceholder')} value={priceBuyEntity} onChange={(e) => setPriceBuyEntity(e.target.value)} aria-label={t('energy.priceBuyEntity')} />
+              </label>
+              <label className="text-sm flex flex-col gap-1">
+                <span className="text-muted text-xs">{t('energy.sellPrice')}</span>
+                <input className={inp} inputMode="decimal" placeholder="0.08" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} aria-label={t('energy.sellPriceAria')} />
+              </label>
+              <label className="text-sm flex flex-col gap-1">
+                <span className="text-muted text-xs">{t('energy.priceSellEntity')}</span>
+                <input list="casa-sensors" className={`${inp} font-mono`} placeholder={t('energy.priceSellEntityPlaceholder')} value={priceSellEntity} onChange={(e) => setPriceSellEntity(e.target.value)} aria-label={t('energy.priceSellEntity')} />
+              </label>
+            </div>
           </section>
         </div>
         <div><Button size="sm" disabled={save.isPending}>{t('save')}</Button></div>

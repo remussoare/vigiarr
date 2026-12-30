@@ -51,6 +51,17 @@ export function makeIsHome(config: Pick<Config, 'trustedProxies' | 'lanCidrs' | 
   };
 }
 
+/** Checks whether the direct TCP peer of the request belongs to `trustedProxies`. */
+export function makeIsTrustedProxyPeer(trustedProxies: string[]) {
+  const trusted = toList(trustedProxies);
+  return (req: FastifyRequest): boolean => {
+    if (!trustedProxies.length) return false;
+    const peer = req.socket?.remoteAddress ?? req.raw.socket?.remoteAddress ?? '';
+    if (!peer) return false;
+    return check(trusted, peer);
+  };
+}
+
 /** Acceptable host for the initial setup: an IP, localhost or the host of the public URL (prevents DNS rebinding). */
 export function isAllowedSetupHost(hostHeader: string | undefined, publicUrl?: string): boolean {
   if (!hostHeader) return false;

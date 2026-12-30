@@ -32,5 +32,35 @@
   "device": {
     "unknown": "Dispositivo desconocido",
     "other": "Otro"
+  },
+  "push": {
+    "title": "Notificaciones Push en este dispositivo",
+    "hint": "Recibe alertas nativas de Vigiarr directamente en este navegador o PWA instalada, sin apps externas.",
+    "active": "Activas",
+    "inactive": "Desactivadas",
+    "enable": "Activar notificaciones",
+    "disable": "Desactivar",
+    "test": "Probar notificación",
+    "enabledMsg": "Notificaciones Push activadas en este dispositivo.",
+    "disabledMsg": "Notificaciones Push desactivadas en este dispositivo.",
+    "testSent": "Notificación de prueba enviada.",
+    "testFailed": "No se pudo entregar la notificación de prueba.",
+    "denied": "El navegador ha bloqueado el permiso de notificaciones.",
+    "unsupported": "Este navegador no soporta notificaciones Web Push (en iOS, instala primero Vigiarr en la pantalla de inicio).",
+    "error": "No se pudieron configurar las notificaciones Push."
+  },
+  "passkeys": {
+    "title": "Passkeys (FaceID / TouchID)",
+    "hint": "Inicia sesión sin contraseña ni códigos TOTP usando la biometría de tu dispositivo o una llave de seguridad.",
+    "nameLabel": "Nombre del dispositivo (opcional)",
+    "namePlaceholder": "Ej. MacBook Pro, iPhone",
+    "add": "Añadir Passkey / FaceID / TouchID",
+    "added": "Passkey registrada correctamente.",
+    "cancelled": "Registro cancelado.",
+    "error": "No se pudo registrar la Passkey.",
+    "unsupported": "Este navegador no soporta Passkeys (WebAuthn).",
+    "created": "Añadida {{when}}",
+    "lastUsed": "último uso {{when}}",
+    "remove": "Eliminar"
   }
 }

@@ -12,6 +12,23 @@
     "create": "Create",
     "taken": "That username already exists"
   },
+  "invites": {
+    "button": "Invite with QR",
+    "title": "One-time invitation",
+    "hint": "Generate a temporary QR code or link so a family member can create their own account and password.",
+    "expires": "Valid for",
+    "h24": "24 hours",
+    "h48": "48 hours",
+    "d7": "7 days",
+    "generate": "Generate QR",
+    "qrAlt": "Vigiarr invitation QR code",
+    "scanHint": "Scan this QR with a phone or share the one-time link:",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "validUntil": "Valid until {{when}}",
+    "activeList": "Pending active invitations",
+    "revoke": "Revoke"
+  },
   "row": {
     "you": "(you)",
     "lastAdmin": "At least one administrator must remain",
@@ -33,10 +50,30 @@
     "themeAria": "Theme of {{name}}",
     "seerrUser": "Seerr user",
     "seerrUserAria": "Seerr user of {{name}}",
+    "seerrUserNone": "Unlinked",
     "resetPassword": "Reset password",
     "resetTotp": "Reset two-factor",
     "sessions": "Sessions",
-    "sessionsAria": "Sessions of {{name}}"
+    "sessionsAria": "Sessions of {{name}}",
+    "permissions": {
+      "title": "Access permissions",
+      "hint": "Restrict modules, actions, or zones/cameras for this family member. Leave untouched to keep full default family access.",
+      "modules": "Visible modules",
+      "mod": {
+        "casa": "Home",
+        "multimedia": "Media",
+        "docker": "Docker",
+        "servidor": "Server"
+      },
+      "canControlDocker": "Can start, stop and restart containers",
+      "canManageDownloads": "Can pause, resume and cancel downloads",
+      "zones": "Allowed home zones",
+      "allZones": "All zones",
+      "cameras": "Allowed cameras",
+      "allCameras": "All cameras",
+      "reset": "Reset to default access",
+      "saved": "Permissions saved"
+    }
   },
   "sessions": {
     "none": "No open sessions.",

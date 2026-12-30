@@ -95,6 +95,16 @@ export const KNOWN_SERVICE_WEB_PORTS: Record<string, number> = {
   lidarr: 8686,
   readarr: 8787,
   sabnzbd: 8080,
+  adguard: 3000,
+  adguardhome: 3000,
+  'adguard-home': 3000,
+  pihole: 80,
+  'pi-hole': 80,
+  wg_easy: 51821,
+  'wg-easy': 51821,
+  mqtt: 1883,
+  mosquitto: 1883,
+  'eclipse-mosquitto': 1883,
 };
 
 export interface ResolvedPort {
@@ -218,6 +228,60 @@ export function getPreferredWebPort(ports: ResolvedPort[], serviceOrSlug?: strin
   return tcpPorts[0];
 }
 
+const VALID_PROXY_HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
+
+/**
+ * Extracts HTTPS URLs from Traefik (`traefik.http.routers.<x>.rule` with `Host(...)`)
+ * and Caddy (`caddy`, `caddy_0`, ...) container labels.
+ */
+export function extractProxyUrls(labels: Record<string, string> | undefined): string[] {
+  if (!labels) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const pushUrl = (url: string) => {
+    const key = url.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(url);
+    }
+  };
+
+  for (const [k, rawVal] of Object.entries(labels)) {
+    if (!rawVal) continue;
+    // Traefik router Host(`domain.tld`) / Host(`a.tld`, `b.tld`)
+    if (/^traefik\.http\.routers\.[^.]+\.rule$/i.test(k)) {
+      const hostCallRe = /Host\(([^)]+)\)/gi;
+      let m: RegExpExecArray | null;
+      while ((m = hostCallRe.exec(rawVal)) !== null) {
+        const args = m[1];
+        const tokenRe = /[`"']([^`"']+)[`"']/g;
+        let t: RegExpExecArray | null;
+        while ((t = tokenRe.exec(args)) !== null) {
+          const host = t[1].trim().toLowerCase();
+          if (VALID_PROXY_HOST.test(host)) {
+            pushUrl(`https://${host}`);
+          }
+        }
+      }
+      continue;
+    }
+
+    // Caddy docker proxy labels: `caddy`, `caddy_0`, `caddy_1`, ...
+    if (/^caddy(_\d+)?$/i.test(k)) {
+      const parts = rawVal.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+      for (const part of parts) {
+        const explicitHttp = /^http:\/\//i.test(part);
+        const cleaned = part.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/:\d+$/, '').toLowerCase();
+        if (VALID_PROXY_HOST.test(cleaned)) {
+          pushUrl(`${explicitHttp ? 'http' : 'https'}://${cleaned}`);
+        }
+      }
+    }
+  }
+
+  return out;
+}
+
 export function toContainerView(raw: RawContainer, ins: ContainerInspect | null, meta: ContainerMetaView | undefined, opts: { lanHost: string; selfId: string | null; icon?: (image: string) => string }): ContainerView {
   const labels = raw.Labels ?? {};
   const name = (raw.Names[0] ?? raw.Id).replace(/^\//, '');
@@ -225,8 +289,28 @@ export function toContainerView(raw: RawContainer, ins: ContainerInspect | null,
   const slug = iconSlug(raw.Image);
   const composeSvc = labels['com.docker.compose.service'];
   const preferredTcp = getPreferredWebPort(uniquePorts, slug) ?? (composeSvc ? getPreferredWebPort(uniquePorts, composeSvc) : undefined) ?? uniquePorts.find((p) => p.type === 'tcp');
-  const auto = meta?.url ?? labels['vigiarr.url'] ?? (preferredTcp && opts.lanHost ? `http://${opts.lanHost}:${preferredTcp.public}` : null);
-  const links = meta?.links?.length ? meta.links : auto ? [auto] : [];
+  const lanUrl = preferredTcp && opts.lanHost ? `http://${opts.lanHost}:${preferredTcp.public}` : null;
+  let links: string[];
+  if (meta?.links?.length) {
+    links = meta.links;
+  } else if (meta?.url) {
+    links = [meta.url];
+  } else {
+    const autoList: string[] = [];
+    const seen = new Set<string>();
+    const addLink = (u: string | null | undefined) => {
+      if (!u) return;
+      const key = u.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        autoList.push(u);
+      }
+    };
+    addLink(labels['vigiarr.url']);
+    for (const proxyUrl of extractProxyUrls(labels)) addLink(proxyUrl);
+    addLink(lanUrl);
+    links = autoList;
+  }
   const url = links[0] ?? null;
   const health = ins?.State.Health?.Status;
   const finished = time(ins?.State.FinishedAt);

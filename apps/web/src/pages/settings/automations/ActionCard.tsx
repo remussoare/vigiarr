@@ -385,6 +385,54 @@ export function ActionBody({ action: a, onChange, cooldown, onCooldown, fallenOk
       />
     );
   }
+  if (key === 'delay') {
+    return (
+      <>
+        <NumberBox
+          className="narrow"
+          label={t('action.delay.seconds')}
+          value={a.seconds ?? 30}
+          min={1}
+          max={3600}
+          suffix="s"
+          onChange={(n) => onChange({ ...a, seconds: n ?? 1 })}
+        />
+        <p className="hint">{t('action.delay.hint')}</p>
+      </>
+    );
+  }
+  if (key === 'webhook') {
+    return (
+      <>
+        <div className="row2">
+          <TextBox
+            label={t('action.webhook.url')}
+            value={a.url ?? ''}
+            placeholder={t('action.webhook.urlPlaceholder')}
+            onChange={(url) => onChange({ ...a, url })}
+          />
+          <Select
+            label={t('action.webhook.method')}
+            value={a.method ?? 'POST'}
+            onChange={(m) => onChange({ ...a, method: m as 'GET' | 'POST' | 'PUT' })}
+            options={[
+              { value: 'POST', label: 'POST' },
+              { value: 'GET', label: 'GET' },
+              { value: 'PUT', label: 'PUT' },
+            ]}
+          />
+        </div>
+        {(a.method ?? 'POST') !== 'GET' && (
+          <MessageBox
+            label={t('action.webhook.body')}
+            value={a.body ?? ''}
+            vars={vars}
+            onChange={(body) => onChange({ ...a, body: body || undefined })}
+          />
+        )}
+      </>
+    );
+  }
   if (key === 'lights_off') return <p className="hint">{t('action.hints.lightsOff')}</p>;
   if (key === 'media_pause_torrents') return <p className="hint">{t('action.hints.pause')}</p>;
   if (key === 'media_resume_torrents') return <p className="hint">{t('action.hints.resume')}</p>;

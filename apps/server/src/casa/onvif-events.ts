@@ -8,6 +8,7 @@ import { getSettings } from '../settings/store.js';
 import type { OnvifCameraSecret } from './onvif-store.js';
 import { fetchOnvifSnapshot, type OnvifMotionKind } from './onvif-client.js';
 import { go2rtcStreamName } from './go2rtc.js';
+import { casaState } from './service.js';
 
 export interface OnvifEventPublic {
   id: number;
@@ -17,6 +18,9 @@ export interface OnvifEventPublic {
   topic: string | null;
   hasPhoto: boolean;
   hasClip: boolean;
+  starred: boolean;
+  clipBytes: number | null;
+  durationSec: number | null;
   createdAt: number;
 }
 
@@ -30,6 +34,11 @@ const CLIP_MAX_BYTES = 45 * 1024 * 1024;
 
 const lastRecordedAt = new Map<string, number>();
 const activeRecordings = new Map<string, AbortController>();
+
+/** Returns true if an ONVIF camera is currently recording an MP4 clip. */
+export function isCameraRecording(camId: string): boolean {
+  return activeRecordings.has(camId);
+}
 
 /** Aborts all active ONVIF background MP4 recordings cleanly (e.g. during server shutdown). */
 export function stopAllOnvifRecordings(): void {
@@ -72,8 +81,18 @@ function toPublic(row: typeof onvifEvents.$inferSelect): OnvifEventPublic {
     topic: row.topic ?? null,
     hasPhoto: Boolean(row.photoFile),
     hasClip: Boolean(row.clipFile),
+    starred: Boolean(row.starred),
+    clipBytes: row.clipBytes ?? null,
+    durationSec: row.durationSec ?? null,
     createdAt: row.createdAt,
   };
+}
+
+export function toggleOnvifEventStar(db: Db, id: number, starred: boolean): OnvifEventPublic | null {
+  const row = getOnvifEventRow(db, id);
+  if (!row) return null;
+  const updated = db.update(onvifEvents).set({ starred }).where(eq(onvifEvents.id, id)).returning().get();
+  return updated ? toPublic(updated) : null;
 }
 
 export function listOnvifEvents(
@@ -103,13 +122,20 @@ export function deleteOnvifEvent(db: Db, dataDir: string, id: number): boolean {
   return true;
 }
 
-export function clearAllOnvifEvents(db: Db, dataDir: string): number {
-  const rows = db.select().from(onvifEvents).all();
+export function clearAllOnvifEvents(db: Db, dataDir: string, opts: { keepStarred?: boolean } = {}): number {
+  const keepStarred = opts.keepStarred !== false;
+  const rows = keepStarred
+    ? db.select().from(onvifEvents).where(eq(onvifEvents.starred, false)).all()
+    : db.select().from(onvifEvents).all();
   for (const r of rows) {
     removeFileQuiet(safeFile(dataDir, r.photoFile));
     removeFileQuiet(safeFile(dataDir, r.clipFile));
   }
-  db.delete(onvifEvents).run();
+  if (keepStarred) {
+    db.delete(onvifEvents).where(eq(onvifEvents.starred, false)).run();
+  } else {
+    db.delete(onvifEvents).run();
+  }
   return rows.length;
 }
 
@@ -151,7 +177,7 @@ export function pruneOldOnvifEvents(db: Db, dataDir: string, now = Date.now()): 
     const old = db
       .select({ id: onvifEvents.id, photoFile: onvifEvents.photoFile, clipFile: onvifEvents.clipFile })
       .from(onvifEvents)
-      .where(lt(onvifEvents.createdAt, cutoff))
+      .where(and(lt(onvifEvents.createdAt, cutoff), eq(onvifEvents.starred, false)))
       .all();
     if (old.length > 0) {
       for (const r of old) {
@@ -164,6 +190,7 @@ export function pruneOldOnvifEvents(db: Db, dataDir: string, now = Date.now()): 
     const all = db
       .select({ id: onvifEvents.id, photoFile: onvifEvents.photoFile, clipFile: onvifEvents.clipFile })
       .from(onvifEvents)
+      .where(eq(onvifEvents.starred, false))
       .orderBy(desc(onvifEvents.createdAt), desc(onvifEvents.id))
       .all();
     if (all.length > maxEvents) {
@@ -190,7 +217,7 @@ export function resolveEventAssetPath(dataDir: string, row: typeof onvifEvents.$
  * (with min duration, post-roll buffer, max duration/size safety caps, and automatic pruning).
  */
 export async function recordOnvifEvent(
-  deps: Pick<AppDeps, 'db' | 'config' | 'go2rtc' | 'onvifFetch' | 'clock'>,
+  deps: Pick<AppDeps, 'db' | 'config' | 'go2rtc' | 'onvifFetch' | 'clock'> & Partial<Pick<AppDeps, 'hub' | 'ha' | 'onvifMotion'>>,
   cam: OnvifCameraSecret,
   kind: OnvifMotionKind,
   topic?: string | null,
@@ -248,9 +275,15 @@ export async function recordOnvifEvent(
 
   // 2. Record dynamic MP4 clip via go2rtc in background (non-blocking) unless disabled in settings
   const recordClip = getSettings(deps.db).onvifEventsRecordClip !== false;
+  const publishRecState = () => {
+    if (deps.hub?.hasSubscribers('casa.state')) {
+      deps.hub.publish('casa.state', casaState({ db: deps.db, ha: deps.ha, onvifMotion: deps.onvifMotion }));
+    }
+  };
   if (recordClip && deps.go2rtc && cam.rtspMain) {
     const ac = new AbortController();
     activeRecordings.set(cam.id, ac);
+    publishRecState();
     void (async () => {
       const startedAt = Date.now();
       let inactiveSince: number | null = null;
@@ -318,7 +351,8 @@ export async function recordOnvifEvent(
           stream.once('error', finish);
         });
         if (!writeFailed && bytes > 4096) {
-          deps.db.update(onvifEvents).set({ clipFile }).where(eq(onvifEvents.id, eventId)).run();
+          const durationSec = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+          deps.db.update(onvifEvents).set({ clipFile, clipBytes: bytes, durationSec }).where(eq(onvifEvents.id, eventId)).run();
         } else {
           removeFileQuiet(clipPath);
         }
@@ -329,6 +363,7 @@ export async function recordOnvifEvent(
         if (pollTimer) clearInterval(pollTimer);
         if (activeRecordings.get(cam.id) === ac) activeRecordings.delete(cam.id);
         lastRecordedAt.set(cam.id, (deps.clock ?? Date.now)());
+        publishRecState();
       }
     })();
   }

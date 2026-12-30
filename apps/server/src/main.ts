@@ -15,12 +15,14 @@ import { loadConfig, type Config } from './config.js';
 import { openDb } from './db/index.js';
 import { bridgeGateways } from './net/home.js';
 import { createHaClient } from './casa/ha-client.js';
+import { createMqttBridge } from './casa/mqtt-bridge.js';
 import { createGo2RtcManager } from './casa/go2rtc.js';
 import { listOnvifCamerasWithSecrets } from './casa/onvif-store.js';
 import { getConnection } from './connections/store.js';
 import { reconcileOrphans } from './server/docker/leftovers.js';
 import { startDockerHousekeepingScheduler, sweepTasks } from './server/docker/sweeps.js';
 import { tickUptimeMonitors } from './server/uptime/monitor.js';
+import { tickScheduledBackups } from './server/backups/scheduler.js';
 import { tickDailySummary } from './notifications/daily-summary.js';
 const require = createRequire(import.meta.url);
 const { version } = require('../package.json') as { version: string };
@@ -68,6 +70,8 @@ if (process.env.VIGIARR_FAKE_DOCKER === '1') {
 } else {
   deps.ha = createHaClient({ getConn: () => getConnection(db, config.secretKey, 'homeassistant') });
   deps.ha.start();
+  deps.mqtt = createMqttBridge({ getConn: () => getConnection(db, config.secretKey, 'mqtt') });
+  deps.mqtt.start();
 }
 const app = await buildApp(deps);
 // Runs left in progress because the process died midway (e.g. while updating itself).
@@ -138,6 +142,9 @@ addInterval(safe('Monitor de servicios externos', async () => {
   if (n > 0) deps.alertsRealtime?.trigger(true);
 }), 30_000);
 addInterval(safe('Resumen diario', async () => tickDailySummary(deps)), 30_000);
+// Scheduled encrypted backups (Vigiarr Vault): check due targets every 5 min
+addTimeout(safe('Copias de seguridad programadas', async () => tickScheduledBackups(deps)), 2 * 60_000);
+addInterval(safe('Copias de seguridad programadas', async () => tickScheduledBackups(deps)), 5 * 60_000);
 await app.listen({ host: '0.0.0.0', port: config.port });
 console.log(`Vigiarr ${version} escuchando en :${config.port}`);
 
@@ -155,6 +162,7 @@ const shutdown = (sig: string) => {
     try { await app.close(); } catch { /* ignore */ }
     try { go2rtc.stop(); } catch { /* ignore */ }
     try { deps.ha?.stop?.(); } catch { /* ignore */ }
+    try { deps.mqtt?.stop?.(); } catch { /* ignore */ }
     try { db.$client.close(); } catch { /* ignore */ }
     process.exit(0);
   })();

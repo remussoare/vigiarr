@@ -243,6 +243,11 @@
       "noMountsNote": "Only mounted directories (bind mounts or Docker volumes) can be browsed.",
       "stoppedTitle": "Container stopped",
       "stoppedNote": "Start the container to browse and edit files inside its volumes.",
+      "offlineNotice": "Container stopped (crash-safe offline mode): you can browse, edit, download and upload volume files directly.",
+      "download": "Download",
+      "upload": "Upload file",
+      "uploaded": "File uploaded",
+      "uploadTooLarge": "File exceeds the 5 MB upload limit.",
       "refresh": "Refresh folder",
       "newFile": "New file",
       "newFolder": "New folder",
@@ -275,7 +280,14 @@
       "onlyErrors": "Errors only",
       "timestamps": "Timestamps",
       "follow": "Follow",
-      "download": "Download"
+      "download": "Download",
+      "diagnose": "Diagnose with AI",
+      "diagnosing": "Analyzing logs…",
+      "diagnosisTitle": "AI Diagnosis",
+      "diagnosisCause": "Likely cause",
+      "diagnosisFix": "Suggested fix",
+      "diagnosisNoAi": "Configure an AI provider in Settings › Connections to use AI diagnosis.",
+      "diagnosisError": "Could not complete AI diagnosis."
     },
     "inspect": {
       "title": "Raw inspection (JSON)",

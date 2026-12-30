@@ -8,17 +8,26 @@ import { BuiltinNetworkError, ConfirmMismatchError, NAME, NameTakenError, cleanD
 import { LeftoverNotAllowedError, actOnLeftover, listLeftovers } from '../server/docker/leftovers.js';
 import {
   deleteVolumeEntry,
+  downloadVolumeFile,
   getContainerMounts,
   listVolumeDir,
+  MAX_UPLOAD_BYTES,
   mkdirVolumeDir,
   readVolumeFile,
+  uploadVolumeFile,
   VolumeFileError,
   writeVolumeFile,
 } from '../server/docker/volume-files.js';
 import { setMeta } from '../server/docker/meta.js';
 import { ICON_BASE } from '../server/docker/icons.js';
 import { checkImageNow, checkUpdates, effectiveUpdateStatus, getUpdateFor, getUpdates, resolveContainerImageRef } from '../server/docker/updates.js';
+import { desc, eq } from 'drizzle-orm';
 import { findContainer, runAction } from '../server/docker/actions.js';
+import { readLines } from '../server/docker/logs.js';
+import { maskEnv } from '../server/docker/inspect.js';
+import { sanitizeOutput } from '../server/projects/compose.js';
+import { projectDeployRuns } from '../db/schema.js';
+import { diagnoseDockerWithAi, getAiStatus } from '../rules/ai.js';
 import { logAudit } from '../audit/log.js';
 
 const HttpUrl = z.string().trim().url().refine((u) => /^https?:\/\//i.test(u)).refine((u) => { const x = new URL(u); return !x.username && !x.password; });
@@ -34,9 +43,93 @@ const RenameContainerBody = z.object({
   name: z.string().trim().min(1).max(128).regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]+$/),
 });
 
+const DiagnoseBody = z.object({
+  kind: z.enum(['container', 'deploy']),
+  target: z.string().trim().min(1).max(200),
+  logTail: z.string().max(40_000).optional(),
+});
+
+function sanitizeLogTail(raw: string, maxLines = 60): string {
+  const cleaned = sanitizeOutput(raw, 32 * 1024)
+    .replace(/([A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|AUTH)[A-Z0-9_]*\s*[=:]\s*)(\S+)/gi, '$1***')
+    .replace(/(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi, '$1***');
+  const lines = cleaned.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  return lines.slice(-maxLines).join('\n');
+}
+
 /** /api/admin/docker/*: administrator only (the /api/admin guard already requires it). */
 export async function adminDockerRoutes(app: FastifyInstance, deps: AppDeps & { docker: DockerPort }) {
   const clock = deps.clock ?? Date.now;
+
+  // AI root-cause diagnosis for failed Docker containers or Git/Compose deploys (admin only)
+  app.post('/docker/diagnose', async (req, reply) => {
+    const parsed = DiagnoseBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid_body' });
+    if (!getAiStatus(deps).configured) {
+      return reply.code(400).send({ error: 'ai_not_configured' });
+    }
+
+    const { kind, target } = parsed.data;
+    let rawLog = parsed.data.logTail ?? '';
+    let metadata = '';
+
+    if (kind === 'container') {
+      try {
+        const { raw } = await findContainer(deps.docker, target);
+        if (!rawLog.trim()) {
+          const lines = await readLines(await deps.docker.logs(raw.Id, { tail: 60, follow: false })).catch(() => []);
+          rawLog = lines.map((l) => l.text).join('\n');
+        }
+        const ins = await deps.docker.inspectContainer(raw.Id).catch(() => null);
+        if (ins) {
+          const envMasked = maskEnv(ins.Config?.Env ?? [])
+            .slice(0, 30)
+            .map((e) => `${e.key}=${e.value}`)
+            .join('\n');
+          metadata = [
+            `Image: ${ins.Config?.Image ?? raw.Image}`,
+            `Status: ${ins.State?.Status ?? raw.State}`,
+            `ExitCode: ${ins.State?.ExitCode ?? '?'}`,
+            `OOMKilled: ${Boolean(ins.State?.OOMKilled)}`,
+            (ins.State as { Error?: string } | undefined)?.Error ? `DockerError: ${sanitizeOutput(String((ins.State as { Error?: string }).Error), 512)}` : '',
+            envMasked ? `Env (masked):\n${envMasked}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n');
+        }
+      } catch (e) {
+        if (!rawLog.trim()) return dockerError(e, reply);
+      }
+    } else {
+      if (!rawLog.trim()) {
+        const lastRun = deps.db
+          .select()
+          .from(projectDeployRuns)
+          .where(eq(projectDeployRuns.projectName, target))
+          .orderBy(desc(projectDeployRuns.startedAt))
+          .limit(1)
+          .get();
+        if (lastRun) {
+          rawLog = [lastRun.error ?? '', lastRun.log ?? ''].filter(Boolean).join('\n');
+          metadata = `Deploy trigger: ${lastRun.trigger}, status: ${lastRun.status}, commit: ${lastRun.commitSha ?? 'unknown'}`;
+        }
+      }
+    }
+
+    const sanitizedLog = sanitizeLogTail(rawLog, 60);
+    try {
+      const result = await diagnoseDockerWithAi(deps, {
+        kind,
+        target,
+        logTail: sanitizedLog,
+        metadata,
+      });
+      logAudit(deps.db, { userId: req.user!.id, action: 'docker.ai_diagnose', target: `${kind}:${target}`, details: { provider: result.provider, model: result.model } }, clock);
+      return result;
+    } catch (err) {
+      return reply.code(502).send({ error: 'ai_diagnose_failed', detail: (err as Error).message });
+    }
+  });
 
   app.post('/docker/containers/:name/rename', async (req, reply) => {
     const p = z.object({ name: z.string().min(1) }).safeParse(req.params);
@@ -285,7 +378,7 @@ export async function adminDockerRoutes(app: FastifyInstance, deps: AppDeps & { 
   const volErr = (e: unknown, reply: import('fastify').FastifyReply) => {
     if (e instanceof VolumeFileError) {
       if (e.code === 'not_found') return reply.code(404).send({ error: e.code });
-      if (e.code === 'read_only_mount') return reply.code(403).send({ error: e.code });
+      if (e.code === 'read_only_mount' || e.code === 'symlink_escape') return reply.code(403).send({ error: e.code });
       if (e.code === 'file_too_large') return reply.code(413).send({ error: e.code });
       if (e.code === 'container_stopped') return reply.code(409).send({ error: e.code });
       if (e.code === 'invalid_path') return reply.code(400).send({ error: e.code });
@@ -365,6 +458,48 @@ export async function adminDockerRoutes(app: FastifyInstance, deps: AppDeps & { 
     try {
       const res = await deleteVolumeEntry(deps.docker, name, q.mount, q.path);
       logAudit(deps.db, { userId: req.user!.id, action: 'docker.volume_file_delete', target: `container:${name}`, details: { mount: q.mount, path: res.path } }, clock);
+      return res;
+    } catch (e) {
+      return volErr(e, reply);
+    }
+  });
+
+  app.get('/docker/containers/:name/files/download', async (req, reply) => {
+    const q = req.query as { mount?: string; path?: string };
+    if (!q.path) return reply.code(400).send({ error: 'invalid_path' });
+    const name = (req.params as { name: string }).name;
+    try {
+      const res = await downloadVolumeFile(deps.docker, name, q.path, q.mount);
+      const safeName = res.filename.replace(/["\\\r\n]/g, '_');
+      reply.header('Content-Type', 'application/octet-stream');
+      reply.header('Content-Disposition', `attachment; filename="${safeName}"`);
+      return reply.send(res.content);
+    } catch (e) {
+      return volErr(e, reply);
+    }
+  });
+
+  const UploadVolBody = z.object({
+    mount: z.string().min(1).max(400).optional(),
+    path: z.string().min(1).max(1000),
+    contentBase64: z.string().max(Math.ceil((MAX_UPLOAD_BYTES * 4) / 3) + 64),
+  });
+
+  app.post('/docker/containers/:name/files/upload', { bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
+    const b = UploadVolBody.safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid_body' });
+    const name = (req.params as { name: string }).name;
+    const raw = b.data.contentBase64.replace(/\s+/g, '');
+    if (raw.length > 0 && !/^[A-Za-z0-9+/]*={0,2}$/.test(raw)) {
+      return reply.code(400).send({ error: 'invalid_base64' });
+    }
+    const buf = Buffer.from(raw, 'base64');
+    if (buf.length > MAX_UPLOAD_BYTES) {
+      return reply.code(413).send({ error: 'file_too_large' });
+    }
+    try {
+      const res = await uploadVolumeFile(deps.docker, name, b.data.path, buf, b.data.mount);
+      logAudit(deps.db, { userId: req.user!.id, action: 'docker.volume_file_upload', target: `container:${name}`, details: { mount: res.mount, path: res.path, size: res.size } }, clock);
       return res;
     } catch (e) {
       return volErr(e, reply);

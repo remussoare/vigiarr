@@ -1,4 +1,4 @@
-import type { Language, ThemeId, AiProvider, ActivityCategory } from '@vigiarr/shared';
+import type { Language, ThemeId, AiProvider, ActivityCategory, WolDevice } from '@vigiarr/shared';
 import type { Db } from '../db/index.js';
 import { settings } from '../db/schema.js';
 
@@ -43,6 +43,12 @@ export interface Settings {
   casaEnergy?: Partial<Record<string, string>>;
   /** Price per kWh in €; without it, Home Assistant's is used (or 0.40). */
   kwhPrice?: number;
+  /** Fixed surplus export compensation price per kWh in € (optional). */
+  kwhSellPrice?: number;
+  /** Home Assistant sensor entity_id providing dynamic hourly buy price (e.g. PVPC €/kWh). */
+  priceBuyEntity?: string;
+  /** Home Assistant sensor entity_id providing dynamic surplus export price (€/kWh). */
+  priceSellEntity?: string;
   /** Rooms view on Home ('tarjetas', 'tarjetas-2', 'baldosas' or 'baldosas-v3'). */
   casaRoomsView?: 'tarjetas' | 'tarjetas-2' | 'baldosas' | 'baldosas-v3';
   /** Max tiles per row when using tile room views (2, 3 or 4; default 3). */
@@ -91,6 +97,8 @@ export interface Settings {
   aiModel?: string;
   /** Provider aiModel was chosen for (it is not used with another provider). */
   aiModelFor?: string;
+  /** Wake-on-LAN devices configured by the administrator. */
+  wolDevices?: WolDevice[];
 }
 const DEFAULTS: Settings = {
   language: 'en',
@@ -124,6 +132,9 @@ const SETTINGS_KEYS = new Set<string>([
   'casaOutdoor',
   'casaEnergy',
   'kwhPrice',
+  'kwhSellPrice',
+  'priceBuyEntity',
+  'priceSellEntity',
   'casaRoomsView',
   'casaRoomsCols',
   'casaRoomsUniformSize',
@@ -150,6 +161,7 @@ const SETTINGS_KEYS = new Set<string>([
   'deployAutoHours',
   'dockerSweepMinutes',
   'dockerPruneHours',
+  'wolDevices',
 ]);
 
 export function getSettings(db: Db): Settings {

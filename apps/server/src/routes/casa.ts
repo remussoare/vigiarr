@@ -29,8 +29,9 @@ import {
   onvifSetIrMode,
 } from '../casa/onvif-client.js';
 import { go2rtcStreamName } from '../casa/go2rtc.js';
-import { clearAllOnvifEvents, deleteOnvifEvent, getOnvifEventRow, getOnvifEventsStorageBytes, listOnvifEvents, resolveEventAssetPath } from '../casa/onvif-events.js';
+import { clearAllOnvifEvents, deleteOnvifEvent, getOnvifEventRow, getOnvifEventsStorageBytes, listOnvifEvents, resolveEventAssetPath, toggleOnvifEventStar } from '../casa/onvif-events.js';
 import { fetchOpenMeteoWeather, searchWeatherLocations } from '../casa/weather.js';
+import { allowedCamerasOf, canAccessModule, filterCasaStateForUser, isCameraAllowed, isZoneAllowed } from '../auth/permissions.js';
 
 const plain = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** "Zone · Device · Action"; without repeating the zone if the device name already contains it. */
@@ -43,6 +44,9 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
   const clock = deps.clock ?? Date.now;
   const guards = makeGuards(deps.db, clock);
   app.addHook('preHandler', guards.requireAuth);
+  app.addHook('preHandler', async (req, reply) => {
+    if (!canAccessModule(req.user, 'casa')) return reply.code(403).send({ error: 'forbidden' });
+  });
 
   /** Runs a Home Assistant call and records it in the audit log and in Activity. */
   async function run(req: { user?: { id: number; username: string } }, dev: Device, label: string, domain: string, service: string, data: Record<string, unknown>, details: Record<string, unknown>) {
@@ -59,14 +63,38 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
     }
   }
 
-  app.get('/', async () => casaState(deps));
+  app.get('/', async (req) => filterCasaStateForUser(casaState(deps), req.user));
 
   app.post('/action', async (req, reply) => {
     const b = ActionBody.safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'bad_request' });
+    const isMqtt = b.data.entityId.startsWith('mqtt:');
+    if (isMqtt) {
+      if (!deps.mqtt) return reply.code(503).send({ error: 'mqtt_unavailable' });
+      const dev = casaState(deps).devices[b.data.entityId];
+      if (!dev) return reply.code(403).send({ error: 'not_allowed' });
+      if (!isZoneAllowed(req.user, dev.zone)) return reply.code(403).send({ error: 'forbidden' });
+      const r = resolveAction(dev, b.data);
+      if (!r.ok) return reply.code(r.status).send({ error: r.error });
+      logAudit(deps.db, { userId: req.user!.id, action: 'casa.action', target: dev.id, details: { action: b.data.action, value: b.data.value ?? null } }, clock);
+      const zone = dev.zone ? casaState(deps).floors.flatMap((f) => f.zones).find((z) => z.id === dev.zone)?.name : undefined;
+      const title = casaTitle(zone, dev.name, r.label);
+      const h = startActivityRun(deps, { kind: 'casa', target: `casa:${dev.id}`, userId: req.user!.id, by: req.user!.username, details: { title, action: b.data.action } });
+      h.step(r.label);
+      const exec = await deps.mqtt.executeAction(dev.id, b.data);
+      if (!exec.ok) {
+        h.fail(exec.error);
+        return reply.code(exec.status).send({ error: exec.error });
+      }
+      h.done();
+      return { ok: true };
+    }
     if (!deps.ha) return reply.code(503).send({ error: 'ha_unavailable' });
     const dev = casaState(deps).devices[b.data.entityId];
     if (!dev) return reply.code(403).send({ error: 'not_allowed' });
+    if (dev.kind === 'camera' ? !isCameraAllowed(req.user, dev.id) : !isZoneAllowed(req.user, dev.zone)) {
+      return reply.code(403).send({ error: 'forbidden' });
+    }
     const r = resolveAction(dev, b.data);
     if (!r.ok) return reply.code(r.status).send({ error: r.error });
     logAudit(deps.db, { userId: req.user!.id, action: 'casa.action', target: dev.id, details: { action: b.data.action, value: b.data.value ?? null } }, clock);
@@ -86,11 +114,18 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
     h.step(t('casa.lightsOff.step', { count: lights.length }));
     let failed = 0;
     await Promise.all(
-      lights.map((d) =>
-        deps.ha!.callService(d.id.split('.')[0], 'turn_off', {}, d.id).catch(() => {
+      lights.map(async (d) => {
+        if (d.id.startsWith('mqtt:') && deps.mqtt) {
+          const res = await deps.mqtt.executeAction(d.id, { action: 'off' });
+          if (!res.ok) failed++;
+        } else if (deps.ha) {
+          await deps.ha.callService(d.id.split('.')[0], 'turn_off', {}, d.id).catch(() => {
+            failed++;
+          });
+        } else {
           failed++;
-        }),
-      ),
+        }
+      }),
     );
     const count = lights.length - failed;
     const title = t('casa.lightsOff.titleDone', { scope, result: t('casa.lightsOff.result', { count }) });
@@ -100,27 +135,28 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
   }
 
   app.post('/zone/:zoneId/off', async (req, reply) => {
-    if (!deps.ha) return reply.code(503).send({ error: 'ha_unavailable' });
+    if (!deps.ha && !deps.mqtt?.hasDevices()) return reply.code(503).send({ error: 'ha_unavailable' });
     const { zoneId } = req.params as { zoneId: string };
+    if (!isZoneAllowed(req.user, zoneId)) return reply.code(403).send({ error: 'forbidden' });
     const zone = casaState(deps).floors.flatMap((f) => f.zones).find((z) => z.id === zoneId);
     if (!zone) return reply.code(404).send({ error: 'not_found' });
     return lightsOff(req, (d) => zone.devices.includes(d.id), `zone:${zoneId}`, zone.name);
   });
   app.post('/floor/:floorId/off', async (req, reply) => {
-    if (!deps.ha) return reply.code(503).send({ error: 'ha_unavailable' });
+    if (!deps.ha && !deps.mqtt?.hasDevices()) return reply.code(503).send({ error: 'ha_unavailable' });
     const { floorId } = req.params as { floorId: string };
-    const floor = casaState(deps).floors.find((f) => f.id === floorId);
+    const floor = filterCasaStateForUser(casaState(deps), req.user).floors.find((f) => f.id === floorId);
     if (!floor) return reply.code(404).send({ error: 'not_found' });
     const ids = new Set(floor.zones.flatMap((z) => z.devices));
     return lightsOff(req, (d) => ids.has(d.id), `floor:${floorId}`, floor.name);
   });
   app.post('/lights/off', async (req, reply) => {
-    if (!deps.ha) return reply.code(503).send({ error: 'ha_unavailable' });
-    return lightsOff(req, () => true, 'lights', t('casa.lightsOff.wholeHouse'));
+    if (!deps.ha && !deps.mqtt?.hasDevices()) return reply.code(503).send({ error: 'ha_unavailable' });
+    return lightsOff(req, (d) => isZoneAllowed(req.user, d.zone), 'lights', t('casa.lightsOff.wholeHouse'));
   });
 
   app.post('/quick/:id', async (req, reply) => {
-    if (!deps.ha) return reply.code(503).send({ error: 'ha_unavailable' });
+    if (!deps.ha && !deps.mqtt?.hasDevices()) return reply.code(503).send({ error: 'ha_unavailable' });
     const { id } = req.params as { id: string };
     const allowed = normalizeQuick(getSettings(deps.db).casaQuick ?? DEFAULT_QUICK);
     if (!allowed.includes(id)) return reply.code(403).send({ error: 'not_allowed' });
@@ -138,6 +174,11 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
     const r = resolveAction(d, { action, confirm: (req.body as { confirm?: unknown } | undefined)?.confirm });
     if (!r.ok) return reply.code(r.status).send({ error: r.error });
     logAudit(deps.db, { userId: req.user!.id, action: 'casa.action', target: d.id, details: { action: r.label } }, clock);
+    if (d.id.startsWith('mqtt:') && deps.mqtt) {
+      const exec = await deps.mqtt.executeAction(d.id, { action, confirm: (req.body as { confirm?: unknown } | undefined)?.confirm });
+      if (!exec.ok) return reply.code(exec.status).send({ error: exec.error });
+      return { ok: true };
+    }
     try {
       await run(req, d, r.label, r.domain, r.service, r.data, { action });
     } catch {
@@ -161,6 +202,7 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.get('/camera/:id/ptz/presets', async (req, reply) => {
     const { id } = req.params as { id: string };
+    if (!isCameraAllowed(req.user, id)) return reply.code(403).send({ error: 'forbidden' });
     if (!id.startsWith('onvif:')) return reply.code(404).send({ error: 'not_found' });
     const cam = getOnvifCamera(deps.db, deps.config.secretKey, id);
     if (!cam || !cam.enabled || !cam.ptzSupported || !cam.ptzUri || !cam.profileToken) {
@@ -183,6 +225,7 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.post('/camera/:id/ptz', async (req, reply) => {
     const { id } = req.params as { id: string };
+    if (!isCameraAllowed(req.user, id)) return reply.code(403).send({ error: 'forbidden' });
     if (!id.startsWith('onvif:')) return reply.code(404).send({ error: 'not_found' });
     const b = PtzBody.safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid_body' });
@@ -219,36 +262,61 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
   app.get('/camera-events', async (req) => {
     const q = req.query as { cameraId?: string; kind?: string; limit?: string };
     const limit = q.limit ? Number(q.limit) : 60;
+    const allowedCams = allowedCamerasOf(req.user);
+    if (q.cameraId && allowedCams && !allowedCams.has(q.cameraId)) {
+      return { events: [], storageBytes: 0 };
+    }
+    const events = listOnvifEvents(deps.db, {
+      cameraId: q.cameraId || undefined,
+      kind: q.kind || undefined,
+      limit: Number.isFinite(limit) ? limit : 60,
+    }).filter((ev) => !allowedCams || allowedCams.has(ev.cameraId));
     return {
-      events: listOnvifEvents(deps.db, {
-        cameraId: q.cameraId || undefined,
-        kind: q.kind || undefined,
-        limit: Number.isFinite(limit) ? limit : 60,
-      }),
+      events,
       storageBytes: getOnvifEventsStorageBytes(deps.config.dataDir),
     };
   });
 
   app.delete('/camera-events', async (req, reply) => {
     if (req.user?.role !== 'admin') return reply.code(403).send({ error: 'forbidden' });
-    const removed = clearAllOnvifEvents(deps.db, deps.config.dataDir);
-    logAudit(deps.db, { userId: req.user.id, action: 'casa.camera_events.clear', target: 'camera-events', details: { removed } }, clock);
+    const keepStarred = (req.query as { includeStarred?: string }).includeStarred !== '1';
+    const removed = clearAllOnvifEvents(deps.db, deps.config.dataDir, { keepStarred });
+    logAudit(deps.db, { userId: req.user.id, action: 'casa.camera_events.clear', target: 'camera-events', details: { removed, keepStarred } }, clock);
     return { ok: true, removed };
+  });
+
+  const StarBody = z.object({ starred: z.boolean() });
+  app.patch('/camera-events/:id/star', { preHandler: guards.requireAdmin }, async (req, reply) => {
+    const id = Number((req.params as { id: string }).id);
+    if (!Number.isFinite(id)) return reply.code(400).send({ error: 'bad_request' });
+    const parsed = StarBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid_body' });
+    const updated = toggleOnvifEventStar(deps.db, id, parsed.data.starred);
+    if (!updated) return reply.code(404).send({ error: 'not_found' });
+    logAudit(deps.db, { userId: req.user!.id, action: 'casa.camera_events.star', target: `event:${id}`, details: { starred: updated.starred } }, clock);
+    return updated;
   });
 
   app.get('/camera-events/:id/photo', async (req, reply) => {
     const id = Number((req.params as { id: string }).id);
     if (!Number.isFinite(id)) return reply.code(400).send({ error: 'bad_request' });
     const row = getOnvifEventRow(deps.db, id);
+    if (row && !isCameraAllowed(req.user, row.cameraId)) return reply.code(403).send({ error: 'forbidden' });
     const file = row ? resolveEventAssetPath(deps.config.dataDir, row, 'photo') : null;
     if (!file) return reply.code(404).send({ error: 'not_found' });
-    return reply.header('Cache-Control', 'private, max-age=3600').type('image/jpeg').send(createReadStream(file));
+    return reply
+      .header('Cache-Control', 'private, max-age=3600')
+      .header('Content-Security-Policy', "default-src 'none'; sandbox")
+      .header('X-Content-Type-Options', 'nosniff')
+      .type('image/jpeg')
+      .send(createReadStream(file));
   });
 
   app.get('/camera-events/:id/clip', async (req, reply) => {
     const id = Number((req.params as { id: string }).id);
     if (!Number.isFinite(id)) return reply.code(400).send({ error: 'bad_request' });
     const row = getOnvifEventRow(deps.db, id);
+    if (row && !isCameraAllowed(req.user, row.cameraId)) return reply.code(403).send({ error: 'forbidden' });
     const file = row ? resolveEventAssetPath(deps.config.dataDir, row, 'clip') : null;
     if (!file) return reply.code(404).send({ error: 'not_found' });
     const size = statSync(file).size;
@@ -287,6 +355,7 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.get('/camera/:id/imaging', async (req, reply) => {
     const { id } = req.params as { id: string };
+    if (!isCameraAllowed(req.user, id)) return reply.code(403).send({ error: 'forbidden' });
     if (!id.startsWith('onvif:')) return reply.code(404).send({ error: 'not_found' });
     const cam = getOnvifCamera(deps.db, deps.config.secretKey, id);
     if (!cam || !cam.enabled) return reply.code(404).send({ error: 'not_found' });
@@ -299,6 +368,7 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.post('/camera/:id/imaging', async (req, reply) => {
     const { id } = req.params as { id: string };
+    if (!isCameraAllowed(req.user, id)) return reply.code(403).send({ error: 'forbidden' });
     if (!id.startsWith('onvif:')) return reply.code(404).send({ error: 'not_found' });
     const b = ImagingBody.safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid_body' });
@@ -318,6 +388,7 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.get('/camera/:id/recordings', async (req, reply) => {
     const { id } = req.params as { id: string };
+    if (!isCameraAllowed(req.user, id)) return reply.code(403).send({ error: 'forbidden' });
     const q = req.query as { from?: string; until?: string };
     if (!id.startsWith('onvif:')) return reply.code(404).send({ error: 'not_found' });
     const cam = getOnvifCamera(deps.db, deps.config.secretKey, id);
@@ -332,6 +403,7 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.get('/camera/:id/recordings/stream', async (req, reply) => {
     const { id } = req.params as { id: string };
+    if (!isCameraAllowed(req.user, id)) return reply.code(403).send({ error: 'forbidden' });
     const q = req.query as { token?: string; start?: string; end?: string };
     if (!id.startsWith('onvif:') || !q.token) return reply.code(400).send({ error: 'bad_request' });
     const cam = getOnvifCamera(deps.db, deps.config.secretKey, id);
@@ -383,6 +455,7 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.get('/camera/:id/mp4', async (req, reply) => {
     const { id } = req.params as { id: string };
+    if (!isCameraAllowed(req.user, id)) return reply.code(403).send({ error: 'forbidden' });
     const q = req.query as { sub?: string };
     if (!id.startsWith('onvif:')) return reply.code(404).send({ error: 'not_found' });
     const cam = getOnvifCamera(deps.db, deps.config.secretKey, id);
@@ -425,6 +498,7 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
 
   app.get('/camera/:id/stream', async (req, reply) => {
     const { id } = req.params as { id: string };
+    if (!isCameraAllowed(req.user, id)) return reply.code(403).send({ error: 'forbidden' });
     const q = req.query as { sub?: string };
     if (id.startsWith('onvif:')) {
       const cam = getOnvifCamera(deps.db, deps.config.secretKey, id);
@@ -508,6 +582,7 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
   app.get('/camera/:file', async (req, reply) => {
     const { file } = req.params as { file: string };
     const id = file.replace(/\.jpg$/i, '');
+    if (!isCameraAllowed(req.user, id)) return reply.code(403).send({ error: 'forbidden' });
     if (id.startsWith('onvif:')) {
       const cam = getOnvifCamera(deps.db, deps.config.secretKey, id);
       if (!cam || !cam.enabled) return reply.code(404).send({ error: 'not_found' });

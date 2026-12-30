@@ -126,6 +126,8 @@ export const media = {
   'transmission.noResponse': 'Transmission did not respond',
   'transmission.rejected': 'Transmission rejected the command: {result}',
   'transmission.noAnswer': 'no answer',
+  'qbittorrent.noResponse': 'qBittorrent did not respond',
+  'sabnzbd.noResponse': 'SABnzbd did not respond',
   'downloads.pauseAllFailed': 'Could not pause the downloads ({failures})',
   'downloads.resumeAllFailed': 'Could not resume the downloads ({failures})',
 
@@ -147,4 +149,8 @@ export const media = {
   'activity.requestMovieNamed': 'Request movie: {title}',
   'activity.cancelRequest': 'Cancel request in Seerr',
   'activity.cancelRequestNamed': 'Cancel request: {title}',
+  'activity.approveRequest': 'Approve request in Seerr',
+  'activity.approveRequestNamed': 'Approve request: {title}',
+  'activity.declineRequest': 'Decline request in Seerr',
+  'activity.declineRequestNamed': 'Decline request: {title}',
 } as const satisfies Record<string, string>;

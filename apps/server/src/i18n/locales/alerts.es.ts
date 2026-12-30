@@ -3,6 +3,7 @@ import type { Catalog } from '../types.js';
 
 /** Textos en español del área «alerts». Mismas claves que en `alerts.en.ts` (el compilador y la prueba de paridad lo exigen). */
 export const alerts: Catalog<typeof en> = {
+  'action.backups': 'Ver copias',
   'action.connections': 'Ver conexiones',
   'action.container': 'Ver contenedor',
   'action.devices': 'Ver dispositivos',
@@ -14,6 +15,9 @@ export const alerts: Catalog<typeof en> = {
   'action.space': 'Ver espacio',
   'alarm.detail': 'La central de alarma ha saltado en Home Assistant. Posible intrusión o incidencia de seguridad.',
   'alarm.title': 'Alarma disparada: {name}',
+  'backup.failed.detail': 'La última copia de seguridad programada ha fallado.',
+  'backup.failed.detailError': 'Error en la última copia: {error}',
+  'backup.failed.title': 'Copia de seguridad fallida: {name}',
   'camera.intrusion.detail': 'Intrusión en zona detectada en la cámara {name}.',
   'camera.intrusion.title': 'Intrusión detectada: {name}',
   'camera.line.detail': 'Cruce de línea detectado en la cámara {name}.',
@@ -82,6 +86,9 @@ export const alerts: Catalog<typeof en> = {
   'moisture.title': 'Fuga de agua: {name}',
   'orphans.detail': 'Cleanuparr ha detectado {count} descargas o archivos huérfanos en disco.',
   'orphans.title': 'Archivos huérfanos detectados ({count})',
+  'prowlarr.detail': 'Indexadores con fallos o deshabilitados temporalmente: {names}.',
+  'prowlarr.title_one': 'Prowlarr: {count} indexador con fallos',
+  'prowlarr.title_other': 'Prowlarr: {count} indexadores con fallos',
   'raid.detail': 'La matriz RAID ha perdido unidades o redundancia ({pattern}). Riesgo de pérdida de datos.',
   'raid.title': 'RAID degradado: {device}',
   'ram.detail': 'Uso de RAM crítico en el servidor (supera el {threshold}%). Riesgo de activación del OOM-Killer.',

@@ -217,7 +217,11 @@ Required structure of EACH rule:
   ],
   "actions": [
     {
-      "type": "alert" | "telegram" | "ntfy" | "casa_action" | "camera_motion" | "docker_restart" | "docker_stop" | "docker_start" | "media_pause_torrents" | "media_resume_torrents",
+      "type": "alert" | "telegram" | "ntfy" | "casa_action" | "camera_motion" | "docker_restart" | "docker_stop" | "docker_start" | "media_pause_torrents" | "media_resume_torrents" | "delay" | "webhook",
+      "seconds": "only for delay: number of seconds to wait (1-3600)",
+      "url": "only for webhook: http(s) URL (accepts {{variables}})",
+      "method": "only for webhook: GET | POST | PUT (default POST)",
+      "body": "only for webhook: optional request body (accepts {{variables}})",
       "alert": { "level": "info" | "aviso" | "grave" | "critico", "title": "…", "detail": "…", "icon": "Material Symbols icon name", "camera": "optional: exact entity_id of a camera from the list; its snapshot at that moment is sent with the message", "poster": "optional: true = the poster of the movie or series of the trigger is sent (only with Media triggers; cannot be combined with camera)", "buttons": [{ "label": "button text", "do": { "kind": "casa", "entityId": "exact entity_id", "action": "…the same list as casa" } | { "kind": "dismiss" } | { "kind": "link", "url": "link (accepts variables); empty = the public address of Vigiarr" }, "then": { "label": "text of the new button", "do": { … } } }], "buttonTtlMinutes": "optional: 1-1440, default 10" },
       "telegram": { "message": "Text of the message to send directly through Telegram", "target": "avisos" | "casa", "silent": "optional, true = arrives without sound", "camera": "as in alert", "buttons": "as in alert", "buttonTtlMinutes": "as in alert" },
       "ntfy": { "title": "optional", "message": "Text of the ntfy notification", "target": "avisos" | "casa", "priority": "min" | "low" | "default" | "high" | "urgent", "tags": ["optional, up to 5: ntfy emojis by name (warning, tada, house…)"], "click": "optional: URL opened on tap (accepts variables)", "icon": "optional: URL of an icon", "markdown": "optional: true = the message uses markdown", "camera": "as in alert", "buttons": "as in alert", "buttonTtlMinutes": "as in alert" },
@@ -755,5 +759,181 @@ export async function generateRuleWithAi(
       t('ai.error.providerFailed', { provider: status.activeProvider.toUpperCase(), why }),
       meter.snapshot(),
     );
+  }
+}
+
+export interface DockerDiagnosisResult {
+  cause: string;
+  fix: string;
+  provider: AiActiveProvider;
+  model: string;
+}
+
+/**
+ * Uses the configured LLM provider to diagnose a failed Docker container or Git deploy
+ * from sanitized logs & masked metadata, returning `{ cause, fix }` in the active panel language.
+ */
+export async function diagnoseDockerWithAi(
+  deps: AppDeps,
+  input: { kind: 'container' | 'deploy'; target: string; logTail: string; metadata?: string },
+  fetchImpl: typeof fetch = fetch,
+): Promise<DockerDiagnosisResult> {
+  const status = getAiStatus(deps);
+  if (status.activeProvider === 'offline' || !status.configured) {
+    throw new Error(t('ai.error.noProvider'));
+  }
+  const conn = getConnection(deps.db, deps.config.secretKey, status.activeProvider);
+  if (!conn?.url) {
+    throw new Error(t('ai.error.noUrl', { provider: status.activeProvider.toUpperCase() }));
+  }
+
+  const lang = getLanguage();
+  const model = await resolveModel(status.activeProvider, conn, status.customModel, fetchImpl);
+  const sysPrompt = `You are a senior Docker / Linux DevOps troubleshooter inside Vigiarr.
+Analyze the sanitized log tail and metadata for a ${input.kind === 'deploy' ? 'failed Git/Compose deployment' : 'Docker container'} and reply ONLY with strict JSON:
+{
+  "cause": "Concise root-cause diagnosis (1-3 sentences)",
+  "fix": "Concrete actionable fix steps (1-4 short sentences or commands)"
+}
+Write both "cause" and "fix" in ${languageName(lang)}. Do not wrap in markdown code fences.`;
+
+  const userPrompt = [
+    `Target (${input.kind}): ${input.target}`,
+    input.metadata ? `Metadata:\n${input.metadata}` : '',
+    `Last sanitized log lines:\n${input.logTail || '(no log output available)'}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const raw = await queryLlmRawJson(
+    status.activeProvider,
+    conn.url,
+    conn.apiKey,
+    model,
+    userPrompt,
+    sysPrompt,
+    fetchImpl,
+    45_000,
+  );
+  const cause = typeof raw.cause === 'string' && raw.cause.trim() ? raw.cause.trim() : t('ai.error.invalidResponse');
+  const fix = typeof raw.fix === 'string' && raw.fix.trim() ? raw.fix.trim() : '';
+  return { cause, fix, provider: status.activeProvider, model };
+}
+
+async function queryLlmRawJson(
+  provider: AiService,
+  url: string,
+  apiKey: string | null,
+  model: string,
+  prompt: string,
+  systemPrompt: string,
+  fetchImpl: typeof fetch,
+  timeoutMs: number,
+): Promise<Record<string, unknown>> {
+  let content = '';
+  let reasoning = '';
+
+  if (provider === 'ollama') {
+    const ep = url.replace(/\/+$/, '') + '/api/chat';
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+    const res = await fetchImpl(ep, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: model || 'llama3.2',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: prompt },
+        ],
+        stream: false,
+        format: 'json',
+      }),
+      signal: timeoutSignal(timeoutMs),
+    });
+    if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
+    const data = (await res.json()) as { message?: { content?: string } };
+    content = data.message?.content ?? '';
+  } else if (provider === 'claude') {
+    const cleanUrl = url.replace(/\/+$/, '');
+    const ep = cleanUrl.endsWith('/v1') ? `${cleanUrl}/messages` : `${cleanUrl}/v1/messages`;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01' };
+    if (apiKey) headers['x-api-key'] = apiKey;
+    const res = await fetchImpl(ep, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: model || 'claude-3-5-haiku-20241022',
+        max_tokens: 1024,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.2,
+      }),
+      signal: timeoutSignal(timeoutMs),
+    });
+    if (!res.ok) throw new Error(`Claude HTTP ${res.status}`);
+    const data = (await res.json()) as { content?: Array<{ text?: string }> };
+    content = data.content?.[0]?.text ?? '';
+  } else if (provider === 'gemini') {
+    const cleanUrl = url.replace(/\/+$/, '');
+    const m = model || 'gemini-1.5-flash';
+    const targetModel = m.startsWith('models/') ? m.slice(7) : m;
+    const ep = cleanUrl.endsWith('/v1beta')
+      ? `${cleanUrl}/models/${encodeURIComponent(targetModel)}:generateContent`
+      : `${cleanUrl}/v1beta/models/${encodeURIComponent(targetModel)}:generateContent`;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (apiKey) headers['x-goog-api-key'] = apiKey;
+    const res = await fetchImpl(ep, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+      }),
+      signal: timeoutSignal(timeoutMs),
+    });
+    if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+    const data = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }> };
+    content = (data.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? '').join('');
+  } else {
+    const cleanUrl = url.replace(/\/+$/, '');
+    const ep = cleanUrl.endsWith('/v1') ? `${cleanUrl}/chat/completions` : `${cleanUrl}/v1/chat/completions`;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+    if (provider === 'openrouter') {
+      headers['HTTP-Referer'] = 'https://vigiarr.local';
+      headers['X-Title'] = 'Vigiarr';
+    }
+    if (provider === 'opencode') {
+      headers['x-opencode-session'] = randomUUID();
+      headers['User-Agent'] = 'Vigiarr';
+    }
+    const res = await fetchImpl(ep, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: model || (provider === 'openrouter' ? 'anthropic/claude-3.5-haiku' : 'gpt-4o-mini'),
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: prompt },
+        ],
+        max_tokens: 1024,
+        temperature: 0.2,
+      }),
+      signal: timeoutSignal(timeoutMs),
+    });
+    if (!res.ok) throw new Error(`${provider} HTTP ${res.status}`);
+    const data = (await res.json()) as { choices?: Array<{ message?: { content?: string; reasoning_content?: string; reasoning?: string } }> };
+    const msg = data.choices?.[0]?.message;
+    content = msg?.content ?? '';
+    reasoning = msg?.reasoning_content || msg?.reasoning || '';
+  }
+
+  try {
+    return extractJson(content) as Record<string, unknown>;
+  } catch (err) {
+    if (!reasoning) throw err;
+    return extractJson(reasoning) as Record<string, unknown>;
   }
 }

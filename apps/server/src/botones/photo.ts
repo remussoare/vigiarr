@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AppDeps } from '../app.js';
+import { getOnvifCamera } from '../casa/onvif-store.js';
+import { fetchOnvifSnapshot } from '../casa/onvif-client.js';
+import { go2rtcStreamName } from '../casa/go2rtc.js';
 import { t } from '../i18n/index.js';
 
 export interface Photo { contentType: string; body: Buffer }
@@ -14,17 +17,64 @@ export const PHOTO_MAX_AGE_MS = 24 * 3600_000;
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg' };
 const TYPE = Object.fromEntries(Object.entries(EXT).map(([t, e]) => [e, t]));
 
-/** Asks Home Assistant for the current photo. Never throws: if it fails or times out, it returns null. */
-export async function takePhoto(deps: Pick<AppDeps, 'ha'>, camera: string | undefined, timeoutMs = CAMERA_TIMEOUT_MS): Promise<Photo | null> {
+/** Asks Home Assistant or a native ONVIF camera for the current photo. Never throws: if it fails or times out, it returns null. */
+export async function takePhoto(
+  deps: Pick<AppDeps, 'ha'> & Partial<Pick<AppDeps, 'db' | 'config' | 'go2rtc' | 'onvifFetch'>>,
+  camera: string | undefined,
+  timeoutMs = CAMERA_TIMEOUT_MS,
+): Promise<Photo | null> {
   const id = camera?.trim();
-  if (!id || !deps.ha || !/^camera\.\S+$/.test(id)) return null;
+  if (!id) return null;
+
+  if (/^onvif:\S+$/.test(id)) {
+    if (!deps.db || !deps.config) return null;
+    const cam = getOnvifCamera(deps.db, deps.config.secretKey, id);
+    if (!cam || !cam.enabled) return null;
+    let timer: NodeJS.Timeout | undefined;
+    const capture = async (): Promise<Photo | null> => {
+      if (cam.snapshotUri) {
+        try {
+          const img = await fetchOnvifSnapshot(cam.snapshotUri, cam.username, cam.password, deps.onvifFetch);
+          if (img?.body?.length && img.body.length <= POSTER_MAX_BYTES) {
+            return { contentType: img.contentType || 'image/jpeg', body: img.body };
+          }
+        } catch {
+          /* fall through to go2rtc */
+        }
+      }
+      if (deps.go2rtc && cam.rtspMain) {
+        try {
+          await deps.go2rtc.ensureCameraSynced(cam);
+          const img = await deps.go2rtc.fetchFrame(go2rtcStreamName(cam.id, false));
+          if (img?.body?.length && img.body.length <= POSTER_MAX_BYTES) {
+            return { contentType: 'image/jpeg', body: img.body };
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      return null;
+    };
+    try {
+      return await Promise.race([
+        capture(),
+        new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('timeout')), timeoutMs))),
+      ]);
+    } catch {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  if (!deps.ha || !/^camera\.\S+$/.test(id)) return null;
   let timer: NodeJS.Timeout | undefined;
   try {
     const img = await Promise.race([
       deps.ha.cameraSnapshot(id),
       new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('timeout')), timeoutMs))),
     ]);
-    return img?.body?.length ? { contentType: img.contentType || 'image/jpeg', body: img.body } : null;
+    return img?.body?.length && img.body.length <= POSTER_MAX_BYTES ? { contentType: img.contentType || 'image/jpeg', body: img.body } : null;
   } catch {
     return null;
   } finally {

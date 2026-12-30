@@ -1,6 +1,8 @@
 import { t } from '../../i18n/index.js';
+import { posix } from 'node:path';
 import { Duplex, PassThrough, Readable } from 'node:stream';
 import type { ContainerInspect, ContainerStats, DockerEvent, DockerPort, ExecSession, ImageInfo, OneShotSpec, RawContainer } from './port.js';
+import { createTar, parseTar, type CreateTarEntry } from './tar-mini.js';
 
 export interface FakeContainer {
   id: string;
@@ -36,6 +38,46 @@ export class FakeDocker implements DockerPort {
   private failures = new Map<string, Error>();
   logStreams = new Map<string, PassThrough[]>();
   buildCache = 0;
+  /** In-memory container filesystem for offline tar archive API tests (`getArchive`/`putArchive`). */
+  files = new Map<string, Map<string, { kind: 'file' | 'dir' | 'symlink'; content?: Buffer; linkname?: string }>>();
+
+  setFile(containerId: string, absPath: string, content: Buffer | string) {
+    const c = this.get(containerId);
+    const norm = posix.normalize(absPath);
+    let map = this.files.get(c.id);
+    if (!map) {
+      map = new Map();
+      this.files.set(c.id, map);
+    }
+    const buf = Buffer.isBuffer(content) ? content : Buffer.from(content, 'utf8');
+    map.set(norm, { kind: 'file', content: buf });
+    // Ensure parent directories exist
+    let dir = posix.dirname(norm);
+    while (dir && dir !== '/' && !map.has(dir)) {
+      map.set(dir, { kind: 'dir' });
+      dir = posix.dirname(dir);
+    }
+  }
+  setDir(containerId: string, absPath: string) {
+    const c = this.get(containerId);
+    const norm = posix.normalize(absPath).replace(/\/+$/, '') || '/';
+    let map = this.files.get(c.id);
+    if (!map) {
+      map = new Map();
+      this.files.set(c.id, map);
+    }
+    map.set(norm, { kind: 'dir' });
+  }
+  setSymlink(containerId: string, absPath: string, target: string) {
+    const c = this.get(containerId);
+    const norm = posix.normalize(absPath);
+    let map = this.files.get(c.id);
+    if (!map) {
+      map = new Map();
+      this.files.set(c.id, map);
+    }
+    map.set(norm, { kind: 'symlink', linkname: target });
+  }
 
   constructor(initial: FakeContainer[] = []) {
     for (const c of initial) this.add(c);
@@ -306,6 +348,64 @@ export class FakeDocker implements DockerPort {
     });
     setTimeout(() => stream.push(prompt), 5);
     return { stream, resize: async (cols, rows) => void this.track('execResize', cols, rows) };
+  }
+  async getArchive(id: string, path: string): Promise<NodeJS.ReadableStream> {
+    this.track('getArchive', id, path);
+    const c = this.get(id);
+    const norm = posix.normalize(path).replace(/\/+$/, '') || '/';
+    const map = this.files.get(c.id) ?? new Map();
+    const direct = map.get(norm);
+    const base = norm === '/' ? '.' : posix.basename(norm);
+
+    if (direct && (direct.kind === 'file' || direct.kind === 'symlink')) {
+      const tar = createTar([
+        direct.kind === 'symlink'
+          ? { name: base, kind: 'symlink', linkname: direct.linkname ?? '/etc/passwd' }
+          : { name: base, kind: 'file', content: direct.content ?? Buffer.alloc(0) },
+      ]);
+      return Readable.from([tar]);
+    }
+
+    const prefix = norm === '/' ? '/' : `${norm}/`;
+    const children: CreateTarEntry[] = [];
+    for (const [p, entry] of map.entries()) {
+      if (!p.startsWith(prefix) || p === norm) continue;
+      const rel = p.slice(prefix.length);
+      const entryName = base === '.' ? rel : `${base}/${rel}`;
+      if (entry.kind === 'dir') children.push({ name: entryName, kind: 'dir' });
+      else if (entry.kind === 'symlink') children.push({ name: entryName, kind: 'symlink', linkname: entry.linkname ?? '' });
+      else children.push({ name: entryName, kind: 'file', content: entry.content ?? Buffer.alloc(0) });
+    }
+
+    // Also accept declared mount roots as existing empty directories
+    const isMountRoot = (c.inspect?.Mounts ?? []).some((m) => (posix.normalize(m.Destination).replace(/\/+$/, '') || '/') === norm);
+    if (!direct && children.length === 0 && !isMountRoot) {
+      throw Object.assign(new Error(`Could not find the file ${norm} in container ${c.id}`), { statusCode: 404 });
+    }
+
+    const entries: CreateTarEntry[] = [{ name: base, kind: 'dir' }, ...children];
+    return Readable.from([createTar(entries)]);
+  }
+  async putArchive(id: string, path: string, tar: Buffer): Promise<void> {
+    this.track('putArchive', id, path);
+    const c = this.get(id);
+    const root = posix.normalize(path).replace(/\/+$/, '') || '/';
+    let map = this.files.get(c.id);
+    if (!map) {
+      map = new Map();
+      this.files.set(c.id, map);
+    }
+    const entries = parseTar(tar, { includeContent: true });
+    for (const e of entries) {
+      const cleanName = e.name.replace(/^\.\/+/, '').replace(/\/+$/, '');
+      if (!cleanName || cleanName === '.') continue;
+      const full = posix.normalize(posix.join(root, cleanName));
+      if (e.kind === 'dir') {
+        map.set(full, { kind: 'dir' });
+      } else if (e.kind === 'file') {
+        map.set(full, { kind: 'file', content: e.content ?? Buffer.alloc(0) });
+      }
+    }
   }
   selfId() {
     return this.self;

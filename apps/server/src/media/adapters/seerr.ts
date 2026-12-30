@@ -1,5 +1,5 @@
 import { t } from '../../i18n/index.js';
-import type { SeerrDiscoverItem } from '@vigiarr/shared';
+import type { SeerrDiscoverItem, SeerrRequestItem, SeerrUser } from '@vigiarr/shared';
 import {
   cleanUrl,
   formatReleaseDate,
@@ -218,9 +218,10 @@ export async function requestSeerrMedia(
   mediaType: 'movie' | 'tv',
   seasons?: number[] | 'all',
   fetchImpl: typeof fetch = fetch,
+  seerrUserId?: number | null,
 ): Promise<boolean> {
   const base = cleanUrl(conn.url);
-  const headers = {
+  const headers: Record<string, string> = {
     'X-Api-Key': conn.apiKey ?? '',
     'Content-Type': 'application/json',
   };
@@ -232,11 +233,204 @@ export async function requestSeerrMedia(
   if (mediaType === 'tv' && seasons && seasons !== 'all') {
     payload.seasons = seasons;
   }
+  if (typeof seerrUserId === 'number' && Number.isInteger(seerrUserId) && seerrUserId > 0) {
+    headers['X-Api-User'] = String(seerrUserId);
+    payload.userId = seerrUserId;
+  }
   const body = JSON.stringify(payload);
 
   const res = await safeFetch(url, { method: 'POST', headers, body }, fetchImpl);
   // 200, 201 created, 409 already requested
   return res !== null && (res.status === 200 || res.status === 201 || res.status === 409);
+}
+
+interface SeerrRawUser {
+  id: number;
+  displayName?: string;
+  username?: string;
+  plexUsername?: string;
+  jellyfinUsername?: string;
+  email?: string;
+  avatar?: string;
+}
+
+export async function fetchSeerrUsers(
+  conn: ConnectionConfig,
+  fetchImpl: typeof fetch = fetch,
+): Promise<SeerrUser[]> {
+  const base = cleanUrl(conn.url);
+  const headers = { 'X-Api-Key': conn.apiKey ?? '' };
+  const res = await safeFetchJson<{ results?: SeerrRawUser[] } | SeerrRawUser[]>(
+    `${base}/api/v1/user?take=100`,
+    headers,
+    fetchImpl,
+  );
+  if (!res) return [];
+  const list = Array.isArray(res) ? res : res.results ?? [];
+  return list
+    .filter((u) => u && typeof u.id === 'number')
+    .map((u) => ({
+      id: u.id,
+      displayName:
+        u.displayName?.trim() ||
+        u.username?.trim() ||
+        u.jellyfinUsername?.trim() ||
+        u.plexUsername?.trim() ||
+        u.email?.trim() ||
+        `User #${u.id}`,
+      ...(u.email ? { email: u.email } : {}),
+      ...(u.avatar ? { avatar: u.avatar } : {}),
+    }));
+}
+
+interface SeerrRawRequest {
+  id: number;
+  status?: number;
+  type?: 'movie' | 'tv';
+  createdAt?: string;
+  media?: {
+    tmdbId?: number;
+    mediaType?: 'movie' | 'tv';
+    title?: string;
+    name?: string;
+    posterPath?: string;
+    releaseDate?: string;
+    firstAirDate?: string;
+  };
+  requestedBy?: {
+    id?: number;
+    displayName?: string;
+    username?: string;
+    email?: string;
+  };
+}
+
+export async function fetchSeerrRequests(
+  conn: ConnectionConfig,
+  fetchImpl: typeof fetch = fetch,
+): Promise<SeerrRequestItem[]> {
+  const base = cleanUrl(conn.url);
+  const headers = { 'X-Api-Key': conn.apiKey ?? '' };
+  const res = await safeFetchJson<{ results?: SeerrRawRequest[] } | SeerrRawRequest[]>(
+    `${base}/api/v1/request?take=50&skip=0&sort=added`,
+    headers,
+    fetchImpl,
+  );
+  if (!res) return [];
+  const list = Array.isArray(res) ? res : res.results ?? [];
+
+  // Enrich missing titles/posters from Seerr media detail endpoint (deduplicated)
+  const metaCache = new Map<string, { title?: string; poster?: string; year?: number }>();
+  const toFetch: Array<{ key: string; mediaType: 'movie' | 'tv'; tmdbId: number }> = [];
+  for (const r of list) {
+    if (!r || typeof r.id !== 'number') continue;
+    const mediaType: 'movie' | 'tv' = r.media?.mediaType === 'tv' || r.type === 'tv' ? 'tv' : 'movie';
+    const tmdbId = r.media?.tmdbId ?? 0;
+    const existingTitle = r.media?.title || r.media?.name;
+    if (!existingTitle && tmdbId > 0) {
+      const key = `${mediaType}:${tmdbId}`;
+      if (!metaCache.has(key)) {
+        metaCache.set(key, {});
+        toFetch.push({ key, mediaType, tmdbId });
+      }
+    }
+  }
+
+  if (toFetch.length > 0) {
+    await Promise.allSettled(
+      toFetch.slice(0, 25).map(async ({ key, mediaType, tmdbId }) => {
+        const detail = await safeFetchJson<{
+          title?: string;
+          name?: string;
+          posterPath?: string;
+          releaseDate?: string;
+          firstAirDate?: string;
+        }>(`${base}/api/v1/${mediaType}/${tmdbId}`, headers, fetchImpl);
+        if (detail) {
+          const dateStr = detail.releaseDate || detail.firstAirDate || '';
+          const year = dateStr ? parseInt(dateStr.slice(0, 4), 10) || undefined : undefined;
+          const poster = detail.posterPath
+            ? detail.posterPath.startsWith('http')
+              ? detail.posterPath
+              : `https://image.tmdb.org/t/p/w500${detail.posterPath}`
+            : undefined;
+          metaCache.set(key, {
+            title: detail.title || detail.name,
+            poster,
+            year,
+          });
+        }
+      }),
+    );
+  }
+
+  return list
+    .filter((r) => r && typeof r.id === 'number')
+    .map((r) => {
+      const mediaType: 'movie' | 'tv' = r.media?.mediaType === 'tv' || r.type === 'tv' ? 'tv' : 'movie';
+      const tmdbId = r.media?.tmdbId ?? 0;
+      const cached = tmdbId > 0 ? metaCache.get(`${mediaType}:${tmdbId}`) : undefined;
+      const dateStr = r.media?.releaseDate || r.media?.firstAirDate || '';
+      const year = (dateStr ? parseInt(dateStr.slice(0, 4), 10) || undefined : undefined) ?? cached?.year;
+      const rawPoster = r.media?.posterPath;
+      const poster = rawPoster
+        ? rawPoster.startsWith('http')
+          ? rawPoster
+          : `https://image.tmdb.org/t/p/w500${rawPoster}`
+        : cached?.poster;
+
+      return {
+        id: r.id,
+        status: typeof r.status === 'number' ? r.status : 1,
+        mediaType,
+        tmdbId,
+        title: r.media?.title || r.media?.name || cached?.title || t('media.unknown.title'),
+        ...(poster ? { poster } : {}),
+        ...(year ? { year } : {}),
+        requestedBy: {
+          id: r.requestedBy?.id ?? 0,
+          displayName:
+            r.requestedBy?.displayName?.trim() ||
+            r.requestedBy?.username?.trim() ||
+            r.requestedBy?.email?.trim() ||
+            t('media.unknown.name'),
+        },
+        createdAt: r.createdAt || '',
+      };
+    });
+}
+
+export async function approveSeerrRequest(
+  conn: ConnectionConfig,
+  requestId: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  const base = cleanUrl(conn.url);
+  const headers = { 'X-Api-Key': conn.apiKey ?? '' };
+  const res = await safeFetch(`${base}/api/v1/request/${requestId}/approve`, { method: 'POST', headers }, fetchImpl);
+  return res !== null && res.ok;
+}
+
+export async function declineSeerrRequest(
+  conn: ConnectionConfig,
+  requestId: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  const base = cleanUrl(conn.url);
+  const headers = { 'X-Api-Key': conn.apiKey ?? '' };
+  const res = await safeFetch(`${base}/api/v1/request/${requestId}/decline`, { method: 'POST', headers }, fetchImpl);
+  return res !== null && res.ok;
+}
+
+export async function deleteSeerrRequestById(
+  conn: ConnectionConfig,
+  requestId: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  const base = cleanUrl(conn.url);
+  const headers = { 'X-Api-Key': conn.apiKey ?? '' };
+  const res = await safeFetch(`${base}/api/v1/request/${requestId}`, { method: 'DELETE', headers }, fetchImpl);
+  return res !== null && (res.status === 200 || res.status === 204);
 }
 
 export async function fetchSeerrSection(

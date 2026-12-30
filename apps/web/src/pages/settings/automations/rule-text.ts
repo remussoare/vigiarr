@@ -56,8 +56,17 @@ export function describeTrigger(t: RuleTrigger, name: Name, dev?: DeviceLike): {
       const verb = !st ? tr('trigger.verb.onOrOpen') : st === 'off' ? tr('trigger.verb.off') : st === 'closed' ? tr('trigger.verb.closed') : st === 'on' ? tr('trigger.verb.on') : st === 'open' ? tr('trigger.verb.open') : tr('trigger.verb.other', { state: quote(st) });
       return say(tr('trigger.verb.sentence', { who: t.entityId ? name(t.entityId) : tr('trigger.unknownDevice'), verb }));
     }
+    case 'away':
     case 'everyone_away':
       return say(t.entityId ? tr('trigger.awayDevice', { who: name(t.entityId) }) : tr('trigger.awayAny'));
+    case 'camera_detection': {
+      const kind = i18n.t(`automations:trigger.cameraDetection.kinds.${t.detectionKind ?? 'any'}`);
+      return say(t.entityId ? tr('trigger.cameraDetection', { who: name(t.entityId), kind }) : tr('trigger.cameraDetectionAny', { kind }));
+    }
+    case 'uptime_down':
+      return say(tr('trigger.uptimeDown', { name: t.monitorId || tr('trigger.anyMonitor') }));
+    case 'uptime_up':
+      return say(tr('trigger.uptimeUp', { name: t.monitorId || tr('trigger.anyMonitor') }));
     case 'everyone_left':
       return say(tr('trigger.lastLeft'));
     case 'someone_home':
@@ -201,6 +210,10 @@ export function describeAction(a: RuleAction, name: Name, style: 'sentence' | 't
       return at('pauseDownloads');
     case 'media_resume_torrents':
       return at('resumeDownloads');
+    case 'delay':
+      return at('delay', { seconds: a.seconds ?? 1 });
+    case 'webhook':
+      return at('webhook', { url: a.url?.trim() || '…' });
     case 'cleanup_run':
       return at('cleanupRun');
     default:

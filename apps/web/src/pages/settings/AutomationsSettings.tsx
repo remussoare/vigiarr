@@ -9,7 +9,57 @@ import { api, ApiError } from '../../api';
 import { Button, Card, useConfirm } from '../../ui/kit';
 import { describeRule } from './automations/rule-text';
 import { AiErrorTerminal, AiLive, AiResultTerminal, AiStatusLine, IdeasPopover, type AiContextEstimate } from './AiTerminal';
+import { useFormat } from '../../i18n/useFormat';
 import type { Device } from '../casa/types';
+
+interface RuleRunItem {
+  id: number;
+  ruleId: string;
+  ruleName: string;
+  triggerInfo: string;
+  status: 'ok' | 'error';
+  durationMs: number;
+  detail: string | null;
+  at: number;
+}
+
+function RuleRunsPanel({ ruleId }: { ruleId: string }) {
+  const { t } = useTranslation('automations');
+  const fmt = useFormat();
+  const q = useQuery({
+    queryKey: ['admin', 'rules', ruleId, 'runs'],
+    queryFn: () => api<{ runs: RuleRunItem[] }>(`/admin/rules/${encodeURIComponent(ruleId)}/runs`),
+    staleTime: 5_000,
+  });
+  const runs = q.data?.runs ?? [];
+  return (
+    <div className="col-span-3 pt-2 mt-1 border-t border-border/70 flex flex-col gap-1.5 text-xs">
+      <div className="font-semibold text-muted">{t('list.runsTitle')}</div>
+      {q.isLoading ? (
+        <span className="c-sub">…</span>
+      ) : runs.length === 0 ? (
+        <span className="c-sub">{t('list.runsEmpty')}</span>
+      ) : (
+        <ul className="flex flex-col gap-1 max-h-48 overflow-y-auto">
+          {runs.slice(0, 15).map((run) => (
+            <li key={run.id} className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-surface-2 border border-border/60">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${run.status === 'ok' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400'}`}>
+                  {run.status === 'ok' ? t('list.runsStatusOk') : t('list.runsStatusError')}
+                </span>
+                <span className="truncate text-ink">{run.triggerInfo}</span>
+                {run.detail && <span className="truncate text-muted hidden sm:inline">· {run.detail}</span>}
+              </div>
+              <span className="font-mono text-[11px] text-muted shrink-0 tabular-nums">
+                {run.durationMs}ms · {fmt.dateTime(run.at)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 interface GeneratedRule {
   rule: AutomationRule;
@@ -123,6 +173,7 @@ export function AutomationsSettings() {
   const [ideasOpen, setIdeasOpen] = useState(false);
   const bulb = useRef<HTMLButtonElement>(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [runsRuleId, setRunsRuleId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; bad?: boolean } | null>(null);
   const say = (text: string, bad = false) => {
     setToast({ text, bad });
@@ -154,6 +205,18 @@ export function AutomationsSettings() {
       refresh();
       say(t('list.deleted'));
     },
+  });
+  const quickTest = useMutation({
+    mutationFn: (rule: AutomationRule) =>
+      api<{ results: Array<{ label: string; ok: boolean; detail: string }> }>('/admin/rules/test', {
+        method: 'POST',
+        json: { rule: { ...rule, yaml: undefined } },
+      }),
+    onSuccess: (res, rule) => {
+      const allOk = res.results.every((r) => r.ok);
+      say(t(allOk ? 'list.testOk' : 'list.testFail', { name: rule.name }), !allOk);
+    },
+    onError: (e: ApiError) => say(e.message, true),
   });
   const generate = useMutation({
     mutationFn: async (p: string) => {
@@ -395,6 +458,26 @@ export function AutomationsSettings() {
                   >
                     <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${r.enabled ? 'left-5' : 'left-1'}`} />
                   </button>
+                  <button
+                    type="button"
+                    title={t('list.testRule')}
+                    aria-label={t('list.testNamed', { name: r.name })}
+                    disabled={quickTest.isPending && quickTest.variables?.id === r.id}
+                    onClick={() => quickTest.mutate(r)}
+                    className="c-act w-8 h-8 rounded-[10px] grid place-items-center hover:bg-surface-2 disabled:opacity-45"
+                  >
+                    <span aria-hidden className="ms text-[18px]">science</span>
+                  </button>
+                  <button
+                    type="button"
+                    title={t('list.runsTitle')}
+                    aria-label={t('list.runsNamed', { name: r.name })}
+                    aria-expanded={runsRuleId === r.id}
+                    onClick={() => setRunsRuleId(runsRuleId === r.id ? null : r.id)}
+                    className={`c-act w-8 h-8 rounded-[10px] grid place-items-center hover:bg-surface-2 ${runsRuleId === r.id ? 'bg-surface-2 text-[var(--accent)]' : ''}`}
+                  >
+                    <span aria-hidden className="ms text-[18px]">history</span>
+                  </button>
                   <button type="button" title={t('list.editRule')} aria-label={t('list.editNamed', { name: r.name })} onClick={() => nav(`${EDITOR}/${encodeURIComponent(r.id)}`)} className="c-act w-8 h-8 rounded-[10px] grid place-items-center hover:bg-surface-2">
                     <span aria-hidden className="ms text-[18px]">edit</span>
                   </button>
@@ -408,6 +491,7 @@ export function AutomationsSettings() {
                     <span aria-hidden className="ms text-[18px]">delete</span>
                   </button>
                 </div>
+                {runsRuleId === r.id && <RuleRunsPanel ruleId={r.id} />}
               </li>
             ))}
           </ul>

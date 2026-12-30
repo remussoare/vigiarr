@@ -33,7 +33,7 @@ function greetingKey(d = new Date()) {
 export function Rail({ user, onOpenActivity }: { user: PublicUser; onOpenActivity?: () => void }) {
   const { t } = useTranslation('nav');
   const isAdmin = user.role === 'admin';
-  const items = visibleItems(isAdmin, 'rail', useFeatures());
+  const items = visibleItems(isAdmin, 'rail', useFeatures(), user.permissions);
   const { pathname } = useLocation();
   const defaults = useUiDefaults();
   const running = useActivityRunning();

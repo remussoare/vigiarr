@@ -1,5 +1,5 @@
-import { eq } from 'drizzle-orm';
-import { settings } from '../db/schema.js';
+import { desc, eq, inArray } from 'drizzle-orm';
+import { ruleRuns, settings } from '../db/schema.js';
 import type { Db } from '../db/index.js';
 import { AutomationRuleSchema, type AutomationRule, ruleToYaml } from '@vigiarr/shared';
 import { getTemplatesWithYaml } from './templates.js';
@@ -174,4 +174,77 @@ export function markTimeFired(db: Db, key: string, minute: number): void {
   // What is more than two days old no longer helps to prevent repeats.
   for (const [k, m] of Object.entries(all)) if (m < minute - 2 * 24 * 60) delete all[k];
   db.insert(settings).values({ key: TIME_FIRED_KEY, value: all as never }).onConflictDoUpdate({ target: settings.key, set: { value: all as never } }).run();
+}
+
+export interface RuleRunEntry {
+  id: number;
+  ruleId: string;
+  ruleName: string;
+  triggerInfo: string;
+  status: 'ok' | 'error';
+  durationMs: number;
+  detail: string | null;
+  at: number;
+}
+
+const MAX_RUNS_PER_RULE = 50;
+
+export function recordRuleRun(
+  db: Db,
+  entry: {
+    ruleId: string;
+    ruleName: string;
+    triggerInfo: string;
+    status: 'ok' | 'error';
+    durationMs: number;
+    detail?: string | null;
+    at: number;
+  },
+): void {
+  try {
+    db.insert(ruleRuns)
+      .values({
+        ruleId: entry.ruleId,
+        ruleName: entry.ruleName,
+        triggerInfo: entry.triggerInfo.slice(0, 300),
+        status: entry.status,
+        durationMs: Math.max(0, Math.round(entry.durationMs)),
+        detail: entry.detail ? entry.detail.slice(0, 500) : null,
+        at: entry.at,
+      })
+      .run();
+    const rows = db
+      .select({ id: ruleRuns.id })
+      .from(ruleRuns)
+      .where(eq(ruleRuns.ruleId, entry.ruleId))
+      .orderBy(desc(ruleRuns.at), desc(ruleRuns.id))
+      .all();
+    if (rows.length > MAX_RUNS_PER_RULE) {
+      const excess = rows.slice(MAX_RUNS_PER_RULE).map((r) => r.id);
+      db.delete(ruleRuns).where(inArray(ruleRuns.id, excess)).run();
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+export function listRuleRuns(db: Db, ruleId: string, limit = MAX_RUNS_PER_RULE): RuleRunEntry[] {
+  const safeLimit = Math.max(1, Math.min(limit, MAX_RUNS_PER_RULE));
+  return db
+    .select()
+    .from(ruleRuns)
+    .where(eq(ruleRuns.ruleId, ruleId))
+    .orderBy(desc(ruleRuns.at), desc(ruleRuns.id))
+    .limit(safeLimit)
+    .all()
+    .map((r) => ({
+      id: r.id,
+      ruleId: r.ruleId,
+      ruleName: r.ruleName,
+      triggerInfo: r.triggerInfo,
+      status: r.status,
+      durationMs: r.durationMs,
+      detail: r.detail ?? null,
+      at: r.at,
+    }));
 }

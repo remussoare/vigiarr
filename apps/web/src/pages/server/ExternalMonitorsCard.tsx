@@ -9,6 +9,11 @@ export interface UptimeMonitorItem {
   id: string;
   name: string;
   url: string;
+  kind?: 'http' | 'tcp';
+  expectedKeyword?: string | null;
+  retriesBeforeDown?: number;
+  consecutiveFailures?: number;
+  allowLan?: boolean;
   intervalSec: number;
   timeoutMs: number;
   enabled: boolean;
@@ -20,6 +25,7 @@ export interface UptimeMonitorItem {
   sslValidTo: number | null;
   lastCheckedAt: number | null;
   uptime24h: number | null;
+  uptime30d?: number | null;
   recentChecks: Array<{ ok: boolean; statusCode: number | null; latencyMs: number | null; checkedAt: number }>;
 }
 
@@ -31,9 +37,10 @@ interface ProbeTestResult {
   sslDaysLeft: number | null;
 }
 
-function normalizeUrlInput(raw: string): string {
+function normalizeTargetInput(raw: string, kind: 'http' | 'tcp'): string {
   const s = raw.trim();
   if (!s) return s;
+  if (kind === 'tcp') return /^tcp:\/\//i.test(s) ? s : `tcp://${s}`;
   return /^https?:\/\//i.test(s) ? s : `https://${s}`;
 }
 
@@ -62,16 +69,25 @@ export function ExternalMonitorsCard({ isAdmin }: { isAdmin: boolean }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
+  const [kind, setKind] = useState<'http' | 'tcp'>('http');
+  const [expectedKeyword, setExpectedKeyword] = useState('');
+  const [retriesBeforeDown, setRetriesBeforeDown] = useState(2);
+  const [allowLan, setAllowLan] = useState(false);
   const [intervalSec, setIntervalSec] = useState(60);
   const [timeoutMs, setTimeoutMs] = useState(8000);
   const [testRes, setTestRes] = useState<ProbeTestResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['server', 'monitors'] });
 
   const resetForm = () => {
     setName('');
     setUrl('');
+    setKind('http');
+    setExpectedKeyword('');
+    setRetriesBeforeDown(2);
+    setAllowLan(false);
     setIntervalSec(60);
     setTimeoutMs(8000);
     setAdding(false);
@@ -84,7 +100,13 @@ export function ExternalMonitorsCard({ isAdmin }: { isAdmin: boolean }) {
     mutationFn: () =>
       api<ProbeTestResult>('/admin/monitors/test', {
         method: 'POST',
-        json: { url: normalizeUrlInput(url), timeoutMs },
+        json: {
+          url: normalizeTargetInput(url, kind),
+          kind,
+          expectedKeyword: kind === 'http' && expectedKeyword.trim() ? expectedKeyword.trim() : null,
+          allowLan,
+          timeoutMs,
+        },
       }),
     onSuccess: (res) => {
       setErr(null);
@@ -98,7 +120,16 @@ export function ExternalMonitorsCard({ isAdmin }: { isAdmin: boolean }) {
 
   const saveMonitor = useMutation({
     mutationFn: () => {
-      const payload = { name: name.trim(), url: normalizeUrlInput(url), intervalSec, timeoutMs };
+      const payload = {
+        name: name.trim(),
+        url: normalizeTargetInput(url, kind),
+        kind,
+        expectedKeyword: kind === 'http' && expectedKeyword.trim() ? expectedKeyword.trim() : null,
+        retriesBeforeDown,
+        allowLan,
+        intervalSec,
+        timeoutMs,
+      };
       return editingId
         ? api(`/admin/monitors/${encodeURIComponent(editingId)}`, { method: 'PUT', json: payload })
         : api('/admin/monitors', { method: 'POST', json: payload });
@@ -107,6 +138,12 @@ export function ExternalMonitorsCard({ isAdmin }: { isAdmin: boolean }) {
       resetForm();
       void invalidate();
     },
+    onError: (e) => setErr((e as ApiError).detail || (e as ApiError).message || t('summary.monitors.saveError')),
+  });
+
+  const checkAll = useMutation({
+    mutationFn: () => api('/admin/monitors/check-all', { method: 'POST' }),
+    onSuccess: () => void invalidate(),
     onError: (e) => setErr((e as ApiError).detail || (e as ApiError).message || t('summary.monitors.saveError')),
   });
 
@@ -136,6 +173,23 @@ export function ExternalMonitorsCard({ isAdmin }: { isAdmin: boolean }) {
     onError: (e) => setErr((e as ApiError).detail || (e as ApiError).message || t('summary.monitors.saveError')),
   });
 
+  const importProxy = useMutation({
+    mutationFn: () => api<{ imported: number }>('/admin/monitors/import-proxy', { method: 'POST' }),
+    onSuccess: (res) => {
+      setErr(null);
+      setImportNotice(
+        res.imported > 0
+          ? t('summary.monitors.importedProxy', { count: res.imported })
+          : t('summary.monitors.importedProxyNone'),
+      );
+      void invalidate();
+    },
+    onError: (e) => {
+      setImportNotice(null);
+      setErr((e as ApiError).detail || (e as ApiError).message || t('summary.monitors.saveError'));
+    },
+  });
+
   const monitors = q.data?.monitors ?? [];
   const enabledList = monitors.filter((m) => m.enabled);
   const upCount = enabledList.filter((m) => m.lastStatus === 'up').length;
@@ -145,6 +199,10 @@ export function ExternalMonitorsCard({ isAdmin }: { isAdmin: boolean }) {
     setEditingId(m.id);
     setName(m.name);
     setUrl(m.url);
+    setKind(m.kind === 'tcp' ? 'tcp' : 'http');
+    setExpectedKeyword(m.expectedKeyword ?? '');
+    setRetriesBeforeDown(m.retriesBeforeDown ?? 1);
+    setAllowLan(Boolean(m.allowLan));
     setIntervalSec(m.intervalSec);
     setTimeoutMs(m.timeoutMs);
     setTestRes(null);
@@ -183,21 +241,67 @@ export function ExternalMonitorsCard({ isAdmin }: { isAdmin: boolean }) {
           )}
         </div>
         {isAdmin && (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => (adding ? resetForm() : setAdding(true))}
-          >
-            <span aria-hidden className="ms text-[16px]">{adding ? 'close' : 'add'}</span>
-            {adding ? t('summary.monitors.cancel') : t('summary.monitors.add')}
-          </Button>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {monitors.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={checkAll.isPending}
+                onClick={() => checkAll.mutate()}
+              >
+                <span aria-hidden className={`ms text-[16px] ${checkAll.isPending ? 'animate-spin' : ''}`}>
+                  {checkAll.isPending ? 'progress_activity' : 'refresh'}
+                </span>
+                {checkAll.isPending ? t('summary.monitors.checkingAll') : t('summary.monitors.checkAll')}
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={importProxy.isPending}
+              onClick={() => {
+                setImportNotice(null);
+                importProxy.mutate();
+              }}
+            >
+              <span aria-hidden className={`ms text-[16px] ${importProxy.isPending ? 'animate-spin' : ''}`}>
+                {importProxy.isPending ? 'progress_activity' : 'sync'}
+              </span>
+              {importProxy.isPending ? t('summary.monitors.importingProxy') : t('summary.monitors.importProxy')}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => (adding ? resetForm() : setAdding(true))}
+            >
+              <span aria-hidden className="ms text-[16px]">{adding ? 'close' : 'add'}</span>
+              {adding ? t('summary.monitors.cancel') : t('summary.monitors.add')}
+            </Button>
+          </div>
         )}
       </div>
+      {importNotice && <p className="text-xs text-ok font-medium m-0">{importNotice}</p>}
 
       {isAdmin && adding && (
         <form onSubmit={onSubmit} className="rounded-xl bg-surface-2 border border-border p-3.5 flex flex-col gap-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1.6fr_auto_auto] gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1.5fr_auto_auto] gap-2.5">
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              <span>{t('summary.monitors.kindLabel')}</span>
+              <select
+                value={kind}
+                onChange={(e) => {
+                  setKind(e.target.value as 'http' | 'tcp');
+                  setTestRes(null);
+                }}
+                className="h-9 rounded-lg bg-surface border border-border px-2 text-xs text-ink"
+              >
+                <option value="http">{t('summary.monitors.kindHttp')}</option>
+                <option value="tcp">{t('summary.monitors.kindTcp')}</option>
+              </select>
+            </label>
             <label className="flex flex-col gap-1 text-xs text-muted">
               <span>{t('summary.monitors.nameLabel')}</span>
               <input
@@ -211,7 +315,7 @@ export function ExternalMonitorsCard({ isAdmin }: { isAdmin: boolean }) {
               />
             </label>
             <label className="flex flex-col gap-1 text-xs text-muted">
-              <span>URL</span>
+              <span>{kind === 'tcp' ? t('summary.monitors.targetTcpLabel') : 'URL'}</span>
               <input
                 type="text"
                 required
@@ -221,7 +325,7 @@ export function ExternalMonitorsCard({ isAdmin }: { isAdmin: boolean }) {
                   setUrl(e.target.value);
                   setTestRes(null);
                 }}
-                placeholder="https://vigiarr.example.com"
+                placeholder={kind === 'tcp' ? t('summary.monitors.targetTcpPlaceholder') : 'https://vigiarr.example.com'}
                 className="h-9 rounded-lg bg-surface border border-border px-2.5 text-xs font-mono text-ink"
               />
             </label>
@@ -249,6 +353,41 @@ export function ExternalMonitorsCard({ isAdmin }: { isAdmin: boolean }) {
                 <option value={15000}>15 s</option>
                 <option value={30000}>30 s</option>
               </select>
+            </label>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+            {kind === 'http' && (
+              <label className="flex flex-col gap-1 text-xs text-muted">
+                <span>{t('summary.monitors.keywordLabel')}</span>
+                <input
+                  type="text"
+                  maxLength={200}
+                  value={expectedKeyword}
+                  onChange={(e) => setExpectedKeyword(e.target.value)}
+                  placeholder={t('summary.monitors.keywordPlaceholder')}
+                  className="h-9 rounded-lg bg-surface border border-border px-2.5 text-xs font-mono text-ink"
+                />
+              </label>
+            )}
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              <span>{t('summary.monitors.retriesLabel')}</span>
+              <select
+                value={retriesBeforeDown}
+                onChange={(e) => setRetriesBeforeDown(Number(e.target.value))}
+                className="h-9 rounded-lg bg-surface border border-border px-2 text-xs text-ink"
+              >
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-2 h-9 text-xs text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={allowLan}
+                onChange={(e) => setAllowLan(e.target.checked)}
+              />
+              <span>{t('summary.monitors.allowLan')}</span>
             </label>
           </div>
           {testRes && (
@@ -346,17 +485,29 @@ export function ExternalMonitorsCard({ isAdmin }: { isAdmin: boolean }) {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <a
-                          href={m.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[13px] font-bold text-ink hover:text-[var(--accent)] truncate no-underline"
-                        >
-                          {m.name}
-                        </a>
+                        {m.kind === 'tcp' ? (
+                          <span className="text-[13px] font-bold text-ink truncate">{m.name}</span>
+                        ) : (
+                          <a
+                            href={m.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[13px] font-bold text-ink hover:text-[var(--accent)] truncate no-underline"
+                          >
+                            {m.name}
+                          </a>
+                        )}
+                        <span className="px-1.5 py-0.5 rounded-md border border-border bg-surface text-[10px] font-mono font-bold uppercase text-muted">
+                          {m.kind === 'tcp' ? 'TCP' : 'HTTP'}
+                        </span>
                         <span className={`px-1.5 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wide ${statusBadgeCls}`}>
                           {statusLabel}
                         </span>
+                        {m.uptime30d != null && (
+                          <span className="px-1.5 py-0.5 rounded-md border border-border bg-surface text-[10px] font-mono font-semibold tabular-nums text-muted">
+                            {t('summary.monitors.uptime30d')} {m.uptime30d}%
+                          </span>
+                        )}
                         {m.lastCode != null && (
                           <span className="text-[10.5px] font-mono text-muted tabular-nums">HTTP {m.lastCode}</span>
                         )}

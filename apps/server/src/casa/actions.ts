@@ -18,7 +18,16 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 export function resolveAction(d: Device, input: ActionInput): Resolved {
   const a = input.action;
   const v = input.value;
-  const domain = d.id.split('.')[0];
+  const isMqtt = d.id.startsWith('mqtt:');
+  const domain = isMqtt
+    ? d.kind === 'light'
+      ? 'light'
+      : d.kind === 'appliance'
+        ? 'switch'
+        : d.kind === 'blind' || d.kind === 'garage'
+          ? 'cover'
+          : 'mqtt'
+    : d.id.split('.')[0];
   switch (d.kind) {
     case 'light': {
       if (domain !== 'light' && domain !== 'switch') return deny();
@@ -85,6 +94,7 @@ export function resolveAction(d: Device, input: ActionInput): Resolved {
       if (domain !== 'switch') return deny();
       if (a === 'on') return ok('switch', 'turn_on', t('casa.action.on'));
       if (a === 'off') return ok('switch', 'turn_off', t('casa.action.off'));
+      if (a === 'toggle') return ok('switch', 'toggle', t('casa.action.toggle'));
       return deny();
     }
     case 'scene': {

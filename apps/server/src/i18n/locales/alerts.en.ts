@@ -1,5 +1,6 @@
 /** English texts for the «alerts» area. Add keys here (flat, dot-separated, e.g. 'disk.full'); see CONTRIBUTING.md > Translations. */
 export const alerts = {
+  'action.backups': 'View backups',
   'action.connections': 'View connections',
   'action.container': 'View container',
   'action.devices': 'View devices',
@@ -11,6 +12,9 @@ export const alerts = {
   'action.space': 'View space',
   'alarm.detail': 'The alarm panel went off in Home Assistant. Possible intrusion or security incident.',
   'alarm.title': 'Alarm triggered: {name}',
+  'backup.failed.detail': 'The last scheduled backup failed.',
+  'backup.failed.detailError': 'Last backup error: {error}',
+  'backup.failed.title': 'Backup failed: {name}',
   'camera.intrusion.detail': 'Intrusion detected in zone on camera {name}.',
   'camera.intrusion.title': 'Intrusion detected: {name}',
   'camera.line.detail': 'Line crossing detected on camera {name}.',
@@ -79,6 +83,9 @@ export const alerts = {
   'moisture.title': 'Water leak: {name}',
   'orphans.detail': 'Cleanuparr has detected {count} orphan downloads or files on disk.',
   'orphans.title': 'Orphan files detected ({count})',
+  'prowlarr.detail': 'Failing or temporarily disabled indexers: {names}.',
+  'prowlarr.title_one': 'Prowlarr: {count} failing indexer',
+  'prowlarr.title_other': 'Prowlarr: {count} failing indexers',
   'raid.detail': 'The RAID array has lost drives or redundancy ({pattern}). Risk of data loss.',
   'raid.title': 'RAID degraded: {device}',
   'ram.detail': 'Critical RAM usage on the server (above {threshold}%). Risk of the OOM killer kicking in.',

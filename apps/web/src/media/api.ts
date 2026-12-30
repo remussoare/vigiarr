@@ -5,6 +5,7 @@ import type {
   MediaOverviewResponse,
   MediaSearchResponse,
   SeerrDiscoverItem,
+  SeerrRequestItem,
 } from '@vigiarr/shared';
 
 export async function fetchMediaOverview(): Promise<MediaOverviewResponse> {
@@ -120,5 +121,30 @@ export async function cancelSeerrRequestApi(
   if (title) params.set('title', title);
   return api<{ success: boolean }>(`/media/requests/${tmdbId}?${params.toString()}`, {
     method: 'DELETE',
+  });
+}
+
+export async function fetchSeerrRequestsApi(): Promise<{ connected: boolean; requests: SeerrRequestItem[] }> {
+  return api<{ connected: boolean; requests: SeerrRequestItem[] }>('/media/requests');
+}
+
+export async function approveSeerrRequestApi(requestId: number, title?: string): Promise<{ success: boolean }> {
+  return api<{ success: boolean }>(`/media/requests/${requestId}/approve`, {
+    method: 'POST',
+    json: title ? { title } : {},
+  });
+}
+
+export async function declineSeerrRequestApi(requestId: number, title?: string): Promise<{ success: boolean }> {
+  return api<{ success: boolean }>(`/media/requests/${requestId}/decline`, {
+    method: 'POST',
+    json: title ? { title } : {},
+  });
+}
+
+export async function cancelSeerrRequestByIdApi(requestId: number, title?: string): Promise<{ success: boolean }> {
+  return api<{ success: boolean }>(`/media/requests/${requestId}/cancel`, {
+    method: 'POST',
+    json: title ? { title } : {},
   });
 }

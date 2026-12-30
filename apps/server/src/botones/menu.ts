@@ -16,6 +16,8 @@ import { readLines } from '../server/docker/logs.js';
 import { listDeployConfigs } from '../server/projects/deploy-store.js';
 import { runProjectAutoDeploy } from '../server/projects/git-deploy.js';
 import { checkMonitorNow, listUptimeMonitors, tickUptimeMonitors } from '../server/uptime/monitor.js';
+import { getNetworkOverview, setDnsProtection } from '../server/network/dns-vpn.js';
+import { getWolDevice, sendWakeOnLan } from '../server/network/wol.js';
 import { buildDailySummaryText } from '../notifications/daily-summary.js';
 import { getNotificationSettings } from '../notifications/store.js';
 import { saveDismissedAlert } from '../alerts/store.js';
@@ -106,6 +108,7 @@ export async function ensureBotCommandsRegistered(deps: AppDeps, token: string):
         { command: 'energy', description: 'Solar, battery & grid energy flow' },
         { command: 'docker', description: 'Containers, logs & CI/CD deploys' },
         { command: 'status', description: 'Server telemetry & external monitors' },
+        { command: 'network', description: 'AdBlock DNS, VPN peers & Wake-on-LAN' },
         { command: 'summary', description: 'Daily status summary' },
       ]
     : [
@@ -117,6 +120,7 @@ export async function ensureBotCommandsRegistered(deps: AppDeps, token: string):
         { command: 'energia', description: 'Flujo solar, batería y red' },
         { command: 'docker', description: 'Contenedores, logs y despliegues CI/CD' },
         { command: 'estado', description: 'Servidor y monitores externos' },
+        { command: 'red', description: 'AdBlock DNS, VPN y Wake-on-LAN' },
         { command: 'resumen', description: 'Resumen diario de estado' },
       ];
   const r = await tgCall(deps, token, 'setMyCommands', { commands });
@@ -156,7 +160,10 @@ function mainMenuView(deps: AppDeps, isEn: boolean, isAdmin = true): { html: str
         { text: '🐳 Docker', callback_data: 'vg:docker' },
         { text: isEn ? '🖥️ Server' : '🖥️ Servidor', callback_data: 'vg:server' },
       ],
-      [{ text: isEn ? '📊 Summary' : '📊 Resumen', callback_data: 'vg:summary' }],
+      [
+        { text: isEn ? '🌐 Network / WoL' : '🌐 Red / WoL', callback_data: 'vg:network' },
+        { text: isEn ? '📊 Summary' : '📊 Resumen', callback_data: 'vg:summary' },
+      ],
     );
   }
   const url = publicPanelUrl(deps);
@@ -695,6 +702,72 @@ function serverView(deps: AppDeps, isEn: boolean): { html: string; keyboard: TgI
   return { html: lines.join('\n'), keyboard: kb };
 }
 
+async function networkView(deps: AppDeps, isEn: boolean): Promise<{ html: string; keyboard: TgInlineButton[][] }> {
+  const net = await getNetworkOverview(deps, { force: true });
+  const lines = [`🌐 <b>${isEn ? 'Network, DNS & Wake-on-LAN' : 'Red, DNS y Equipos (WoL)'}</b>`];
+  const kb: TgInlineButton[][] = [];
+
+  if (net.dns) {
+    const prov = net.dns.provider === 'adguard' ? 'AdGuard Home' : 'Pi-hole';
+    if (!net.dns.available) {
+      lines.push(`🛡️ <b>${prov}</b>: ⚠️ ${esc(net.dns.error ?? (isEn ? 'unavailable' : 'no disponible'))}`);
+    } else {
+      const statusTxt = net.dns.protectionEnabled
+        ? (isEn ? '🟢 Active' : '🟢 Activo')
+        : (isEn ? '⏸️ Paused' : '⏸️ Pausado');
+      lines.push(
+        `🛡️ <b>${prov}</b>: ${statusTxt} · ${net.dns.blockedToday.toLocaleString()} / ${net.dns.queriesToday.toLocaleString()} (${net.dns.blockedPercent}%)`,
+      );
+      if (net.dns.protectionEnabled) {
+        kb.push([
+          { text: isEn ? '⏸️ Pause AdBlock 5m' : '⏸️ Pausar AdBlock 5m', callback_data: 'vg:dns_pause:5' },
+          { text: isEn ? '⏸️ Pause 15m' : '⏸️ Pausar 15m', callback_data: 'vg:dns_pause:15' },
+        ]);
+      } else {
+        kb.push([{ text: isEn ? '🛡️ Resume AdBlock' : '🛡️ Activar AdBlock', callback_data: 'vg:dns_enable' }]);
+      }
+    }
+  }
+
+  if (net.vpn) {
+    const prov = net.vpn.provider === 'tailscale' ? 'Tailscale' : 'wg-easy';
+    if (!net.vpn.available) {
+      lines.push(`🔒 <b>${prov}</b>: ⚠️ ${esc(net.vpn.error ?? (isEn ? 'unavailable' : 'no disponible'))}`);
+    } else {
+      lines.push(`🔒 <b>${prov}</b>: ${net.vpn.onlinePeers}/${net.vpn.totalPeers} ${isEn ? 'peers online' : 'equipos en línea'}`);
+      for (const p of net.vpn.peers.slice(0, 6)) {
+        lines.push(`${p.online ? '🟢' : '⚪'} ${esc(p.name)}${p.ip ? ` (<code>${esc(p.ip)}</code>)` : ''}`);
+      }
+    }
+  }
+
+  if (net.wolDevices.length > 0) {
+    lines.push('', `<b>⚡ Wake-on-LAN (${net.wolDevices.length}):</b>`);
+    for (let i = 0; i < Math.min(net.wolDevices.length, 8); i += 2) {
+      const row: TgInlineButton[] = [];
+      for (const d of net.wolDevices.slice(i, i + 2)) {
+        const cb = `vg:wol:${d.id}`;
+        if (cbFits(cb)) row.push({ text: `⚡ ${trunc(d.name, 18)}`, callback_data: cb });
+      }
+      if (row.length) kb.push(row);
+    }
+  }
+
+  if (!net.dns && !net.vpn && net.wolDevices.length === 0) {
+    lines.push(
+      isEn
+        ? 'No DNS AdBlock, VPN or Wake-on-LAN devices configured yet.'
+        : 'Todavía no hay servicios DNS AdBlock, VPN ni equipos Wake-on-LAN configurados.',
+    );
+  }
+
+  kb.push([
+    { text: isEn ? '🔄 Refresh' : '🔄 Actualizar', callback_data: 'vg:network' },
+    { text: isEn ? '↩️ Menu' : '↩️ Menú', callback_data: 'vg:menu' },
+  ]);
+  return { html: lines.join('\n'), keyboard: kb };
+}
+
 async function summaryView(deps: AppDeps, isEn: boolean): Promise<{ html: string; keyboard: TgInlineButton[][] }> {
   const notif = getNotificationSettings(deps.db, deps.config.secretKey);
   const cfg = notif.dailySummary ?? {
@@ -734,6 +807,7 @@ export async function handleMenuMessage(deps: AppDeps, token: string, msg: TgMes
   else if ((cmd === '/resumen' || cmd === '/summary') && isAdmin) view = await summaryView(deps, isEn);
   else if (cmd === '/camaras' || cmd === '/cameras') view = camerasMenuView(deps, isEn, isAdmin);
   else if ((cmd === '/estado' || cmd === '/status') && isAdmin) view = serverView(deps, isEn);
+  else if ((cmd === '/red' || cmd === '/network') && isAdmin) view = await networkView(deps, isEn);
   else if (cmd === '/casa' || cmd === '/home') view = casaView(deps, isEn);
   else if (cmd === '/media' || cmd === '/multimedia') view = await mediaView(deps, isEn, isAdmin);
   else if (cmd === '/buscar' || cmd === '/search') {
@@ -783,6 +857,8 @@ export async function handleMenuCallback(deps: AppDeps, token: string, cb: TgCal
   const isAdminOnlyCb =
     data === 'vg:docker' ||
     data === 'vg:server' ||
+    data === 'vg:network' ||
+    data === 'vg:dns_enable' ||
     data === 'vg:summary' ||
     data === 'vg:mon_all' ||
     data === 'vg:deploys' ||
@@ -790,6 +866,8 @@ export async function handleMenuCallback(deps: AppDeps, token: string, cb: TgCal
     data === 'vg:disarm_indoor' ||
     data === 'vg:media_pause' ||
     data === 'vg:media_resume' ||
+    data.startsWith('vg:dns_pause:') ||
+    data.startsWith('vg:wol:') ||
     data.startsWith('vg:docker_list:') ||
     data.startsWith('vg:ctr:') ||
     data.startsWith('vg:ctr_act:') ||
@@ -1162,6 +1240,48 @@ export async function handleMenuCallback(deps: AppDeps, token: string, cb: TgCal
   if (data === 'vg:server') {
     await answer();
     await renderView(serverView(deps, isEn));
+    return;
+  }
+  if (data === 'vg:network') {
+    await answer();
+    await renderView(await networkView(deps, isEn));
+    return;
+  }
+  if (data.startsWith('vg:dns_pause:')) {
+    const mins = Number(data.slice('vg:dns_pause:'.length)) || 5;
+    try {
+      await setDnsProtection(deps, false, mins, { userId: null, by });
+      await answer(isEn ? `AdBlock paused for ${mins} min` : `AdBlock pausado ${mins} min`);
+      await renderView(await networkView(deps, isEn));
+    } catch (e) {
+      await answer(`Error: ${(e as Error).message}`, true);
+    }
+    return;
+  }
+  if (data === 'vg:dns_enable') {
+    try {
+      await setDnsProtection(deps, true, undefined, { userId: null, by });
+      await answer(isEn ? 'AdBlock protection resumed' : 'Protección AdBlock activada');
+      await renderView(await networkView(deps, isEn));
+    } catch (e) {
+      await answer(`Error: ${(e as Error).message}`, true);
+    }
+    return;
+  }
+  if (data.startsWith('vg:wol:')) {
+    const devId = data.slice('vg:wol:'.length);
+    const dev = getWolDevice(deps.db, devId);
+    if (!dev) {
+      await answer(isEn ? 'Device not found' : 'Equipo no encontrado', true);
+      return;
+    }
+    try {
+      await sendWakeOnLan(dev.mac, dev.broadcastIp || '255.255.255.255', dev.port || 9);
+      logAudit(deps.db, { userId: null, action: 'telegram.wol_wake', target: dev.id, details: { name: dev.name, mac: dev.mac, by } }, deps.clock);
+      await answer(isEn ? `⚡ Magic Packet sent to ${dev.name}` : `⚡ Magic Packet enviado a ${dev.name}`);
+    } catch (e) {
+      await answer(`Error: ${(e as Error).message}`, true);
+    }
     return;
   }
   if (data === 'vg:mon_all') {

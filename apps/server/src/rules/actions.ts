@@ -6,6 +6,8 @@ import type { buildCatalog, Device } from '../casa/catalog.js';
 import { setOnvifCamerasMotionAlerts } from '../casa/onvif-store.js';
 import { casaState } from '../casa/service.js';
 import { runAction } from '../server/docker/actions.js';
+import { getWolDevice, sendWakeOnLan } from '../server/network/wol.js';
+import { isBlockedAfterDns, isBlockedMonitorUrl } from '../server/uptime/monitor.js';
 import { getNotificationSettings } from '../notifications/store.js';
 import { sendTelegramDirect } from '../notifications/telegram.js';
 import { casaInput, FALLEN_CONTAINER } from './support.js';
@@ -47,17 +49,30 @@ export type CasaResult = { ok: true; dev?: Device } | { ok: false; reason: strin
  * so the garage asks for nothing more. If Home Assistant fails, it throws; other problems come back with their reason in Spanish.
  */
 export async function runCasaAction(deps: AppDeps, casa: CasaAction, ctx: Pick<ActionContext, 'casa'>, audit: (target: string, details: Record<string, unknown>) => void): Promise<CasaResult> {
-  if (!deps.ha) return { ok: false, reason: t('rules.action.haNotConnected') };
+  if (!deps.ha && !deps.mqtt?.hasDevices()) return { ok: false, reason: t('rules.action.haNotConnected') };
   if (casa.action === 'lights_off') {
     const lights = Object.values(ctx.casa?.devices ?? {}).filter((d) => d.kind === 'light' && d.state === 'on');
     audit('casa:lights', { action: 'lights_off', count: lights.length });
-    await Promise.all(lights.map((d) => deps.ha!.callService(d.id.split('.')[0], 'turn_off', {}, d.id).catch(() => undefined)));
+    await Promise.all(
+      lights.map((d) =>
+        d.id.startsWith('mqtt:') && deps.mqtt
+          ? deps.mqtt.executeAction(d.id, { action: 'off' }).catch(() => undefined)
+          : deps.ha?.callService(d.id.split('.')[0], 'turn_off', {}, d.id).catch(() => undefined),
+      ),
+    );
     return { ok: true };
   }
   const dev = ctx.casa?.devices[casa.entityId];
   if (!dev) return { ok: false, reason: t('rules.action.deviceGone') };
   const call = casaCall(ctx, casa.entityId, casa);
   if (!call) return { ok: false, reason: t('rules.action.unsupportedAction', { name: dev.name }) };
+  if (call.dev.id.startsWith('mqtt:')) {
+    if (!deps.mqtt) return { ok: false, reason: t('rules.action.haNotConnected') };
+    audit(`casa:${call.dev.id}`, { action: casa.action, ...(casa.value !== undefined ? { value: casa.value } : {}) });
+    const exec = await deps.mqtt.executeAction(call.dev.id, casaInput(call.dev, casa));
+    return exec.ok ? { ok: true, dev: call.dev } : { ok: false, reason: exec.error };
+  }
+  if (!deps.ha) return { ok: false, reason: t('rules.action.haNotConnected') };
   const extra = casa.action === 'mode' && casa.temperature !== undefined ? resolveAction(call.dev, { action: 'temperature', value: casa.temperature, confirm: true }) : null;
   if (extra && !extra.ok) return { ok: false, reason: t('rules.action.unsupportedTemperature', { name: dev.name }) }; // if the temperature is not valid, not even the mode is touched
   audit(`casa:${call.dev.id}`, { action: casa.action, ...(casa.value !== undefined ? { value: casa.value } : {}) });
@@ -167,6 +182,58 @@ export async function runRuleAction(deps: AppDeps, action: RuleAction, ctx: Acti
     case 'cleanup_run':
       // Cleanuparr offers no command to clean from outside: it is never pretended that it was done.
       throw new Error(t('rules.action.cleanupGone'));
+    case 'delay': {
+      const sec = action.seconds;
+      if (typeof sec !== 'number' || !Number.isFinite(sec) || sec < 1 || sec > 3600) return false;
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, sec * 1000);
+        timer.unref?.();
+      });
+      return true;
+    }
+    case 'webhook': {
+      const rawUrl = action.url?.trim();
+      if (!rawUrl) return false;
+      const targetUrl = interpolate(rawUrl, ctx.vars).trim();
+      const blocked = deps.notificationsFetch
+        ? isBlockedMonitorUrl(targetUrl)
+        : await isBlockedAfterDns(targetUrl);
+      if (blocked) {
+        audit('webhook:blocked', { error: blocked });
+        throw new Error(blocked);
+      }
+      const method = action.method ?? 'POST';
+      const bodyStr = method !== 'GET' && action.body !== undefined ? interpolate(action.body, ctx.vars) : undefined;
+      const headers: Record<string, string> = { 'User-Agent': 'Vigiarr-Webhook/1.0' };
+      if (bodyStr !== undefined) {
+        const trimmed = bodyStr.trim();
+        headers['Content-Type'] =
+          (trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))
+            ? 'application/json'
+            : 'text/plain; charset=utf-8';
+      }
+      const host = (() => {
+        try { return new URL(targetUrl).host; } catch { return 'invalid'; }
+      })();
+      const res = await (deps.notificationsFetch ?? fetch)(targetUrl, {
+        method,
+        redirect: 'manual',
+        headers,
+        ...(bodyStr !== undefined ? { body: bodyStr } : {}),
+        signal: AbortSignal.timeout(10_000),
+      }).catch(() => null);
+      audit(`webhook:${host}`, { method, status: res?.status ?? null, ok: Boolean(res?.ok) });
+      return Boolean(res?.ok);
+    }
+    case 'wol_wake': {
+      const devId = action.deviceId?.trim();
+      if (!devId) return false;
+      const dev = getWolDevice(deps.db, devId);
+      if (!dev) return false;
+      await sendWakeOnLan(dev.mac, dev.broadcastIp || '255.255.255.255', dev.port || 9);
+      audit(`wol:${dev.id}`, { name: dev.name, mac: dev.mac });
+      return true;
+    }
     case 'alert': {
       // The evaluator draws the alert; here its photo and buttons (if any) are stored.
       if (ctx.alertId && action.alert && (action.alert.camera?.trim() || action.alert.poster || action.alert.buttons?.length)) await prepareAlertExtras(deps, action.alert, ctx, ctx.alertId);

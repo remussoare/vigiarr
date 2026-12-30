@@ -48,7 +48,13 @@ RUN apt-get update \
   && curl -fsSL "https://github.com/AlexxIT/go2rtc/releases/download/${GO2RTC_VERSION}/go2rtc_linux_${GO_ARCH}" \
       -o /usr/local/bin/go2rtc \
   && chmod +x /usr/local/bin/go2rtc \
-  && docker compose version
+  && for bin in /usr/local/bin/docker /usr/local/lib/docker/cli-plugins/docker-compose /usr/local/bin/go2rtc; do \
+       [ -s "$bin" ] || { echo "Downloaded binary is empty: $bin" >&2; exit 1; }; \
+       [ "$(od -An -tx1 -N4 "$bin" | tr -d ' \n')" = "7f454c46" ] || { echo "Invalid ELF header: $bin" >&2; exit 1; }; \
+     done \
+  && /usr/local/bin/docker --version \
+  && docker compose version \
+  && /usr/local/bin/go2rtc --version
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/packages/shared/package.json ./packages/shared/

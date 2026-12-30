@@ -1,4 +1,4 @@
-import { lazy, useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +28,7 @@ const ServerRoutes = lazy(() => loadServerRoutes().then((m) => ({ default: m.Ser
 const DockerRoutes = lazy(() => loadDockerRoutes().then((m) => ({ default: m.DockerRoutes })));
 const SettingsRoutes = lazy(() => loadSettingsRoutes().then((m) => ({ default: m.SettingsRoutes })));
 const AvisosPage = lazy(() => loadAvisosPage().then((m) => ({ default: m.AvisosPage })));
+const InviteAcceptPage = lazy(() => import('./pages/InviteAcceptPage').then((m) => ({ default: m.InviteAcceptPage })));
 
 function AppRoutes({ user }: { user: PublicUser }) {
   const { t } = useTranslation('common');
@@ -59,9 +60,24 @@ export function App() {
   return (
     <ErrorBoundary>
       <LanguageProvider>
-        <Gate>
-          {(user) => <AppRoutes user={user} />}
-        </Gate>
+        <Routes>
+          <Route
+            path="/invitacion/:token"
+            element={
+              <Suspense fallback={null}>
+                <InviteAcceptPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <Gate>
+                {(user) => <AppRoutes user={user} />}
+              </Gate>
+            }
+          />
+        </Routes>
       </LanguageProvider>
     </ErrorBoundary>
   );

@@ -16,6 +16,7 @@ interface TransmissionTorrent {
   uploadedEver?: number;
   uploadRatio?: number;
   downloadDir?: string;
+  bandwidthPriority?: number;
 }
 
 interface TransmissionRpcResponse {
@@ -114,6 +115,7 @@ export async function fetchTransmissionTorrents(
         'totalSize',
         'sizeWhenDone',
         'downloadDir',
+        'bandwidthPriority',
       ],
     },
     fetchImpl,
@@ -141,6 +143,9 @@ export async function fetchTransmissionTorrents(
     const size = t.sizeWhenDone || t.totalSize || 0;
     const downloadedBytes = size > 0 ? Math.min(size, Math.max(0, Math.round(size * (t.percentDone ?? 0)))) : 0;
 
+    const priority: DownloadPriority =
+      t.bandwidthPriority === 1 ? 'high' : t.bandwidthPriority === -1 ? 'low' : 'normal';
+
     return {
       id: `transmission:${t.id}`,
       title: t.name || `Torrent #${t.id}`,
@@ -149,7 +154,7 @@ export async function fetchTransmissionTorrents(
       speedBytesPerSec,
       etaSeconds,
       status,
-      priority: 'normal' as DownloadPriority,
+      priority,
       protocol: 'torrent' as const,
       sizeFormatted: formatBytes(size),
       downloadedFormatted: size > 0 ? formatBytes(downloadedBytes) : undefined,
@@ -176,6 +181,22 @@ export async function resumeTransmissionTorrent(
   fetchImpl: typeof fetch = fetch,
 ): Promise<boolean> {
   const res = await sendTransmissionRpc(conn, 'torrent-start', { ids: [torrentId] }, fetchImpl);
+  return res?.result === 'success';
+}
+
+export async function setTransmissionPriority(
+  conn: ConnectionConfig,
+  torrentId: number,
+  priority: DownloadPriority,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  const bandwidthPriority = priority === 'high' ? 1 : priority === 'low' ? -1 : 0;
+  const res = await sendTransmissionRpc(
+    conn,
+    'torrent-set',
+    { ids: [torrentId], bandwidthPriority },
+    fetchImpl,
+  );
   return res?.result === 'success';
 }
 

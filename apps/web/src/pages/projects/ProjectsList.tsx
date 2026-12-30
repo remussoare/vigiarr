@@ -8,6 +8,7 @@ import { Button, Card, ErrorText, Field, errorText } from '../../ui/kit';
 import { useFormat } from '../../i18n/useFormat';
 import { subscribe } from '../../live/useLive';
 import type { ProjectListItem } from './types';
+import { ProjectTemplateModal } from './ProjectTemplateModal';
 
 type View = 'baldosas' | 'filas';
 
@@ -40,6 +41,7 @@ export function ProjectsList() {
   const [q, setQ] = useState('');
   const [onlyProblems, setOnlyProblems] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
   const [newName, setNewName] = useState('');
   const [error, setError] = useState<string>();
   const [info, setInfo] = useState<string>();
@@ -163,6 +165,10 @@ export function ProjectsList() {
             <span aria-hidden className="c-sw" />{t('list.onlyProblems')}
           </label>
           <span className="flex-1" />
+          <Button size="sm" variant="ghost" onClick={() => setShowTemplates(true)}>
+            <span aria-hidden className="ms text-[17px]">apps</span>
+            {t('list.fromTemplate')}
+          </Button>
           <Button size="sm" onClick={() => setCreating((v) => !v)}>{t('list.new')}</Button>
           <Button size="sm" variant="ghost" onClick={() => qc.invalidateQueries({ queryKey: ['admin', 'projects'] })}>{t('list.rediscover')}</Button>
         </div>
@@ -366,6 +372,7 @@ export function ProjectsList() {
           </div>
         )}
       </Card>
+      {showTemplates && <ProjectTemplateModal onClose={() => setShowTemplates(false)} />}
     </div>
   );
 }

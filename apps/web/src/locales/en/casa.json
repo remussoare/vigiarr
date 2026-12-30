@@ -236,6 +236,7 @@
       "interior": "Indoor"
     },
     "motionDetected": "Motion detected",
+    "recording": "REC",
     "live": "Live",
     "liveToggleAria": "Toggle live video on cameras",
     "mute": "Mute audio",
@@ -262,6 +263,9 @@
       "allKinds": "All",
       "empty": "No events recorded yet.",
       "downloadClip": "Download MP4",
+      "star": "Pin event (protect from auto-prune)",
+      "unstar": "Unpin event",
+      "starred": "Pinned",
       "delete": "Delete event",
       "clearAll": "Clear history",
       "clearAllTitle": "Clear detection history?",

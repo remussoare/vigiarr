@@ -209,6 +209,34 @@
     "series": "Series",
     "unsupported": "Your browser does not support direct playback of this video format."
   },
+  "requests": {
+    "actionFailed": "Could not complete the action",
+    "approve": "Approve",
+    "approvedToast": "✓ Request approved: \"{{title}}\"",
+    "button": "Requests",
+    "buttonTitle": "View Seerr requests",
+    "cancel": "Cancel",
+    "cancelledToast": "🗑 Request cancelled: \"{{title}}\"",
+    "decline": "Decline",
+    "declinedToast": "✕ Request declined: \"{{title}}\"",
+    "empty": "No requests in this category.",
+    "filter": {
+      "all": "All ({{count}})",
+      "approved": "Approved ({{count}})",
+      "declined": "Declined ({{count}})",
+      "pending": "Pending ({{count}})"
+    },
+    "loading": "Loading requests...",
+    "notConnected": "Seerr is not configured. Connect it in Settings › Connections to manage requests.",
+    "requestedBy": "Requested by {{name}}",
+    "status": {
+      "approved": "Approved",
+      "declined": "Declined",
+      "pending": "Pending"
+    },
+    "subtitle": "Requests submitted in Seerr by users",
+    "title": "Seerr Requests"
+  },
   "search": {
     "clear": "Clear search",
     "groupLibrary": "In your Library",

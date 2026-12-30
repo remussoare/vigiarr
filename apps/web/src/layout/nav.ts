@@ -1,3 +1,5 @@
+import type { UserPermissions } from '@vigiarr/shared';
+
 export type NavId = 'inicio' | 'energia' | 'multimedia' | 'servidor' | 'docker' | 'avisos' | 'ajustes' | 'mas' | 'luces' | 'persianas' | 'clima' | 'seguridad' | 'detecciones';
 
 /** Sections that only make sense if something is connected (reported by /api/features). */
@@ -90,11 +92,19 @@ export const NAV_ITEMS: NavItem[] = [
 const MOBILE_ORDER: NavId[] = ['inicio', 'energia', 'seguridad', 'multimedia', 'docker', 'servidor', 'mas'];
 
 /** `features` not loaded yet (or could not be loaded): show everything, so a one-off failure does not hide the menu. */
-export const visibleItems = (isAdmin: boolean, where: 'rail' | 'mobile', features?: Record<Feature, boolean>) => {
-  const homelabMobile = where === 'mobile' && features !== undefined && features.casa === false;
+export const visibleItems = (
+  isAdmin: boolean,
+  where: 'rail' | 'mobile',
+  features?: Record<Feature, boolean>,
+  permissions?: UserPermissions | null,
+) => {
+  const allowedMods = !isAdmin && permissions?.modules ? new Set(permissions.modules) : null;
+  const effectiveCasa = features?.casa !== false && (!allowedMods || allowedMods.has('casa'));
+  const homelabMobile = where === 'mobile' && features !== undefined && !effectiveCasa;
   const list = NAV_ITEMS.filter((i) => {
     const promoted = homelabMobile && (i.id === 'docker' || i.id === 'servidor');
-    return (i[where] || promoted) && (!i.adminOnly || isAdmin) && (!i.needs || !features || features[i.needs]);
+    const permOk = !i.needs || !allowedMods || allowedMods.has(i.needs);
+    return (i[where] || promoted) && (!i.adminOnly || isAdmin) && (!i.needs || !features || features[i.needs]) && permOk;
   });
   return where === 'mobile' ? list.sort((a, b) => MOBILE_ORDER.indexOf(a.id) - MOBILE_ORDER.indexOf(b.id)) : list;
 };

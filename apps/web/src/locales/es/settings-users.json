@@ -12,6 +12,23 @@
     "create": "Crear",
     "taken": "Ese usuario ya existe"
   },
+  "invites": {
+    "button": "Invitar con QR",
+    "title": "Invitación de un solo uso",
+    "hint": "Genera un código QR o enlace temporal para que un familiar cree su propia cuenta y contraseña.",
+    "expires": "Validez",
+    "h24": "24 horas",
+    "h48": "48 horas",
+    "d7": "7 días",
+    "generate": "Generar QR",
+    "qrAlt": "Código QR de invitación a Vigiarr",
+    "scanHint": "Escanea este QR con el móvil o comparte el enlace de un solo uso:",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "validUntil": "Válido hasta {{when}}",
+    "activeList": "Invitaciones activas pendientes",
+    "revoke": "Revocar"
+  },
   "row": {
     "you": "(tú)",
     "lastAdmin": "Debe quedar al menos un administrador",
@@ -33,10 +50,30 @@
     "themeAria": "Tema de {{name}}",
     "seerrUser": "Usuario de Seerr",
     "seerrUserAria": "Usuario de Seerr de {{name}}",
+    "seerrUserNone": "Sin vincular",
     "resetPassword": "Restablecer contraseña",
     "resetTotp": "Restablecer doble factor",
     "sessions": "Sesiones",
-    "sessionsAria": "Sesiones de {{name}}"
+    "sessionsAria": "Sesiones de {{name}}",
+    "permissions": {
+      "title": "Permisos de acceso",
+      "hint": "Restringe módulos, acciones o zonas/cámaras para este familiar. Sin cambios mantiene el acceso completo por defecto.",
+      "modules": "Módulos visibles",
+      "mod": {
+        "casa": "Casa",
+        "multimedia": "Multimedia",
+        "docker": "Docker",
+        "servidor": "Servidor"
+      },
+      "canControlDocker": "Puede arrancar, parar y reiniciar contenedores",
+      "canManageDownloads": "Puede pausar, reanudar y cancelar descargas",
+      "zones": "Zonas de casa permitidas",
+      "allZones": "Todas las zonas",
+      "cameras": "Cámaras permitidas",
+      "allCameras": "Todas las cámaras",
+      "reset": "Restablecer acceso por defecto",
+      "saved": "Permisos guardados"
+    }
   },
   "sessions": {
     "none": "Sin sesiones abiertas.",

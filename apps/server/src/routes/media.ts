@@ -2,8 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../app.js';
 import { createMediaService } from '../media/service.js';
-import type { IMediaService } from '../media/types.js';
+import type { IMediaService, MediaUserContext } from '../media/types.js';
 import { makeGuards } from '../auth/guards.js';
+import { canAccessModule, canManageDownloads } from '../auth/permissions.js';
 import { DownloadPrioritySchema } from '@vigiarr/shared';
 import { t } from '../i18n/index.js';
 import { startActivityRun } from '../server/activity/store.js';
@@ -26,6 +27,9 @@ const RequestBody = z.object({
 export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaService?: IMediaService }) {
   const guards = makeGuards(deps.db, deps.clock ?? Date.now);
   app.addHook('preHandler', guards.requireAuth);
+  app.addHook('preHandler', async (req, reply) => {
+    if (!canAccessModule(req.user, 'multimedia')) return reply.code(403).send({ error: 'forbidden' });
+  });
 
   const mediaService = deps.mediaService ?? createMediaService(deps);
 
@@ -44,8 +48,11 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
     }
   }
 
-  app.get('/overview', async () => {
-    return mediaService.getOverview();
+  const userCtx = (req: { user?: { id: number; role: 'admin' | 'family'; seerrUserId: number | null } }): MediaUserContext | undefined =>
+    req.user ? { userId: req.user.id, role: req.user.role, seerrUserId: req.user.seerrUserId } : undefined;
+
+  app.get('/overview', async (req) => {
+    return mediaService.getOverview(userCtx(req));
   });
 
   app.get('/search', async (req) => {
@@ -80,6 +87,7 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
   });
 
   app.post('/downloads/:id/pause', async (req, reply) => {
+    if (!canManageDownloads(req.user)) return reply.code(403).send({ error: 'forbidden' });
     const rawId = (req.params as { id: string }).id;
     const id = decodeURIComponent(rawId);
     const q = req.query as { title?: string };
@@ -98,6 +106,7 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
   });
 
   app.post('/downloads/:id/resume', async (req, reply) => {
+    if (!canManageDownloads(req.user)) return reply.code(403).send({ error: 'forbidden' });
     const rawId = (req.params as { id: string }).id;
     const id = decodeURIComponent(rawId);
     const q = req.query as { title?: string };
@@ -116,6 +125,7 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
   });
 
   app.post('/downloads/:id/priority', async (req, reply) => {
+    if (!canManageDownloads(req.user)) return reply.code(403).send({ error: 'forbidden' });
     const rawId = (req.params as { id: string }).id;
     const id = decodeURIComponent(rawId);
     const body = PriorityBody.safeParse(req.body);
@@ -129,7 +139,8 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
     }
   });
 
-  app.delete('/downloads/:id', async (req) => {
+  app.delete('/downloads/:id', async (req, reply) => {
+    if (!canManageDownloads(req.user)) return reply.code(403).send({ error: 'forbidden' });
     const rawId = (req.params as { id: string }).id;
     const id = decodeURIComponent(rawId);
     const q = req.query as { title?: string };
@@ -143,11 +154,17 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
   });
 
   app.post('/downloads/toggle-all', async (req, reply) => {
+    if (!canManageDownloads(req.user)) return reply.code(403).send({ error: 'forbidden' });
     const body = ToggleAllBody.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: 'invalid_body' });
     const res = await tracked(req, t(body.data.pause ? 'media.activity.pauseAll' : 'media.activity.resumeAll'), 'downloads', () => mediaService.toggleAllDownloads(body.data.pause));
     void deps.mediaWatcher?.broadcastNow();
     return res;
+  });
+
+  app.get('/requests', async (req) => {
+    if (!mediaService.listRequests) return { connected: false, requests: [] };
+    return mediaService.listRequests(userCtx(req));
   });
 
   app.post('/requests', async (req, reply) => {
@@ -163,9 +180,76 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
           title: `${itemTitle}${seasonSuffix}`,
         })
       : t(body.data.mediaType === 'tv' ? 'media.activity.requestSeries' : 'media.activity.requestMovie');
-    const res = await tracked(req, label, 'requests', () => mediaService.requestSeerr(body.data.tmdbId, body.data.mediaType, body.data.seasons), (r) => r.success !== false);
+    const res = await tracked(
+      req,
+      label,
+      'requests',
+      () => mediaService.requestSeerr(body.data.tmdbId, body.data.mediaType, body.data.seasons, userCtx(req)),
+      (r) => r.success !== false,
+    );
     void deps.mediaWatcher?.broadcastNow();
     return res;
+  });
+
+  app.post('/requests/:id/approve', { preHandler: guards.requireAdmin }, async (req, reply) => {
+    const requestId = parseInt((req.params as { id: string }).id, 10);
+    if (!Number.isInteger(requestId) || requestId <= 0) return reply.code(400).send({ error: 'invalid_id' });
+    const b = req.body as { title?: string } | undefined;
+    const itemTitle = b?.title?.trim();
+    const label = itemTitle
+      ? t('media.activity.approveRequestNamed', { title: itemTitle })
+      : t('media.activity.approveRequest');
+    const res = await tracked(
+      req,
+      label,
+      'requests',
+      () => (mediaService.approveRequest ? mediaService.approveRequest(requestId) : Promise.resolve({ success: false })),
+      (r) => r.success !== false,
+    );
+    void deps.mediaWatcher?.broadcastNow();
+    return res;
+  });
+
+  app.post('/requests/:id/decline', { preHandler: guards.requireAdmin }, async (req, reply) => {
+    const requestId = parseInt((req.params as { id: string }).id, 10);
+    if (!Number.isInteger(requestId) || requestId <= 0) return reply.code(400).send({ error: 'invalid_id' });
+    const b = req.body as { title?: string } | undefined;
+    const itemTitle = b?.title?.trim();
+    const label = itemTitle
+      ? t('media.activity.declineRequestNamed', { title: itemTitle })
+      : t('media.activity.declineRequest');
+    const res = await tracked(
+      req,
+      label,
+      'requests',
+      () => (mediaService.declineRequest ? mediaService.declineRequest(requestId) : Promise.resolve({ success: false })),
+      (r) => r.success !== false,
+    );
+    void deps.mediaWatcher?.broadcastNow();
+    return res;
+  });
+
+  app.post('/requests/:id/cancel', async (req, reply) => {
+    const requestId = parseInt((req.params as { id: string }).id, 10);
+    if (!Number.isInteger(requestId) || requestId <= 0) return reply.code(400).send({ error: 'invalid_id' });
+    const b = req.body as { title?: string } | undefined;
+    const itemTitle = b?.title?.trim();
+    const label = itemTitle
+      ? t('media.activity.cancelRequestNamed', { title: itemTitle })
+      : t('media.activity.cancelRequest');
+    const res = await tracked<{ success: boolean; forbidden?: boolean }>(
+      req,
+      label,
+      'requests',
+      () =>
+        mediaService.cancelSeerrRequestById
+          ? mediaService.cancelSeerrRequestById(requestId, userCtx(req))
+          : Promise.resolve({ success: false }),
+      (r) => r.success !== false,
+    );
+    if (res.forbidden) return reply.code(403).send({ error: 'forbidden' });
+    void deps.mediaWatcher?.broadcastNow();
+    return { success: res.success };
   });
 
   app.delete('/requests/:tmdbId', async (req) => {
@@ -176,7 +260,9 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
     const label = itemTitle
       ? t('media.activity.cancelRequestNamed', { title: itemTitle })
       : t('media.activity.cancelRequest');
-    const res = await tracked(req, label, 'requests', () => mediaService.cancelSeerrRequest(tmdbId, mediaType));
+    const res = await tracked(req, label, 'requests', () =>
+      mediaService.cancelSeerrRequest(tmdbId, mediaType, userCtx(req)),
+    );
     void deps.mediaWatcher?.broadcastNow();
     return res;
   });
@@ -232,7 +318,7 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
   app.post('/watched/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
     try {
-      return await mediaService.toggleWatched(id);
+      return await mediaService.toggleWatched(id, req.user?.id);
     } catch (e: any) {
       return reply.code(404).send({ error: e.message });
     }

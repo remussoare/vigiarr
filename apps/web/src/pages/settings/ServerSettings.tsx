@@ -1,10 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../api';
 import { Button, Card, ErrorText, Field } from '../../ui/kit';
 import { useMaintenance, type MaintenanceSchedule } from '../server/Maintenance';
 import type { ServerNow } from '../server/types';
+
+const BackupsCard = lazy(() => import('../server/BackupsCard').then((m) => ({ default: m.BackupsCard })));
 
 function ScheduleForm() {
   const { t } = useTranslation('settings-server');
@@ -273,6 +276,13 @@ function BackupCard() {
           <span aria-hidden className="ms text-[17px]">download</span>
           {busy ? t('backup.downloading') : t('backup.download')}
         </Button>
+        <Link
+          to="/servidor/backups"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-surface-2 border border-border text-xs font-semibold text-ink hover:bg-surface-3"
+        >
+          <span aria-hidden className="ms text-[16px]">shield_lock</span>
+          {t('backup.vaultLink')}
+        </Link>
         <ErrorText>{err}</ErrorText>
       </div>
     </Card>
@@ -360,6 +370,11 @@ export function ServerSettings() {
           </form>
         </Card>
         <BackupCard />
+      </div>
+      <div className="xl:col-span-2">
+        <Suspense fallback={null}>
+          <BackupsCard />
+        </Suspense>
       </div>
     </div>
   );

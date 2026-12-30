@@ -202,10 +202,16 @@ export function ActiveDownloadsWidget({
                       {item.client && item.client !== 'transmission' && (
                         <span
                           className={`text-[9.5px] font-extrabold px-1.5 py-0.5 rounded uppercase ${
-                            item.client === 'radarr' ? 'bg-amber-500 text-black' : 'bg-cyan-500 text-black'
+                            item.client === 'radarr'
+                              ? 'bg-amber-500 text-black'
+                              : item.client === 'qbittorrent'
+                                ? 'bg-blue-500 text-white'
+                                : item.client === 'sabnzbd'
+                                  ? 'bg-yellow-400 text-black'
+                                  : 'bg-cyan-500 text-black'
                           }`}
                         >
-                          {item.client}
+                          {item.client === 'qbittorrent' ? 'qBit' : item.client === 'sabnzbd' ? 'SABnzbd' : item.client}
                         </span>
                       )}
                       {isSeeding && (

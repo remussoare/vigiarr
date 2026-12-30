@@ -1,4 +1,5 @@
-import { sqliteTable, text, integer, index, real } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, index, real, primaryKey } from 'drizzle-orm/sqlite-core';
+import type { UserPermissions } from '@vigiarr/shared';
 
 export const users = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -11,6 +12,7 @@ export const users = sqliteTable('users', {
   /** Last accepted TOTP step: a code cannot be reused. */
   totpLastStep: integer('totp_last_step'),
   seerrUserId: integer('seerr_user_id'),
+  permissions: text('permissions', { mode: 'json' }).$type<UserPermissions | null>(),
   createdAt: integer('created_at').notNull(),
 });
 
@@ -147,7 +149,7 @@ export const activityRuns = sqliteTable(
   'activity_runs',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    kind: text('kind', { enum: ['update', 'rollback', 'delete', 'clean', 'project_build', 'project_deploy', 'project_operation', 'casa', 'media', 'recover'] }).notNull(),
+    kind: text('kind', { enum: ['update', 'rollback', 'delete', 'clean', 'project_build', 'project_deploy', 'project_operation', 'casa', 'media', 'recover', 'backup'] }).notNull(),
     /** container:jellyfin, image:…, volume:…, network:…, docker (cleanup), project:my-app. */
     target: text('target').notNull(),
     status: text('status', { enum: ['running', 'passed', 'failed'] }).notNull(),
@@ -345,6 +347,9 @@ export const onvifEvents = sqliteTable(
     topic: text('topic'),
     photoFile: text('photo_file'),
     clipFile: text('clip_file'),
+    starred: integer('starred', { mode: 'boolean' }).notNull().default(false),
+    clipBytes: integer('clip_bytes'),
+    durationSec: integer('duration_sec'),
     createdAt: integer('created_at').notNull(),
   },
   (t) => [index('onvif_events_created_idx').on(t.createdAt), index('onvif_events_camera_idx').on(t.cameraId)],
@@ -355,6 +360,11 @@ export const uptimeMonitors = sqliteTable('uptime_monitors', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   url: text('url').notNull(),
+  kind: text('kind', { enum: ['http', 'tcp'] }).notNull().default('http'),
+  expectedKeyword: text('expected_keyword'),
+  retriesBeforeDown: integer('retries_before_down').notNull().default(1),
+  consecutiveFailures: integer('consecutive_failures').notNull().default(0),
+  allowLan: integer('allow_lan', { mode: 'boolean' }).notNull().default(false),
   intervalSec: integer('interval_sec').notNull().default(60),
   timeoutMs: integer('timeout_ms').notNull().default(8000),
   enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
@@ -381,4 +391,143 @@ export const uptimeChecks = sqliteTable(
     checkedAt: integer('checked_at').notNull(),
   },
   (t) => [index('uptime_checks_monitor_at_idx').on(t.monitorId, t.checkedAt)],
+);
+
+export const uptimeDailyRollups = sqliteTable(
+  'uptime_daily_rollups',
+  {
+    monitorId: text('monitor_id')
+      .notNull()
+      .references(() => uptimeMonitors.id, { onDelete: 'cascade' }),
+    day: text('day').notNull(),
+    totalChecks: integer('total_checks').notNull().default(0),
+    upChecks: integer('up_checks').notNull().default(0),
+    avgLatencyMs: integer('avg_latency_ms'),
+  },
+  (t) => [primaryKey({ columns: [t.monitorId, t.day] })],
+);
+
+// ---- Automation Rule Execution History ----
+export const ruleRuns = sqliteTable(
+  'rule_runs',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    ruleId: text('rule_id').notNull(),
+    ruleName: text('rule_name').notNull(),
+    triggerInfo: text('trigger_info').notNull(),
+    status: text('status', { enum: ['ok', 'error'] }).notNull(),
+    durationMs: integer('duration_ms').notNull().default(0),
+    detail: text('detail'),
+    at: integer('at').notNull(),
+  },
+  (t) => [index('rule_runs_rule_at_idx').on(t.ruleId, t.at)],
+);
+
+// ---- Per-user media state (watched flags) ----
+export const userMediaState = sqliteTable(
+  'user_media_state',
+  {
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    mediaId: text('media_id').notNull(),
+    watched: integer('watched', { mode: 'boolean' }).notNull().default(false),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.mediaId] }),
+    index('user_media_state_user_idx').on(t.userId),
+  ],
+);
+
+// ---- Vigiarr Vault: Scheduled Encrypted Backups ----
+export const backupTargets = sqliteTable('backup_targets', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  kind: text('kind', { enum: ['local', 'webdav', 's3'] }).notNull(),
+  /** AES-256-GCM encrypted JSON config (path / WebDAV creds / S3 creds / optional backupPassword). */
+  configEnc: text('config_enc').notNull(),
+  includeDb: integer('include_db', { mode: 'boolean' }).notNull().default(true),
+  includeStacks: integer('include_stacks', { mode: 'boolean' }).notNull().default(true),
+  volumes: text('volumes', { mode: 'json' }).$type<string[]>().notNull(),
+  encryptArchive: integer('encrypt_archive', { mode: 'boolean' }).notNull().default(true),
+  /** Hours between runs; null = manual only (e.g. 24 = daily, 168 = weekly). */
+  scheduleHours: integer('schedule_hours'),
+  retentionCount: integer('retention_count').notNull().default(7),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  lastRunAt: integer('last_run_at'),
+  lastStatus: text('last_status', { enum: ['ok', 'error'] }),
+  lastError: text('last_error'),
+  createdAt: integer('created_at').notNull(),
+});
+
+export const backupRuns = sqliteTable(
+  'backup_runs',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    targetId: text('target_id')
+      .notNull()
+      .references(() => backupTargets.id, { onDelete: 'cascade' }),
+    targetName: text('target_name').notNull(),
+    status: text('status', { enum: ['running', 'passed', 'failed'] }).notNull(),
+    filename: text('filename'),
+    sizeBytes: integer('size_bytes'),
+    encrypted: integer('encrypted', { mode: 'boolean' }).notNull().default(true),
+    startedAt: integer('started_at').notNull(),
+    finishedAt: integer('finished_at'),
+    error: text('error'),
+  },
+  (t) => [index('backup_runs_target_started_idx').on(t.targetId, t.startedAt)],
+);
+
+// ---- Web Push Subscriptions (VAPID RFC 8291) ----
+export const pushSubscriptions = sqliteTable(
+  'push_subscriptions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull().unique(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    userAgent: text('user_agent'),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [index('push_subscriptions_user_idx').on(t.userId)],
+);
+
+// ---- One-Time Family / Admin Invites (QR / Link) ----
+export const userInvites = sqliteTable(
+  'user_invites',
+  {
+    id: text('id').primaryKey(),
+    tokenHash: text('token_hash').notNull().unique(),
+    role: text('role', { enum: ['admin', 'family'] }).notNull().default('family'),
+    seerrUserId: integer('seerr_user_id'),
+    permissions: text('permissions', { mode: 'json' }).$type<UserPermissions | null>(),
+    createdBy: integer('created_by').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    usedAt: integer('used_at'),
+    usedByUserId: integer('used_by_user_id'),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [index('user_invites_expires_idx').on(t.expiresAt)],
+);
+
+// ---- WebAuthn Passkeys (FIDO2 ES256) ----
+export const passkeyCredentials = sqliteTable(
+  'passkey_credentials',
+  {
+    id: text('id').primaryKey(),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    publicKeyPem: text('public_key_pem').notNull(),
+    counter: integer('counter').notNull().default(0),
+    createdAt: integer('created_at').notNull(),
+    lastUsedAt: integer('last_used_at'),
+  },
+  (t) => [index('passkey_credentials_user_idx').on(t.userId)],
 );

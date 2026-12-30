@@ -7,7 +7,15 @@ import { hashPassword } from '../auth/passwords.js';
 export type User = typeof users.$inferSelect;
 
 export function toPublicUser(u: User): PublicUser {
-  return { id: u.id, username: u.username, role: u.role, theme: u.theme, totpEnabled: u.totpEnabled, seerrUserId: u.seerrUserId };
+  return {
+    id: u.id,
+    username: u.username,
+    role: u.role,
+    theme: u.theme,
+    totpEnabled: u.totpEnabled,
+    seerrUserId: u.seerrUserId,
+    permissions: u.permissions ?? null,
+  };
 }
 
 export function countUsers(db: Db): number {

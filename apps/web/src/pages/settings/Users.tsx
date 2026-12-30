@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { PublicUser, Role, ThemeId } from '@vigiarr/shared';
+import type { PublicUser, Role, SeerrUser, ThemeId, UserModule, UserPermissions } from '@vigiarr/shared';
+import { USER_MODULES } from '@vigiarr/shared';
 import { api, ApiError } from '../../api';
 import { ActivityFamily } from './ActivityFamily';
 import { Button, Card, ErrorText, Field, errorText, useConfirm } from '../../ui/kit';
@@ -34,7 +35,169 @@ function UserSessions({ u }: { u: PublicUser }) {
   );
 }
 
-function UserRow({ u, me }: { u: PublicUser; me: PublicUser }) {
+interface ZoneOpt { id: string; name: string }
+interface CameraOpt { id: string; name: string }
+
+function FamilyPermissionsEditor({
+  u,
+  zones,
+  cameras,
+  onSave,
+  saving,
+}: {
+  u: PublicUser;
+  zones: ZoneOpt[];
+  cameras: CameraOpt[];
+  onSave: (permissions: UserPermissions | null) => void;
+  saving: boolean;
+}) {
+  const { t } = useTranslation('settings-users');
+  const perms = u.permissions ?? {};
+  const activeModules = new Set<UserModule>(perms.modules ?? USER_MODULES);
+  const canControlDocker = perms.canControlDocker !== false;
+  const canManageDownloads = perms.canManageDownloads !== false;
+  const allowedZones = perms.allowedZones ?? null;
+  const allowedCameras = perms.allowedCameras ?? null;
+
+  const update = (next: UserPermissions) => onSave(next);
+
+  const toggleModule = (mod: UserModule) => {
+    const next = new Set(activeModules);
+    if (next.has(mod)) next.delete(mod);
+    else next.add(mod);
+    update({ ...perms, modules: [...next] });
+  };
+
+  const toggleZone = (id: string) => {
+    const cur = new Set(allowedZones ?? zones.map((z) => z.id));
+    if (cur.has(id)) cur.delete(id);
+    else cur.add(id);
+    update({ ...perms, allowedZones: cur.size === zones.length ? null : [...cur] });
+  };
+
+  const toggleCamera = (id: string) => {
+    const cur = new Set(allowedCameras ?? cameras.map((c) => c.id));
+    if (cur.has(id)) cur.delete(id);
+    else cur.add(id);
+    update({ ...perms, allowedCameras: cur.size === cameras.length ? null : [...cur] });
+  };
+
+  return (
+    <div className="rounded-xl bg-surface-2 border border-border p-3 flex flex-col gap-2.5 text-xs">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <b className="text-[13px] text-ink">{t('row.permissions.title')}</b>
+          <p className="text-muted mt-0.5">{t('row.permissions.hint')}</p>
+        </div>
+        {u.permissions != null && (
+          <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={() => onSave(null)}>
+            {t('row.permissions.reset')}
+          </Button>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className="text-muted font-medium">{t('row.permissions.modules')}</span>
+        <div className="flex items-center gap-2 flex-wrap">
+          {USER_MODULES.map((mod) => (
+            <label key={mod} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface border border-border cursor-pointer">
+              <input
+                type="checkbox"
+                checked={activeModules.has(mod)}
+                disabled={saving}
+                onChange={() => toggleModule(mod)}
+              />
+              <span>{t(`row.permissions.mod.${mod}`)}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4 flex-wrap">
+        <label className="inline-flex items-center gap-1.5 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={canControlDocker}
+            disabled={saving}
+            onChange={(e) => update({ ...perms, canControlDocker: e.target.checked })}
+          />
+          <span>{t('row.permissions.canControlDocker')}</span>
+        </label>
+        <label className="inline-flex items-center gap-1.5 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={canManageDownloads}
+            disabled={saving}
+            onChange={(e) => update({ ...perms, canManageDownloads: e.target.checked })}
+          />
+          <span>{t('row.permissions.canManageDownloads')}</span>
+        </label>
+      </div>
+
+      {zones.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <span className="text-muted font-medium">{t('row.permissions.zones')}</span>
+            {allowedZones !== null && (
+              <button type="button" className="text-[var(--accent)] hover:underline cursor-pointer" onClick={() => update({ ...perms, allowedZones: null })}>
+                {t('row.permissions.allZones')}
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {zones.map((z) => {
+              const checked = allowedZones === null || allowedZones.includes(z.id);
+              return (
+                <label key={z.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-surface border border-border cursor-pointer">
+                  <input type="checkbox" checked={checked} disabled={saving} onChange={() => toggleZone(z.id)} />
+                  <span>{z.name}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {cameras.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <span className="text-muted font-medium">{t('row.permissions.cameras')}</span>
+            {allowedCameras !== null && (
+              <button type="button" className="text-[var(--accent)] hover:underline cursor-pointer" onClick={() => update({ ...perms, allowedCameras: null })}>
+                {t('row.permissions.allCameras')}
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {cameras.map((c) => {
+              const checked = allowedCameras === null || allowedCameras.includes(c.id);
+              return (
+                <label key={c.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-surface border border-border cursor-pointer">
+                  <input type="checkbox" checked={checked} disabled={saving} onChange={() => toggleCamera(c.id)} />
+                  <span>{c.name}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function UserRow({
+  u,
+  me,
+  seerrUsers,
+  zones,
+  cameras,
+}: {
+  u: PublicUser;
+  me: PublicUser;
+  seerrUsers: SeerrUser[];
+  zones: ZoneOpt[];
+  cameras: CameraOpt[];
+}) {
   const { t } = useTranslation(['settings-users', 'settings-appearance']);
   const themeLabel = (id: ThemeId) => t(`settings-appearance:themes.${id}.label`);
   const qc = useQueryClient();
@@ -46,7 +209,7 @@ function UserRow({ u, me }: { u: PublicUser; me: PublicUser }) {
     if (u.id === me.id) qc.invalidateQueries({ queryKey: ['me'] });
   };
   const patch = useMutation({
-    mutationFn: (p: Partial<Pick<PublicUser, 'role' | 'theme' | 'seerrUserId'>>) => api(`/admin/users/${u.id}`, { method: 'PATCH', json: p }),
+    mutationFn: (p: Partial<Pick<PublicUser, 'role' | 'theme' | 'seerrUserId' | 'permissions'>>) => api(`/admin/users/${u.id}`, { method: 'PATCH', json: p }),
     onSuccess: refresh,
     onError: (e: ApiError) => setMsg(e.code === 'last_admin' ? t('row.lastAdmin') : errorText(e.code)),
   });
@@ -110,10 +273,46 @@ function UserRow({ u, me }: { u: PublicUser; me: PublicUser }) {
               </select>
             </label>
             <label className="text-sm text-muted flex items-center gap-2">{t('row.seerrUser')}
-              <input aria-label={t('row.seerrUserAria', { name: u.username })} type="number" min={1} className={`${sel} w-20`} defaultValue={u.seerrUserId ?? ''}
-                onBlur={(e) => patch.mutate({ seerrUserId: e.target.value ? Number(e.target.value) : null })} />
+              {seerrUsers.length > 0 ? (
+                <select
+                  aria-label={t('row.seerrUserAria', { name: u.username })}
+                  className={sel}
+                  value={u.seerrUserId != null ? String(u.seerrUserId) : ''}
+                  onChange={(e) => patch.mutate({ seerrUserId: e.target.value ? Number(e.target.value) : null })}
+                >
+                  <option value="">{t('row.seerrUserNone')}</option>
+                  {u.seerrUserId != null && !seerrUsers.some((su) => su.id === u.seerrUserId) && (
+                    <option value={String(u.seerrUserId)}>#{u.seerrUserId}</option>
+                  )}
+                  {seerrUsers.map((su) => (
+                    <option key={su.id} value={String(su.id)}>
+                      {su.displayName} (#{su.id})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  aria-label={t('row.seerrUserAria', { name: u.username })}
+                  type="number"
+                  min={1}
+                  className={`${sel} w-20`}
+                  defaultValue={u.seerrUserId ?? ''}
+                  onBlur={(e) => patch.mutate({ seerrUserId: e.target.value ? Number(e.target.value) : null })}
+                />
+              )}
             </label>
           </div>
+          {!isAdminRole && (
+            <FamilyPermissionsEditor
+              u={u}
+              zones={zones}
+              cameras={cameras}
+              saving={patch.isPending}
+              onSave={(permissions) => {
+                patch.mutate({ permissions }, { onSuccess: () => setMsg(t('row.permissions.saved')) });
+              }}
+            />
+          )}
           <div className="flex gap-2 flex-wrap items-center">
             <Button variant="ghost" size="sm" onClick={() => setResettingPw((v) => !v)}>{t('row.resetPassword')}</Button>
             {isAdminRole && <Button variant="ghost" size="sm" onClick={askResetTotp}>{t('row.resetTotp')}</Button>}
@@ -145,13 +344,102 @@ function UserRow({ u, me }: { u: PublicUser; me: PublicUser }) {
   );
 }
 
+interface InviteRow {
+  id: string;
+  role: Role;
+  seerrUserId: number | null;
+  expiresAt: number;
+  usedAt: number | null;
+  createdAt: number;
+  status: 'active' | 'used' | 'expired';
+}
+
+interface CreatedInvite extends InviteRow {
+  inviteUrl: string;
+  token: string;
+  qrDataUrl: string;
+}
+
 export function Users({ me }: { me: PublicUser }) {
   const { t } = useTranslation('settings-users');
+  const f = useFormat();
   const qc = useQueryClient();
   const users = useQuery({ queryKey: ['admin', 'users'], queryFn: () => api<PublicUser[]>('/admin/users') });
+  const invites = useQuery({
+    queryKey: ['admin', 'users', 'invites'],
+    queryFn: () => api<InviteRow[]>('/admin/users/invites').catch(() => [] as InviteRow[]),
+  });
+  const seerrUsersQuery = useQuery({
+    queryKey: ['admin', 'seerr-users'],
+    queryFn: () =>
+      api<{ connected: boolean; users: SeerrUser[] }>('/admin/users/seerr-users').catch(() => ({
+        connected: false,
+        users: [],
+      })),
+    staleTime: 60_000,
+  });
+  const seerrUsers = seerrUsersQuery.data?.users ?? [];
+  const zonesQ = useQuery({
+    queryKey: ['admin', 'casa', 'zones'],
+    queryFn: () => api<{ zones: Array<{ id: string; name: string; hidden?: boolean; mergedInto?: string | null }> }>('/admin/casa/zones').catch(() => ({ zones: [] })),
+    staleTime: 60_000,
+  });
+  const devicesQ = useQuery({
+    queryKey: ['admin', 'casa', 'devices'],
+    queryFn: () => api<{ devices: Array<{ id: string; name: string; kind: string | null; visible?: boolean }> }>('/admin/casa/devices').catch(() => ({ devices: [] })),
+    staleTime: 60_000,
+  });
+  const zoneOpts: ZoneOpt[] = (zonesQ.data?.zones ?? []).filter((z) => !z.hidden && !z.mergedInto).map((z) => ({ id: z.id, name: z.name }));
+  const cameraOpts: CameraOpt[] = (devicesQ.data?.devices ?? []).filter((d) => d.kind === 'camera' && d.visible !== false).map((d) => ({ id: d.id, name: d.name }));
   const [form, setForm] = useState({ username: '', password: '', role: 'family' as Role });
   const [error, setError] = useState<string>();
   const [adding, setAdding] = useState(false);
+
+  const [inviting, setInviting] = useState(false);
+  const [inviteRole, setInviteRole] = useState<Role>('family');
+  const [inviteSeerrId, setInviteSeerrId] = useState<string>('');
+  const [inviteHours, setInviteHours] = useState<number>(48);
+  const [createdInvite, setCreatedInvite] = useState<CreatedInvite | null>(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
+  const [inviteErr, setInviteErr] = useState<string>();
+
+  const createInviteMut = useMutation({
+    mutationFn: () =>
+      api<CreatedInvite>('/admin/users/invites', {
+        method: 'POST',
+        json: {
+          role: inviteRole,
+          seerrUserId: inviteSeerrId ? Number(inviteSeerrId) : null,
+          expiresInHours: inviteHours,
+        },
+      }),
+    onSuccess: (res) => {
+      setCreatedInvite(res);
+      setInviteCopied(false);
+      setInviteErr(undefined);
+      qc.invalidateQueries({ queryKey: ['admin', 'users', 'invites'] });
+    },
+    onError: (e: ApiError) => setInviteErr(errorText(e.code)),
+  });
+
+  const revokeInviteMut = useMutation({
+    mutationFn: (id: string) => api(`/admin/users/invites/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    onSuccess: (_, id) => {
+      if (createdInvite?.id === id) setCreatedInvite(null);
+      qc.invalidateQueries({ queryKey: ['admin', 'users', 'invites'] });
+    },
+  });
+
+  async function copyInviteUrl() {
+    if (!createdInvite) return;
+    try {
+      await navigator.clipboard.writeText(createdInvite.inviteUrl);
+      setInviteCopied(true);
+    } catch {
+      setInviteCopied(false);
+    }
+  }
+
   async function create(e: FormEvent) {
     e.preventDefault();
     try {
@@ -165,14 +453,119 @@ export function Users({ me }: { me: PublicUser }) {
       setError(code === 'username_taken' ? t('add.taken') : errorText(code));
     }
   }
+
+  const activeInvites = (invites.data ?? []).filter((i) => i.status === 'active');
+
   return (
     <div className="flex flex-col gap-4">
       <Card className="!p-4">
-        <div className="flex items-center gap-2 mb-2">
+        <div className="flex items-center gap-2 mb-2 flex-wrap">
           <b className="text-[15px]">{t('title')}</b>
           <span className="c-sub">{users.data?.length ?? ''}</span>
-          <Button size="sm" className="ml-auto" onClick={() => setAdding((v) => !v)}><span aria-hidden className="ms text-[18px]">person_add</span>{t('add.button')}</Button>
+          <div className="ml-auto flex items-center gap-2 flex-wrap">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setInviting((v) => !v);
+                setAdding(false);
+              }}
+            >
+              <span aria-hidden className="ms text-[18px]">qr_code_2</span>
+              {t('invites.button')}
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setAdding((v) => !v);
+                setInviting(false);
+              }}
+            >
+              <span aria-hidden className="ms text-[18px]">person_add</span>
+              {t('add.button')}
+            </Button>
+          </div>
         </div>
+        {inviting && (
+          <div className="item rounded-2xl p-4 mb-3 flex flex-col gap-3">
+            <div className="text-sm font-semibold">{t('invites.title')}</div>
+            <p className="text-xs text-muted">{t('invites.hint')}</p>
+            <div className="grid gap-3 md:grid-cols-3">
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="text-muted">{t('row.role')}</span>
+                <select className="h-10 rounded-xl bg-surface-2 border border-border px-3" value={inviteRole} onChange={(e) => setInviteRole(e.target.value as Role)}>
+                  <option value="family">{t('role.family')}</option>
+                  <option value="admin">{t('role.admin')}</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="text-muted">{t('invites.expires')}</span>
+                <select className="h-10 rounded-xl bg-surface-2 border border-border px-3" value={inviteHours} onChange={(e) => setInviteHours(Number(e.target.value))}>
+                  <option value={24}>{t('invites.h24')}</option>
+                  <option value={48}>{t('invites.h48')}</option>
+                  <option value={168}>{t('invites.d7')}</option>
+                </select>
+              </label>
+              {seerrUsers.length > 0 && (
+                <label className="flex flex-col gap-1.5 text-sm">
+                  <span className="text-muted">{t('row.seerrUser')}</span>
+                  <select className="h-10 rounded-xl bg-surface-2 border border-border px-3" value={inviteSeerrId} onChange={(e) => setInviteSeerrId(e.target.value)}>
+                    <option value="">{t('row.seerrUserNone')}</option>
+                    {seerrUsers.map((su) => (
+                      <option key={su.id} value={String(su.id)}>
+                        {su.displayName} (#{su.id})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Button size="sm" type="button" disabled={createInviteMut.isPending} onClick={() => createInviteMut.mutate()}>
+                <span aria-hidden className="ms text-[17px]">qr_code</span>
+                {t('invites.generate')}
+              </Button>
+              <ErrorText>{inviteErr}</ErrorText>
+            </div>
+            {createdInvite && (
+              <div className="rounded-xl bg-surface-2 border border-border p-3 flex flex-col sm:flex-row items-center gap-4">
+                <img src={createdInvite.qrDataUrl} alt={t('invites.qrAlt')} className="w-40 h-40 rounded-lg bg-white p-1.5 shrink-0" />
+                <div className="flex flex-col gap-2 min-w-0 flex-1 w-full">
+                  <div className="text-xs text-muted">{t('invites.scanHint')}</div>
+                  <code className="text-xs bg-surface border border-border rounded-lg px-2.5 py-2 break-all select-all">
+                    {createdInvite.inviteUrl}
+                  </code>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Button size="sm" variant="ghost" type="button" onClick={copyInviteUrl}>
+                      <span aria-hidden className="ms text-[16px]">content_copy</span>
+                      {inviteCopied ? t('invites.copied') : t('invites.copy')}
+                    </Button>
+                    <span className="text-xs text-muted">
+                      {t('invites.validUntil', { when: f.dateTime(createdInvite.expiresAt) })}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+            {activeInvites.length > 0 && (
+              <div className="flex flex-col gap-1.5 pt-2 border-t border-border">
+                <div className="text-xs font-medium text-muted">{t('invites.activeList')}</div>
+                <ul className="flex flex-col gap-1">
+                  {activeInvites.map((inv) => (
+                    <li key={inv.id} className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-muted">
+                        {inv.role === 'admin' ? t('role.admin') : t('role.family')} · {t('invites.validUntil', { when: f.dateTime(inv.expiresAt) })}
+                      </span>
+                      <Button size="sm" variant="ghost" disabled={revokeInviteMut.isPending} onClick={() => revokeInviteMut.mutate(inv.id)}>
+                        {t('invites.revoke')}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
         {adding && (
           <form onSubmit={create} className="item rounded-2xl p-3 mb-2 grid gap-3 md:grid-cols-3">
             <Field label={t('add.username')} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
@@ -186,7 +579,7 @@ export function Users({ me }: { me: PublicUser }) {
             <div className="md:col-span-3 flex items-center gap-3"><Button size="sm">{t('add.create')}</Button><ErrorText>{error}</ErrorText></div>
           </form>
         )}
-        {users.data?.map((u) => <UserRow key={u.id} u={u} me={me} />)}
+        {users.data?.map((u) => <UserRow key={u.id} u={u} me={me} seerrUsers={seerrUsers} zones={zoneOpts} cameras={cameraOpts} />)}
         <div className="s-next mt-2"><span aria-hidden className="ms">info</span><div className="text-[12px] text-[var(--ink-2)]">{t('note')}</div></div>
       </Card>
       <ActivityFamily />

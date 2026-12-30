@@ -15,7 +15,17 @@ interface CameraEventItem {
   topic: string | null;
   hasPhoto: boolean;
   hasClip: boolean;
+  starred?: boolean;
+  clipBytes?: number | null;
+  durationSec?: number | null;
   createdAt: number;
+}
+
+function clipMetaLabel(ev: CameraEventItem): string {
+  const parts = ['MP4'];
+  if (ev.durationSec != null && ev.durationSec > 0) parts.push(`${ev.durationSec}s`);
+  if (ev.clipBytes != null && ev.clipBytes > 0) parts.push(fmtBytes(ev.clipBytes, 1));
+  return parts.join(' · ');
 }
 
 const KIND_ICON: Record<CameraEventItem['kind'], string> = {
@@ -135,6 +145,14 @@ export function CameraEventsHistory({ cameras, standalone = false }: { cameras: 
         setActiveId(fallback ? fallback.id : null);
         if (!fallback) setMobileOpen(false);
       }
+      void qc.invalidateQueries({ queryKey: ['casa', 'camera-events'] });
+    },
+  });
+
+  const toggleStar = useMutation({
+    mutationFn: ({ id, starred }: { id: number; starred: boolean }) =>
+      api<CameraEventItem>(`/casa/camera-events/${id}/star`, { method: 'PATCH', json: { starred } }),
+    onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['casa', 'camera-events'] });
     },
   });
@@ -306,7 +324,15 @@ export function CameraEventsHistory({ cameras, standalone = false }: { cameras: 
                         )}
                         {ev.hasClip && (
                           <span className="absolute bottom-1 right-1 px-1 py-0.2 rounded bg-black/75 text-white text-[9.5px] font-mono font-semibold">
-                            MP4
+                            {ev.durationSec ? `${ev.durationSec}s` : 'MP4'}
+                          </span>
+                        )}
+                        {ev.starred && (
+                          <span
+                            className="absolute top-1 left-1 w-5 h-5 rounded-full bg-black/70 text-amber-400 grid place-items-center"
+                            title={t('cameras.history.starred')}
+                          >
+                            <span className="ms text-[13px]" aria-hidden="true">star</span>
                           </span>
                         )}
                       </div>
@@ -358,7 +384,7 @@ export function CameraEventsHistory({ cameras, standalone = false }: { cameras: 
                 </span>
                 {selected.hasClip && (
                   <span className="pointer-events-none absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md text-[10.5px] font-mono font-bold text-white/90 border border-white/10">
-                    MP4
+                    {clipMetaLabel(selected)}
                   </span>
                 )}
               </div>
@@ -417,6 +443,20 @@ export function CameraEventsHistory({ cameras, standalone = false }: { cameras: 
                       {t('cameras.snapshot')}
                     </a>
                   )}
+                  <button
+                    type="button"
+                    disabled={toggleStar.isPending}
+                    className={`w-9 h-9 rounded-xl border grid place-items-center cursor-pointer transition-colors ${
+                      selected.starred
+                        ? 'bg-amber-500/20 border-amber-500/40 text-amber-400 hover:bg-amber-500/30'
+                        : 'bg-[var(--s2)] border-[var(--line)] text-[var(--mu)] hover:text-amber-400 hover:bg-[var(--s3)]'
+                    }`}
+                    title={selected.starred ? t('cameras.history.unstar') : t('cameras.history.star')}
+                    aria-label={selected.starred ? t('cameras.history.unstar') : t('cameras.history.star')}
+                    onClick={() => toggleStar.mutate({ id: selected.id, starred: !selected.starred })}
+                  >
+                    <span className="ms text-[18px]" aria-hidden="true">{selected.starred ? 'star' : 'star_border'}</span>
+                  </button>
                   <button
                     type="button"
                     className="w-9 h-9 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 grid place-items-center cursor-pointer transition-colors"

@@ -1,18 +1,22 @@
 import { t } from '../../i18n/index.js';
 import type { CalendarItem, DownloadFailure, DownloadItem, MediaItem } from '@vigiarr/shared';
 import {
-  cleanUrl,
-  formatBytes,
   formatDayLabel,
   formatRelativeTime,
   isTodayDate,
   historyFailures,
-  parseTimeLeft,
-  queueProblem,
   safeFetch,
   safeFetchJson,
   type ConnectionConfig,
 } from './types.js';
+import {
+  cleanUrl,
+  formatBytes,
+  parseTimeLeft,
+  queueProblem,
+  resolveArrPoster,
+  type ArrImage,
+} from './arr-common.js';
 
 interface SonarrQueueRecord {
   id: number;
@@ -41,11 +45,7 @@ interface SonarrQueueResponse {
   records?: SonarrQueueRecord[];
 }
 
-interface SonarrImage {
-  coverType?: string;
-  url?: string;
-  remoteUrl?: string;
-}
+type SonarrImage = ArrImage;
 
 interface SonarrCalendarEpisode {
   id: number;
@@ -93,24 +93,7 @@ interface SonarrSeries {
 }
 
 export function resolveSonarrPoster(images?: SonarrImage[]): string {
-  if (!images || images.length === 0) return '';
-  const poster = images.find((img) => img.coverType === 'poster') || images[0];
-  if (!poster) return '';
-  if (poster.remoteUrl && poster.remoteUrl.startsWith('https://')) {
-    return poster.remoteUrl;
-  }
-  if (poster.url) {
-    const cleanPath = poster.url.split(/[?#]/)[0];
-    const idx = cleanPath.indexOf('/MediaCover/');
-    if (idx >= 0) {
-      const mediaCoverPath = cleanPath.slice(idx);
-      return `/api/media/poster/sonarr?path=${encodeURIComponent(mediaCoverPath)}`;
-    }
-  }
-  if (poster.remoteUrl && (poster.remoteUrl.startsWith('http://') || poster.remoteUrl.startsWith('https://'))) {
-    return poster.remoteUrl;
-  }
-  return '';
+  return resolveArrPoster(images, undefined, 'sonarr');
 }
 
 export async function fetchSonarrQueue(

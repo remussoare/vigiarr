@@ -59,6 +59,15 @@ export function TodayPane({ now, day, temps }: { now?: EnergyNow; day?: EnergyDa
   const { t } = useTranslation('energy');
   const tempOf = (k: string) => temps?.series.find((s) => s.key === k)?.now ?? null;
   const solarKwh = day?.consumption != null && day.bought != null ? Math.max(0, day.consumption - day.bought) : null;
+  const hasSurplus = (day?.surplusIncome ?? 0) > 0 && day?.netCost != null;
+  const boughtNote = hasSurplus
+    ? t('today.boughtNoteNet', { cost: eur(day?.cost), net: eur(day?.netCost), sold: kwh(day?.sold), income: eur(day?.surplusIncome) })
+    : t('today.boughtNote', { cost: eur(day?.cost), sold: kwh(day?.sold) });
+  const savingNote = hasSurplus
+    ? t('today.savingNoteSurplus', { kwh: num(solarKwh), price: day ? num(day.price, 2) : dash, income: eur(day?.surplusIncome) })
+    : day?.buyPriceDynamic
+    ? t('today.savingNoteDynamic', { kwh: num(solarKwh), price: num(day.price, 3) })
+    : t('today.savingNote', { kwh: num(solarKwh), price: day ? num(day.price, 2) : dash });
   const row = (label: string, value: string, note: string) => (
     <tr><th scope="row">{label}</th><td className="num">{value}</td><td>{note}</td></tr>
   );
@@ -70,8 +79,8 @@ export function TodayPane({ now, day, temps }: { now?: EnergyNow; day?: EnergyDa
         <tbody>
           {row(t('today.production'), kwh(day?.production), `PV1 ${num(day?.pv1)} · PV2 ${num(day?.pv2)}`)}
           {row(t('today.consumption'), kwh(day?.consumption), t('today.homeNow', { power: power(now?.loadW) }))}
-          {row(t('today.bought'), kwh(day?.bought), t('today.boughtNote', { cost: eur(day?.cost), sold: kwh(day?.sold) }))}
-          {row(t('today.saving'), eur(day?.saving), t('today.savingNote', { kwh: num(solarKwh), price: day ? num(day.price, 2) : dash }))}
+          {row(t('today.bought'), kwh(day?.bought), boughtNote)}
+          {row(t('today.saving'), eur(day?.saving), savingNote)}
           {row(t('today.battery'), day?.batteryIn == null && day?.batteryOut == null ? dash : `+${num(day?.batteryIn)} / −${num(day?.batteryOut)} kWh`, t('today.batteryNote', { temp: deg(tempOf('battery')) }))}
           {row(t('today.inverter'), power(now?.invW), t('today.inverterNote', { kwh: kwh(day?.inverterKwh), ac: deg(tempOf('inverterAc')), dc: deg(tempOf('inverterDc')) }))}
         </tbody>

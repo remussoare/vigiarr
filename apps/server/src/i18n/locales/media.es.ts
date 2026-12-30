@@ -129,6 +129,8 @@ export const media: Catalog<typeof en> = {
   'transmission.noResponse': 'Transmission no ha respondido',
   'transmission.rejected': 'Transmission ha rechazado la orden: {result}',
   'transmission.noAnswer': 'sin respuesta',
+  'qbittorrent.noResponse': 'qBittorrent no ha respondido',
+  'sabnzbd.noResponse': 'SABnzbd no ha respondido',
   'downloads.pauseAllFailed': 'No se pudo pausar las descargas ({failures})',
   'downloads.resumeAllFailed': 'No se pudo reanudar las descargas ({failures})',
 
@@ -150,4 +152,8 @@ export const media: Catalog<typeof en> = {
   'activity.requestMovieNamed': 'Pedir película: {title}',
   'activity.cancelRequest': 'Cancelar petición en Seerr',
   'activity.cancelRequestNamed': 'Cancelar petición: {title}',
+  'activity.approveRequest': 'Aprobar petición en Seerr',
+  'activity.approveRequestNamed': 'Aprobar petición: {title}',
+  'activity.declineRequest': 'Rechazar petición en Seerr',
+  'activity.declineRequestNamed': 'Rechazar petición: {title}',
 };

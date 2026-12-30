@@ -32,6 +32,48 @@ export function matchesService(container: RawContainer, service: ServiceId): boo
   if (s === 'seerr') {
     return image.includes('overseerr') || image.includes('jellyseerr') || slug === 'overseerr' || slug === 'jellyseerr';
   }
+  if (s === 'qbittorrent') {
+    return (
+      name.includes('qbit') ||
+      image.includes('qbittorrent') ||
+      slug.includes('qbittorrent')
+    );
+  }
+  if (s === 'sabnzbd') {
+    return (
+      name.includes('sabnzbd') ||
+      image.includes('sabnzbd') ||
+      slug.includes('sabnzbd')
+    );
+  }
+  if (s === 'prowlarr') {
+    return (
+      name.includes('prowlarr') ||
+      image.includes('prowlarr') ||
+      slug.includes('prowlarr')
+    );
+  }
+  if (s === 'adguard') {
+    return name.includes('adguard') || image.includes('adguard') || slug.includes('adguard');
+  }
+  if (s === 'pihole') {
+    return name.includes('pihole') || name.includes('pi-hole') || image.includes('pihole') || slug.includes('pihole');
+  }
+  if (s === 'wg_easy') {
+    return name.includes('wg-easy') || name.includes('wg_easy') || image.includes('wg-easy') || slug.includes('wg-easy');
+  }
+  if (s === 'tailscale') {
+    return name.includes('headscale') || image.includes('headscale') || slug.includes('headscale');
+  }
+  if (s === 'mqtt') {
+    return (
+      name.includes('mosquitto') ||
+      image.includes('mosquitto') ||
+      slug.includes('mosquitto') ||
+      name.includes('emqx') ||
+      image.includes('emqx')
+    );
+  }
 
   return false;
 }
@@ -69,13 +111,18 @@ export function detectServiceContainer(
 
     const ports = extractContainerPorts(c, null);
     const slug = iconSlug(c.Image);
-    const pref = getPreferredWebPort(ports, slug) ?? getPreferredWebPort(ports, service);
+    let pref = getPreferredWebPort(ports, slug) ?? getPreferredWebPort(ports, service);
+    if (service === 'adguard') {
+      const tcp = ports.filter((p) => p.type === 'tcp');
+      pref = tcp.find((p) => p.private === 3000) ?? tcp.find((p) => p.private === 80) ?? pref;
+    }
 
     if (pref) {
       const cleanHost = lanHost || 'localhost';
+      const proto = service === 'mqtt' ? 'mqtt' : 'http';
       return {
         container: c,
-        url: `http://${cleanHost}:${pref.public}`,
+        url: `${proto}://${cleanHost}:${pref.public}`,
         port: pref.public,
       };
     }

@@ -243,6 +243,11 @@
       "noMountsNote": "Solo se pueden explorar directorios montados (bind mounts o volúmenes Docker).",
       "stoppedTitle": "Contenedor parado",
       "stoppedNote": "Arranca el contenedor para explorar y editar los archivos de sus volúmenes.",
+      "offlineNotice": "Contenedor detenido (modo offline seguro): puedes explorar, editar, descargar y subir archivos directamente en los volúmenes.",
+      "download": "Descargar",
+      "upload": "Subir archivo",
+      "uploaded": "Archivo subido",
+      "uploadTooLarge": "El archivo supera el límite de 5 MB.",
       "refresh": "Actualizar carpeta",
       "newFile": "Nuevo archivo",
       "newFolder": "Nueva carpeta",
@@ -275,7 +280,14 @@
       "onlyErrors": "Solo errores",
       "timestamps": "Horas",
       "follow": "Seguir",
-      "download": "Descargar"
+      "download": "Descargar",
+      "diagnose": "Diagnosticar con IA",
+      "diagnosing": "Analizando logs…",
+      "diagnosisTitle": "Diagnóstico IA",
+      "diagnosisCause": "Causa probable",
+      "diagnosisFix": "Solución sugerida",
+      "diagnosisNoAi": "Configura un proveedor de IA en Ajustes › Conexiones para usar el diagnóstico.",
+      "diagnosisError": "No se pudo completar el diagnóstico IA."
     },
     "inspect": {
       "title": "Inspección en bruto (JSON)",

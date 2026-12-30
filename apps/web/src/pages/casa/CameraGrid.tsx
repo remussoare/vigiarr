@@ -118,10 +118,20 @@ export function CamTile({ d, state, ts, live = false, onClick }: { d: Device; st
       <span className="ms" aria-hidden="true" style={broken && !useMse ? { display: 'grid' } : undefined}>videocam</span>
     </div>
   );
+  const recording = Boolean(d.attrs.recording);
   return (
     <figure className="cam">
       {onClick ? <button type="button" className="cambtn" onClick={onClick} aria-label={t('cameras.viewBig', { name: camName(d.name) })}>{img}</button> : img}
       <figcaption><i className="live" />{camName(d.name)}</figcaption>
+      {recording && (
+        <span
+          aria-label={t('cameras.recording')}
+          className="pointer-events-none absolute top-2 left-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-600/90 text-white text-[10px] font-bold tracking-wider uppercase shadow"
+        >
+          <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+          {t('cameras.recording')}
+        </span>
+      )}
       {moving && <span className="mv" title={motionLabel}><span className="ms" aria-hidden="true">{motionIcon}</span></span>}
     </figure>
   );
@@ -715,7 +725,18 @@ export function BigCam({ d, state, onClose }: { d: Device; state: CasaState; onC
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <span className="ms ri" aria-hidden="true">videocam</span>
             <div className="min-w-0 flex-1">
-              <h2 className="truncate">{camName(d.name)}</h2>
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="truncate">{camName(d.name)}</h2>
+                {Boolean(d.attrs.recording) && (
+                  <span
+                    aria-label={t('cameras.recording')}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold tracking-wider uppercase shrink-0"
+                  >
+                    <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                    {t('cameras.recording')}
+                  </span>
+                )}
+              </div>
               <p className="inline-flex items-center gap-1.5 truncate max-w-full">
                 {live && <span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />}
                 <span className="truncate">{subText}</span>

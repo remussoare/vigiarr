@@ -3,6 +3,7 @@ import type { AppDeps } from '../app.js';
 import { getNotificationSettings } from './store.js';
 import { sendNtfy, sendNtfyResolution } from './ntfy.js';
 import { sendTelegram, sendTelegramPhoto, sendTelegramResolution } from './telegram.js';
+import { dispatchWebPushAlert } from './webpush.js';
 import { isCameraAlertMuted } from '../botones/menu.js';
 import { getOnvifCamera } from '../casa/onvif-store.js';
 import { fetchOnvifSnapshot } from '../casa/onvif-client.js';
@@ -28,6 +29,7 @@ interface SentRecord {
   /** Channels that received the alert (the "resolved" notice goes only through them). */
   telegramChatId?: string;
   ntfyTopic?: string;
+  webPush?: boolean;
 }
 
 interface Tracked {
@@ -141,6 +143,12 @@ async function dispatchNow(deps: AppDeps, currentAlerts: AlertItem[], silenced: 
     if (settings.telegram?.enabled && settings.telegram.botToken && prev.telegramChatId) {
       await sendTelegramResolution(settings.telegram, prev.alert, { chatId: prev.telegramChatId, publicUrl: deps.config.publicUrl, fetchImpl: deps.notificationsFetch }).catch(() => undefined);
     }
+    if (prev.webPush) {
+      await dispatchWebPushAlert(deps.db, deps.config.secretKey, prev.alert, {
+        fetchImpl: deps.notificationsFetch,
+        resolution: true,
+      }).catch(() => undefined);
+    }
   }
 
   for (const alert of currentAlerts) {
@@ -244,6 +252,7 @@ async function dispatchNow(deps: AppDeps, currentAlerts: AlertItem[], silenced: 
 
     let ntfyTopic: string | undefined;
     let telegramChatId: string | undefined;
+    let webPushSent = 0;
 
     // Dispatch to NTFY
     if (settings.ntfy.enabled && targetTopic) {
@@ -301,7 +310,17 @@ async function dispatchNow(deps: AppDeps, currentAlerts: AlertItem[], silenced: 
       }
     }
 
-    if (ntfyTopic || telegramChatId) {
+    // Dispatch to native Web Push subscriptions (role-filtered & quiet-hours already enforced above)
+    {
+      const camMuted = alert.id.startsWith('casa:onvif:motion:') && alert.entityId && isCameraAlertMuted(alert.entityId, now);
+      if (!camMuted && (LEVEL_RANK[alert.level] >= LEVEL_RANK.aviso || isVital)) {
+        webPushSent = await dispatchWebPushAlert(deps.db, deps.config.secretKey, alertToSend, {
+          fetchImpl: deps.notificationsFetch,
+        }).catch(() => 0);
+      }
+    }
+
+    if (ntfyTopic || telegramChatId || webPushSent > 0) {
       track.sent = {
         lastSentAt: now,
         firstSentAt: prev?.firstSentAt ?? now,
@@ -310,6 +329,7 @@ async function dispatchNow(deps: AppDeps, currentAlerts: AlertItem[], silenced: 
         alert,
         ntfyTopic: ntfyTopic ?? prev?.ntfyTopic,
         telegramChatId: telegramChatId ?? prev?.telegramChatId,
+        webPush: webPushSent > 0 || prev?.webPush,
       };
     }
   }

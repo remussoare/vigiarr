@@ -62,11 +62,20 @@ export function ProjectGitDeployModal({
   const qc = useQueryClient();
   const { ask, dlg } = useConfirm();
 
+  const [justQueued, setJustQueued] = useState(false);
+
   const q = useQuery({
     queryKey: ['admin', 'project-git-deploy', projectName],
     queryFn: () => api<GitDeployResponse>(`/admin/projects/${encodeURIComponent(projectName)}/git-deploy`),
-    refetchInterval: (query) => (query.state.data?.config?.lastStatus === 'running' ? 2000 : false),
+    refetchInterval: (query) =>
+      query.state.data?.config?.lastStatus === 'running' || justQueued ? 2000 : false,
   });
+
+  useEffect(() => {
+    if (justQueued && q.data?.config?.lastStatus && q.data.config.lastStatus !== 'running') {
+      setJustQueued(false);
+    }
+  }, [justQueued, q.data?.config?.lastStatus]);
 
   const [repoUrl, setRepoUrl] = useState('');
   const [branch, setBranch] = useState('main');
@@ -149,11 +158,43 @@ export function ProjectGitDeployModal({
 
   const runNow = useMutation({
     mutationFn: () =>
-      api<{ status: string; error?: string }>(`/admin/projects/${encodeURIComponent(projectName)}/git-deploy/run`, {
-        method: 'POST',
-      }),
+      api<{ status: string; started?: boolean; error?: string }>(
+        `/admin/projects/${encodeURIComponent(projectName)}/git-deploy/run`,
+        {
+          method: 'POST',
+          json: { async: true },
+        },
+      ),
     onSuccess: async (res) => {
-      setFeedback(res.status === 'failed' ? { err: res.error || t('detail.git.failed') } : { ok: t('detail.git.deployed') });
+      if (res.status === 'queued') {
+        setJustQueued(true);
+        setFeedback({ ok: t('detail.git.queued') });
+      } else {
+        setFeedback(res.status === 'failed' ? { err: res.error || t('detail.git.failed') } : { ok: t('detail.git.deployed') });
+      }
+      await invalidate();
+    },
+    onError: async (e) => {
+      setFeedback({ err: (e as ApiError).detail || errorText((e as ApiError).code) || t('detail.git.failed') });
+      await invalidate();
+    },
+  });
+
+  const rollbackTo = useMutation({
+    mutationFn: (commitSha: string) =>
+      api<{ status: string; commitSha: string; error?: string }>(
+        `/admin/projects/${encodeURIComponent(projectName)}/git-deploy/rollback`,
+        {
+          method: 'POST',
+          json: { commitSha },
+        },
+      ),
+    onSuccess: async (res) => {
+      setFeedback(
+        res.status === 'passed'
+          ? { ok: t('detail.git.rolledBack', { sha: res.commitSha.slice(0, 7) }) }
+          : { err: res.error || t('detail.git.failed') },
+      );
       await invalidate();
     },
     onError: async (e) => {
@@ -587,6 +628,27 @@ export function ProjectGitDeployModal({
                     </div>
                     <div className="flex items-center gap-2 shrink-0 text-[11px] text-muted">
                       <span>{fmt.dateTime(r.startedAt)}</span>
+                      {cfg?.strategy === 'git_compose' &&
+                        r.status === 'passed' &&
+                        r.commitSha &&
+                        r.commitSha !== cfg.lastCommit &&
+                        cfg.lastStatus !== 'running' && (
+                          <button
+                            type="button"
+                            disabled={rollbackTo.isPending}
+                            onClick={() =>
+                              ask({
+                                title: t('detail.git.rollbackTitle', { sha: r.commitSha!.slice(0, 7) }),
+                                message: t('detail.git.rollbackConfirm', { sha: r.commitSha!.slice(0, 7) }),
+                                confirmLabel: t('detail.git.rollback'),
+                                run: () => rollbackTo.mutate(r.commitSha!),
+                              })
+                            }
+                            className="text-amber-500 font-semibold hover:underline cursor-pointer disabled:opacity-50"
+                          >
+                            {t('detail.git.rollback')}
+                          </button>
+                        )}
                       {(r.log || r.error) && (
                         <button
                           type="button"

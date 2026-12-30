@@ -1,18 +1,26 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { PublicUser } from '@vigiarr/shared';
-import { Connections } from './Connections';
-import { Users } from './Users';
-import { Appearance } from './Appearance';
-import { ServerSettings } from './ServerSettings';
-import { MediaSettings } from './MediaSettings';
-import { CasaSettings } from './CasaSettings';
-import { NotificationSettingsPage } from './NotificationSettings';
-import { AutomationsSettings } from './AutomationsSettings';
-import { RuleEditorPage } from './automations/RuleEditorPage';
 import { Placeholder } from '../Placeholder';
 import { formatInstallDate, useAppVersion } from '../../ui/useAppVersion';
 import { NavIcon } from '../../ui/DockerIcon';
+
+const Connections = lazy(() => import('./Connections').then((m) => ({ default: m.Connections })));
+const Users = lazy(() => import('./Users').then((m) => ({ default: m.Users })));
+const Appearance = lazy(() => import('./Appearance').then((m) => ({ default: m.Appearance })));
+const ServerSettings = lazy(() => import('./ServerSettings').then((m) => ({ default: m.ServerSettings })));
+const MediaSettings = lazy(() => import('./MediaSettings').then((m) => ({ default: m.MediaSettings })));
+const CasaSettings = lazy(() => import('./CasaSettings').then((m) => ({ default: m.CasaSettings })));
+const NotificationSettingsPage = lazy(() => import('./NotificationSettings').then((m) => ({ default: m.NotificationSettingsPage })));
+const AutomationsSettings = lazy(() => import('./AutomationsSettings').then((m) => ({ default: m.AutomationsSettings })));
+const RuleEditorPage = lazy(() => import('./automations/RuleEditorPage').then((m) => ({ default: m.RuleEditorPage })));
+
+const SettingsFallback = () => (
+  <div className="flex-1 grid place-items-center py-10 text-muted" role="status">
+    <span className="ms text-[22px] animate-spin" aria-hidden="true">progress_activity</span>
+  </div>
+);
 
 const TABS = [
   { path: 'conexiones', labelKey: 'tabs.conexiones', icon: 'hub' },
@@ -38,9 +46,11 @@ export function SettingsRoutes({ user }: { user: PublicUser }) {
   if (/\/ajustes\/automatizaciones\/[^/]+\/?$/.test(pathname)) {
     return (
       <section className="max-w-7xl w-full">
-        <Routes>
-          <Route path="automatizaciones/:id" element={<RuleEditorPage />} />
-        </Routes>
+        <Suspense fallback={<SettingsFallback />}>
+          <Routes>
+            <Route path="automatizaciones/:id" element={<RuleEditorPage />} />
+          </Routes>
+        </Suspense>
       </section>
     );
   }
@@ -67,20 +77,22 @@ export function SettingsRoutes({ user }: { user: PublicUser }) {
           </NavLink>
         ))}
       </nav>
-      <Routes>
-        <Route index element={<Navigate to="conexiones" replace />} />
-        <Route path="conexiones" element={<Connections />} />
-        <Route path="alertas" element={<NotificationSettingsPage />} />
-        <Route path="avisos" element={<Navigate to="/ajustes/alertas" replace />} />
-        <Route path="notificaciones" element={<Navigate to="/ajustes/alertas?tab=canales" replace />} />
-        <Route path="multimedia" element={<MediaSettings />} />
-        <Route path="casa" element={<CasaSettings />} />
-        <Route path="automatizaciones" element={<AutomationsSettings />} />
-        <Route path="usuarios" element={<Users me={user} />} />
-        <Route path="apariencia" element={<Appearance me={user} />} />
-        <Route path="servidor" element={<ServerSettings />} />
-        <Route path="cuenta" element={<Navigate to="/cuenta" replace />} />
-      </Routes>
+      <Suspense fallback={<SettingsFallback />}>
+        <Routes>
+          <Route index element={<Navigate to="conexiones" replace />} />
+          <Route path="conexiones" element={<Connections />} />
+          <Route path="alertas" element={<NotificationSettingsPage />} />
+          <Route path="avisos" element={<Navigate to="/ajustes/alertas" replace />} />
+          <Route path="notificaciones" element={<Navigate to="/ajustes/alertas?tab=canales" replace />} />
+          <Route path="multimedia" element={<MediaSettings />} />
+          <Route path="casa" element={<CasaSettings />} />
+          <Route path="automatizaciones" element={<AutomationsSettings />} />
+          <Route path="usuarios" element={<Users me={user} />} />
+          <Route path="apariencia" element={<Appearance me={user} />} />
+          <Route path="servidor" element={<ServerSettings />} />
+          <Route path="cuenta" element={<Navigate to="/cuenta" replace />} />
+        </Routes>
+      </Suspense>
     </section>
   );
 }

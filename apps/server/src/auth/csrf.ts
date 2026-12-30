@@ -12,13 +12,47 @@ export function makeCsrfHook(publicUrl?: string) {
     if (SAFE.has(req.method)) return;
     const sfs = req.headers['sec-fetch-site'];
     if (sfs && sfs !== 'same-origin' && sfs !== 'none') return reply.code(403).send({ error: 'csrf' });
+
+    let effectiveOrigin: string | undefined;
     const origin = req.headers.origin;
-    if (!origin) return;
-    const host = req.headers.host;
-    const allowed = new Set([`http://${host}`, `https://${host}`, publicOrigin].filter(Boolean));
-    if (process.env.NODE_ENV !== 'production' && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))) {
-      allowed.add(origin);
+    if (origin) {
+      if (origin === 'null') return reply.code(403).send({ error: 'csrf' });
+      effectiveOrigin = origin;
+    } else if (typeof req.headers.referer === 'string' && req.headers.referer.trim()) {
+      try {
+        effectiveOrigin = new URL(req.headers.referer).origin;
+      } catch {
+        return reply.code(403).send({ error: 'csrf' });
+      }
     }
-    if (!allowed.has(origin)) return reply.code(403).send({ error: 'csrf' });
+
+    if (!effectiveOrigin) return;
+    const host = req.headers.host;
+    const toOrigin = (raw: string) => {
+      try {
+        return new URL(raw).origin;
+      } catch {
+        return undefined;
+      }
+    };
+    const allowed = new Set(
+      [
+        host ? `http://${host}` : undefined,
+        host ? `https://${host}` : undefined,
+        host ? toOrigin(`http://${host}`) : undefined,
+        host ? toOrigin(`https://${host}`) : undefined,
+        publicOrigin,
+      ].filter(Boolean),
+    );
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      (effectiveOrigin.startsWith('http://localhost:') ||
+        effectiveOrigin === 'http://localhost' ||
+        effectiveOrigin.startsWith('http://127.0.0.1:') ||
+        effectiveOrigin === 'http://127.0.0.1')
+    ) {
+      allowed.add(effectiveOrigin);
+    }
+    if (!allowed.has(effectiveOrigin)) return reply.code(403).send({ error: 'csrf' });
   };
 }

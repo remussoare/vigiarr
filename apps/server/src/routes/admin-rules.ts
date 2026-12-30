@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { AutomationRuleSchema, yamlToRule, type AutomationRule } from '@vigiarr/shared';
 import type { AppDeps } from '../app.js';
-import { listRules, getRule, saveRule, toggleRule, deleteRule } from '../rules/store.js';
+import { listRules, getRule, saveRule, toggleRule, deleteRule, listRuleRuns } from '../rules/store.js';
 import { getTemplatesWithYaml } from '../rules/templates.js';
 import { AiGenerationError, generateRuleWithAi, getAiStatus } from '../rules/ai.js';
 import { estimateAiContext, monthlyAiUsage, recordAiUsage } from '../rules/ai-usage.js';
@@ -160,6 +160,12 @@ export async function adminRulesRoutes(app: FastifyInstance, deps: AppDeps) {
     const results = await testRule(deps, parsed.data);
     logAudit(db, { userId: req.user?.id ?? null, action: 'admin.rules.test', target: parsed.data.id, details: { results } }, clock);
     return { results };
+  });
+
+  // GET /api/admin/rules/:id/runs - Recent execution history (up to 50 runs)
+  app.get('/rules/:id/runs', async (req) => {
+    const { id } = req.params as { id: string };
+    return { runs: listRuleRuns(db, id, 50) };
   });
 
   // PATCH /api/admin/rules/:id/toggle - Enable or disable a rule

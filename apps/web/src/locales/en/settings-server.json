@@ -75,7 +75,8 @@
     "title": "Vigiarr backup",
     "hint": "Download a consistent hot backup of Vigiarr's SQLite database (settings, users, cameras, projects and rules).",
     "download": "Download backup (.db)",
-    "downloading": "Creating backup…"
+    "downloading": "Creating backup…",
+    "vaultLink": "Open Vigiarr Vault (scheduled backups)"
   },
   "sources": {
     "title": "Metrics source",

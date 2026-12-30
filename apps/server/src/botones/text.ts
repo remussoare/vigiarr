@@ -32,11 +32,27 @@ export function doneWhat(casa: CasaAction, dev?: Pick<Device, 'kind'>): string {
 /** "✅ Abierta por Carlos a las 18:03". */
 export function doneLine(what: ButtonDo, by: string, at: number, dev?: Pick<Device, 'kind'>): string {
   const time = hhmmOf(at);
-  return what.kind === 'casa' ? `✅ ${t('buttons.done.line', { what: doneWhat(what, dev), by, time })}` : `🚫 ${t('buttons.done.dismissed', { by, time })}`;
+  if (what.kind === 'casa') return `✅ ${t('buttons.done.line', { what: doneWhat(what, dev), by, time })}`;
+  if (what.kind === 'docker') {
+    const key = what.op === 'start' ? 'buttons.done.dockerStart' : what.op === 'stop' ? 'buttons.done.dockerStop' : 'buttons.done.dockerRestart';
+    return `✅ ${t('buttons.done.line', { what: t(key, { container: what.container }), by, time })}`;
+  }
+  if (what.kind === 'camera_motion') {
+    return `✅ ${t('buttons.done.line', { what: t(what.enabled ? 'buttons.done.cameraMotionOn' : 'buttons.done.cameraMotionOff'), by, time })}`;
+  }
+  if (what.kind === 'media_torrents') {
+    return `✅ ${t('buttons.done.line', { what: t(what.pause ? 'buttons.done.mediaPause' : 'buttons.done.mediaResume'), by, time })}`;
+  }
+  return `🚫 ${t('buttons.done.dismissed', { by, time })}`;
 }
 
 /** "No se pudo abrir: Home Assistant no ha respondido". */
 export function failLine(what: ButtonDo, reason: string): string {
-  const verb = what.kind === 'casa' ? t(`buttons.verb.${what.action}` as MessageKey) : t('buttons.fail.dismiss');
+  const verb =
+    what.kind === 'casa' ? t(`buttons.verb.${what.action}` as MessageKey)
+    : what.kind === 'docker' ? t('buttons.fail.docker')
+    : what.kind === 'camera_motion' ? t('buttons.fail.cameraMotion')
+    : what.kind === 'media_torrents' ? t('buttons.fail.media')
+    : t('buttons.fail.dismiss');
   return `❌ ${t('buttons.fail.line', { verb, reason })}`;
 }

@@ -24,6 +24,8 @@ export interface Config {
   hostRoot?: string;
   /** Directory with the Docker projects (`/opt/stacks`): source of truth for compose/.env/Dockerfile. */
   stacksDir?: string;
+  /** Optional SSO trusted header (VIGIARR_SSO_HEADER, e.g. Remote-User). Honored ONLY when trustedProxies is non-empty. */
+  ssoHeader?: string;
 }
 
 /**
@@ -51,12 +53,22 @@ function resolveSecretKey(raw: string | undefined, dataDir: string): Buffer {
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
   const dataDir = env.VIGIARR_DATA_DIR || '/data';
   const secretKey = resolveSecretKey(env.VIGIARR_SECRET_KEY, dataDir);
+  const trustedProxies = (env.VIGIARR_TRUSTED_PROXIES ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  const rawSsoHeader = env.VIGIARR_SSO_HEADER?.trim();
+  let ssoHeader: string | undefined;
+  if (rawSsoHeader) {
+    if (trustedProxies.length > 0) {
+      ssoHeader = rawSsoHeader.toLowerCase();
+    } else {
+      console.warn('[vigiarr] VIGIARR_SSO_HEADER is configured but VIGIARR_TRUSTED_PROXIES is empty; ignoring SSO header for security.');
+    }
+  }
   return {
     secretKey,
     dataDir,
     port: Number(env.PORT || 8080),
     publicUrl: env.VIGIARR_PUBLIC_URL || undefined,
-    trustedProxies: (env.VIGIARR_TRUSTED_PROXIES ?? '').split(',').map((x) => x.trim()).filter(Boolean),
+    trustedProxies,
     hostProc: env.VIGIARR_HOST_PROC || '/host/proc',
     hostSys: env.VIGIARR_HOST_SYS || '/host/sys',
     hostRoot: env.VIGIARR_HOST_ROOT || '/host/root',
@@ -65,5 +77,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     notHome: (env.VIGIARR_NOT_HOME ?? '').split(',').map((x) => x.trim()).filter(Boolean),
     lanCidrs: (env.VIGIARR_LAN_CIDRS ?? '').split(',').map((x) => x.trim()).filter(Boolean),
     stacksDir: env.VIGIARR_STACKS_DIR || '/opt/stacks',
+    ssoHeader,
   };
 }
