@@ -18,16 +18,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 export function resolveAction(d: Device, input: ActionInput): Resolved {
   const a = input.action;
   const v = input.value;
-  const isMqtt = d.id.startsWith('mqtt:');
-  const domain = isMqtt
-    ? d.kind === 'light'
-      ? 'light'
-      : d.kind === 'appliance'
-        ? 'switch'
-        : d.kind === 'blind' || d.kind === 'garage'
-          ? 'cover'
-          : 'mqtt'
-    : d.id.split('.')[0];
+  const domain = d.id.split('.')[0];
   switch (d.kind) {
     case 'light': {
       if (domain !== 'light' && domain !== 'switch') return deny();

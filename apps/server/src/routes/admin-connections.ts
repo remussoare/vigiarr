@@ -12,7 +12,6 @@ import { logAudit } from '../audit/log.js';
 import { getSettings, saveSettings } from '../settings/store.js';
 import { setLanguage } from '../i18n/index.js';
 import { publishActivity } from '../server/activity/store.js';
-import { invalidateNetworkCache, setDnsProtection } from '../server/network/dns-vpn.js';
 import { deleteWolDevice, getWolDevice, listWolDevices, sendWakeOnLan, upsertWolDevice } from '../server/network/wol.js';
 
 const Svc = z.object({ service: z.enum(SERVICES) });
@@ -22,15 +21,8 @@ const HttpUrl = z
   .url()
   .refine((u) => /^https?:\/\//i.test(u), 'http(s)')
   .refine((u) => { const x = new URL(u); return !x.username && !x.password; }, 'sin credenciales en la URL');
-const MqttUrl = z
-  .string()
-  .trim()
-  .url()
-  .refine((u) => /^mqtts?:\/\//i.test(u), 'mqtt(s)')
-  .refine((u) => { const x = new URL(u); return !x.username && !x.password; }, 'sin credenciales en la URL');
 const Body = z.object({ url: HttpUrl, apiKey: z.string().max(512).nullable().optional() });
-const MqttBody = z.object({ url: MqttUrl, apiKey: z.string().max(512).nullable().optional() });
-const TestBody = z.object({ url: z.union([HttpUrl, MqttUrl, z.literal('')]).optional(), apiKey: z.string().max(512).optional() }).optional();
+const TestBody = z.object({ url: z.union([HttpUrl, z.literal('')]).optional(), apiKey: z.string().max(512).optional() }).optional();
 const SettingsBody = z.object({
   language: z.enum(LANGUAGES).optional(),
   mediaServer: z.enum(['jellyfin', 'plex']).optional(),
@@ -166,17 +158,12 @@ export async function adminConnectionRoutes(app: FastifyInstance, deps: AppDeps)
     const s = Svc.safeParse(req.params);
     if (!s.success) return reply.code(400).send({ error: 'unknown_service' });
     const isDocker = s.data.service === 'docker';
-    const isMqtt = s.data.service === 'mqtt';
     const b = isDocker
       ? { success: true as const, data: { url: 'unix:///var/run/docker.sock' } }
-      : isMqtt
-        ? MqttBody.safeParse(req.body)
-        : Body.safeParse(req.body);
+      : Body.safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid_body' });
     saveConnection(db, key, s.data.service, b.data);
     if (s.data.service === 'homeassistant') deps.ha?.restart();
-    if (s.data.service === 'mqtt') deps.mqtt?.restart();
-    if (['adguard', 'pihole', 'tailscale', 'wg_easy'].includes(s.data.service)) invalidateNetworkCache(db);
     logAudit(db, { userId: req.user!.id, action: 'connection.save', target: s.data.service, details: { url: b.data.url.split('?')[0], apiKeyChanged: 'apiKey' in b.data && b.data.apiKey !== undefined && b.data.apiKey !== '' } }, clock);
     return view(s.data.service);
   });
@@ -185,8 +172,6 @@ export async function adminConnectionRoutes(app: FastifyInstance, deps: AppDeps)
     const s = Svc.safeParse(req.params);
     if (!s.success) return reply.code(400).send({ error: 'unknown_service' });
     deleteConnection(db, s.data.service);
-    if (s.data.service === 'mqtt') deps.mqtt?.restart();
-    if (['adguard', 'pihole', 'tailscale', 'wg_easy'].includes(s.data.service)) invalidateNetworkCache(db);
     const currentSettings = getSettings(db);
     if (currentSettings.aiProvider === s.data.service) {
       saveSettings(db, { aiProvider: 'auto', aiModel: '' });
@@ -265,26 +250,7 @@ export async function adminConnectionRoutes(app: FastifyInstance, deps: AppDeps)
     return next;
   });
 
-  // ---- Home Network: DNS AdBlock control & Wake-on-LAN management (Admin only) ----
-  const DnsProtectionBody = z.object({
-    enabled: z.boolean(),
-    pauseMinutes: z.number().int().min(1).max(1440).optional(),
-  });
-  app.post('/network/dns/protection', async (req, reply) => {
-    const b = DnsProtectionBody.safeParse(req.body);
-    if (!b.success) return reply.code(400).send({ error: 'invalid_body' });
-    try {
-      return await setDnsProtection(deps, b.data.enabled, b.data.pauseMinutes, {
-        userId: req.user!.id,
-        by: req.user!.username,
-      });
-    } catch (e) {
-      const msg = (e as Error).message;
-      if (msg === 'dns_not_configured') return reply.code(404).send({ error: 'not_configured' });
-      return reply.code(502).send({ error: 'dns_error', detail: msg });
-    }
-  });
-
+  // ---- Home Network: Wake-on-LAN management (Admin only) ----
   const WolUpsertBody = z.object({
     id: z.string().trim().max(64).optional(),
     name: z.string().trim().min(1).max(80),

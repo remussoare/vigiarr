@@ -68,27 +68,6 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
   app.post('/action', async (req, reply) => {
     const b = ActionBody.safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'bad_request' });
-    const isMqtt = b.data.entityId.startsWith('mqtt:');
-    if (isMqtt) {
-      if (!deps.mqtt) return reply.code(503).send({ error: 'mqtt_unavailable' });
-      const dev = casaState(deps).devices[b.data.entityId];
-      if (!dev) return reply.code(403).send({ error: 'not_allowed' });
-      if (!isZoneAllowed(req.user, dev.zone)) return reply.code(403).send({ error: 'forbidden' });
-      const r = resolveAction(dev, b.data);
-      if (!r.ok) return reply.code(r.status).send({ error: r.error });
-      logAudit(deps.db, { userId: req.user!.id, action: 'casa.action', target: dev.id, details: { action: b.data.action, value: b.data.value ?? null } }, clock);
-      const zone = dev.zone ? casaState(deps).floors.flatMap((f) => f.zones).find((z) => z.id === dev.zone)?.name : undefined;
-      const title = casaTitle(zone, dev.name, r.label);
-      const h = startActivityRun(deps, { kind: 'casa', target: `casa:${dev.id}`, userId: req.user!.id, by: req.user!.username, details: { title, action: b.data.action } });
-      h.step(r.label);
-      const exec = await deps.mqtt.executeAction(dev.id, b.data);
-      if (!exec.ok) {
-        h.fail(exec.error);
-        return reply.code(exec.status).send({ error: exec.error });
-      }
-      h.done();
-      return { ok: true };
-    }
     if (!deps.ha) return reply.code(503).send({ error: 'ha_unavailable' });
     const dev = casaState(deps).devices[b.data.entityId];
     if (!dev) return reply.code(403).send({ error: 'not_allowed' });
@@ -114,18 +93,11 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
     h.step(t('casa.lightsOff.step', { count: lights.length }));
     let failed = 0;
     await Promise.all(
-      lights.map(async (d) => {
-        if (d.id.startsWith('mqtt:') && deps.mqtt) {
-          const res = await deps.mqtt.executeAction(d.id, { action: 'off' });
-          if (!res.ok) failed++;
-        } else if (deps.ha) {
-          await deps.ha.callService(d.id.split('.')[0], 'turn_off', {}, d.id).catch(() => {
-            failed++;
-          });
-        } else {
+      lights.map((d) =>
+        deps.ha!.callService(d.id.split('.')[0], 'turn_off', {}, d.id).catch(() => {
           failed++;
-        }
-      }),
+        }),
+      ),
     );
     const count = lights.length - failed;
     const title = t('casa.lightsOff.titleDone', { scope, result: t('casa.lightsOff.result', { count }) });
@@ -135,7 +107,7 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
   }
 
   app.post('/zone/:zoneId/off', async (req, reply) => {
-    if (!deps.ha && !deps.mqtt?.hasDevices()) return reply.code(503).send({ error: 'ha_unavailable' });
+    if (!deps.ha) return reply.code(503).send({ error: 'ha_unavailable' });
     const { zoneId } = req.params as { zoneId: string };
     if (!isZoneAllowed(req.user, zoneId)) return reply.code(403).send({ error: 'forbidden' });
     const zone = casaState(deps).floors.flatMap((f) => f.zones).find((z) => z.id === zoneId);
@@ -143,7 +115,7 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
     return lightsOff(req, (d) => zone.devices.includes(d.id), `zone:${zoneId}`, zone.name);
   });
   app.post('/floor/:floorId/off', async (req, reply) => {
-    if (!deps.ha && !deps.mqtt?.hasDevices()) return reply.code(503).send({ error: 'ha_unavailable' });
+    if (!deps.ha) return reply.code(503).send({ error: 'ha_unavailable' });
     const { floorId } = req.params as { floorId: string };
     const floor = filterCasaStateForUser(casaState(deps), req.user).floors.find((f) => f.id === floorId);
     if (!floor) return reply.code(404).send({ error: 'not_found' });
@@ -151,12 +123,12 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
     return lightsOff(req, (d) => ids.has(d.id), `floor:${floorId}`, floor.name);
   });
   app.post('/lights/off', async (req, reply) => {
-    if (!deps.ha && !deps.mqtt?.hasDevices()) return reply.code(503).send({ error: 'ha_unavailable' });
+    if (!deps.ha) return reply.code(503).send({ error: 'ha_unavailable' });
     return lightsOff(req, (d) => isZoneAllowed(req.user, d.zone), 'lights', t('casa.lightsOff.wholeHouse'));
   });
 
   app.post('/quick/:id', async (req, reply) => {
-    if (!deps.ha && !deps.mqtt?.hasDevices()) return reply.code(503).send({ error: 'ha_unavailable' });
+    if (!deps.ha) return reply.code(503).send({ error: 'ha_unavailable' });
     const { id } = req.params as { id: string };
     const allowed = normalizeQuick(getSettings(deps.db).casaQuick ?? DEFAULT_QUICK);
     if (!allowed.includes(id)) return reply.code(403).send({ error: 'not_allowed' });
@@ -174,11 +146,6 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
     const r = resolveAction(d, { action, confirm: (req.body as { confirm?: unknown } | undefined)?.confirm });
     if (!r.ok) return reply.code(r.status).send({ error: r.error });
     logAudit(deps.db, { userId: req.user!.id, action: 'casa.action', target: d.id, details: { action: r.label } }, clock);
-    if (d.id.startsWith('mqtt:') && deps.mqtt) {
-      const exec = await deps.mqtt.executeAction(d.id, { action, confirm: (req.body as { confirm?: unknown } | undefined)?.confirm });
-      if (!exec.ok) return reply.code(exec.status).send({ error: exec.error });
-      return { ok: true };
-    }
     try {
       await run(req, d, r.label, r.domain, r.service, r.data, { action });
     } catch {

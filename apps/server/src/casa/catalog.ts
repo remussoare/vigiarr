@@ -15,7 +15,7 @@ export interface Device {
   available: boolean;
   state: string;
   caps: { brightness?: boolean; color?: boolean; position?: boolean; hvacModes?: string[]; minTemp?: number; maxTemp?: number; step?: number; fanModes?: string[]; swingModes?: string[]; presetModes?: string[] };
-  attrs: { brightnessPct?: number; position?: number; current?: number | null; target?: number | null; hvacAction?: string; volume?: number; motionSensor?: string; motion?: boolean; motionKind?: 'person' | 'vehicle' | 'line' | 'intrusion' | 'tamper' | 'motion'; recording?: boolean; battery?: number; fan?: string; swing?: string; deviceClass?: string; icon?: string; ptz?: boolean; source?: 'onvif' | 'ha' | 'mqtt'; outdoor?: boolean };
+  attrs: { brightnessPct?: number; position?: number; current?: number | null; target?: number | null; hvacAction?: string; volume?: number; motionSensor?: string; motion?: boolean; motionKind?: 'person' | 'vehicle' | 'line' | 'intrusion' | 'tamper' | 'motion'; recording?: boolean; battery?: number; fan?: string; swing?: string; deviceClass?: string; icon?: string; ptz?: boolean; source?: 'onvif' | 'ha'; outdoor?: boolean };
   isNew: boolean;
 }
 export interface Zone { id: string; name: string; floor: FloorId; icon: string; temp: number | null; devices: string[] }

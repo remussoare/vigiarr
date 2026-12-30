@@ -13,7 +13,7 @@ describe('connections (admin)', () => {
     const raw = JSON.stringify(deps.db.$client.prepare('select * from connections').all());
     expect(raw).not.toContain('abcdef1234');
     const list = await app.inject({ method: 'GET', url: '/api/admin/connections', headers: { cookie } });
-    expect(list.json()).toHaveLength(24);
+    expect(list.json()).toHaveLength(19);
     expect(list.json().find((c: any) => c.service === 'seerr')).toMatchObject({ lastStatus: 'unset', url: '', apiKeyHint: null });
     expect(list.json().find((c: any) => c.service === 'ollama')).toMatchObject({ lastStatus: 'unset', url: '', apiKeyHint: null });
     expect(list.json().find((c: any) => c.service === 'openai')).toMatchObject({ lastStatus: 'unset', url: '', apiKeyHint: null });

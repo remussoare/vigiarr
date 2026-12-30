@@ -3,8 +3,6 @@ import { request } from 'node:http';
 import type { ServiceId } from '@vigiarr/shared';
 import { transmissionRpcUrl } from '../media/adapters/transmission.js';
 import { loginQbittorrent, parseQbittorrentCredentials } from '../media/adapters/qbittorrent.js';
-import { probeAdguard, probePihole, probeTailscale, probeWgEasy } from '../server/network/dns-vpn.js';
-import { probeMqtt } from '../casa/mqtt-client.js';
 
 export const DOCKER_SOCKET = '/var/run/docker.sock';
 type Conn = { url: string; apiKey: string | null };
@@ -101,11 +99,6 @@ function dockerPing(timeoutMs: number): Promise<ProbeResult> {
 
 export async function probe(service: ServiceId, conn: Conn, fetchImpl: typeof fetch = fetch, timeoutMs = 5000): Promise<ProbeResult> {
   if (service === 'docker') return dockerPing(timeoutMs);
-  if (service === 'adguard') return probeAdguard(conn, fetchImpl, timeoutMs);
-  if (service === 'pihole') return probePihole(conn, fetchImpl, timeoutMs);
-  if (service === 'wg_easy') return probeWgEasy(conn, fetchImpl, timeoutMs);
-  if (service === 'tailscale') return probeTailscale(conn, fetchImpl, timeoutMs);
-  if (service === 'mqtt') return probeMqtt(conn.url, conn.apiKey, Math.min(timeoutMs, 4000));
   if (service === 'qbittorrent') {
     const base = conn.url.replace(/\/+$/, '');
     try {

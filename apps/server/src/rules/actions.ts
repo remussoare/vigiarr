@@ -49,16 +49,12 @@ export type CasaResult = { ok: true; dev?: Device } | { ok: false; reason: strin
  * so the garage asks for nothing more. If Home Assistant fails, it throws; other problems come back with their reason in Spanish.
  */
 export async function runCasaAction(deps: AppDeps, casa: CasaAction, ctx: Pick<ActionContext, 'casa'>, audit: (target: string, details: Record<string, unknown>) => void): Promise<CasaResult> {
-  if (!deps.ha && !deps.mqtt?.hasDevices()) return { ok: false, reason: t('rules.action.haNotConnected') };
+  if (!deps.ha) return { ok: false, reason: t('rules.action.haNotConnected') };
   if (casa.action === 'lights_off') {
     const lights = Object.values(ctx.casa?.devices ?? {}).filter((d) => d.kind === 'light' && d.state === 'on');
     audit('casa:lights', { action: 'lights_off', count: lights.length });
     await Promise.all(
-      lights.map((d) =>
-        d.id.startsWith('mqtt:') && deps.mqtt
-          ? deps.mqtt.executeAction(d.id, { action: 'off' }).catch(() => undefined)
-          : deps.ha?.callService(d.id.split('.')[0], 'turn_off', {}, d.id).catch(() => undefined),
-      ),
+      lights.map((d) => deps.ha!.callService(d.id.split('.')[0], 'turn_off', {}, d.id).catch(() => undefined)),
     );
     return { ok: true };
   }
@@ -66,13 +62,6 @@ export async function runCasaAction(deps: AppDeps, casa: CasaAction, ctx: Pick<A
   if (!dev) return { ok: false, reason: t('rules.action.deviceGone') };
   const call = casaCall(ctx, casa.entityId, casa);
   if (!call) return { ok: false, reason: t('rules.action.unsupportedAction', { name: dev.name }) };
-  if (call.dev.id.startsWith('mqtt:')) {
-    if (!deps.mqtt) return { ok: false, reason: t('rules.action.haNotConnected') };
-    audit(`casa:${call.dev.id}`, { action: casa.action, ...(casa.value !== undefined ? { value: casa.value } : {}) });
-    const exec = await deps.mqtt.executeAction(call.dev.id, casaInput(call.dev, casa));
-    return exec.ok ? { ok: true, dev: call.dev } : { ok: false, reason: exec.error };
-  }
-  if (!deps.ha) return { ok: false, reason: t('rules.action.haNotConnected') };
   const extra = casa.action === 'mode' && casa.temperature !== undefined ? resolveAction(call.dev, { action: 'temperature', value: casa.temperature, confirm: true }) : null;
   if (extra && !extra.ok) return { ok: false, reason: t('rules.action.unsupportedTemperature', { name: dev.name }) }; // if the temperature is not valid, not even the mode is touched
   audit(`casa:${call.dev.id}`, { action: casa.action, ...(casa.value !== undefined ? { value: casa.value } : {}) });

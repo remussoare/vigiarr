@@ -52,9 +52,9 @@ export async function evaluateAlerts(deps: AppDeps, dismissed: Set<string> = new
   const notifSettings = getNotificationSettings(deps.db, deps.config.secretKey);
 
   // ========================================================
-  // 1. HOME (Home Assistant + direct MQTT / Zigbee2MQTT)
+  // 1. HOME (Home Assistant)
   // ========================================================
-  if (deps.ha || deps.mqtt?.hasDevices()) {
+  if (deps.ha) {
     try {
       const haStatus = deps.ha ? deps.ha.status() : 'unset';
       const snap = deps.ha ? deps.ha.snapshot() : null;

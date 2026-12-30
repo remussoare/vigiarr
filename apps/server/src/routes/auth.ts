@@ -366,13 +366,11 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps) {
       new Promise<boolean>((r) => setTimeout(() => r(false), 2000).unref()),
     ]).catch(() => false);
     const hasOnvif = listOnvifCameras(db).some((c) => c.enabled);
-    const hasMqtt = deps.mqtt?.status() === 'connected' && deps.mqtt.hasDevices();
     const hasHostMetrics = isHostMetricsAvailable(deps.config.hostRoot);
-    const hasNetwork = set('adguard') || set('pihole') || set('tailscale') || set('wg_easy');
     return {
       docker: docker && allow('docker'),
-      servidor: (docker || set('glances') || hasHostMetrics || hasNetwork) && allow('servidor'),
-      casa: (set('homeassistant') || hasOnvif || hasMqtt) && allow('casa'),
+      servidor: (docker || set('glances') || hasHostMetrics) && allow('servidor'),
+      casa: (set('homeassistant') || hasOnvif) && allow('casa'),
       multimedia: MEDIA_SERVICES.some(set) && allow('multimedia'),
     };
   });

@@ -12,11 +12,6 @@
     "transmission": "Usuario:Contraseña (si tiene)",
     "qbittorrent": "Usuario:Contraseña (vacío si acceso local sin clave)",
     "homeassistant": "Token de acceso de larga duración",
-    "mqtt": "Usuario:Contraseña (opcional)",
-    "adguard": "Usuario:Contraseña (Basic Auth)",
-    "pihole": "Contraseña (v6) o clave de API (v5)",
-    "wgEasy": "Contraseña de wg-easy",
-    "tailscale": "API Key / Bearer Token",
     "apiKeyOptional": "Clave de API (opcional)",
     "openai": "Clave de API (Bearer Token)"
   },

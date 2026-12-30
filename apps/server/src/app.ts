@@ -49,7 +49,6 @@ import { createMediaWatcher, type MediaWatcher } from './media/realtime.js';
 import { createMediaService } from './media/service.js';
 import type { IMediaService } from './media/types.js';
 import type { HaPort } from './casa/ha-types.js';
-import type { MqttBridgePort } from './casa/mqtt-bridge.js';
 import type { Go2RtcPort } from './casa/go2rtc.js';
 import { createOnvifMotionWatcher, type OnvifMotionPort } from './casa/onvif-motion.js';
 import { stopAllOnvifRecordings } from './casa/onvif-events.js';
@@ -98,10 +97,6 @@ export interface AppDeps {
   mediaWatcher?: MediaWatcher;
   /** Connection to Home Assistant (real, or simulated in the demo). Without it, Home is left unconfigured. */
   ha?: HaPort;
-  /** Optional direct MQTT / Zigbee2MQTT bridge (works standalone without Home Assistant). */
-  mqtt?: MqttBridgePort;
-  /** Optional fetch injection for home network DNS/VPN adapters (AdGuard, Pi-hole, Tailscale, wg-easy). */
-  networkFetch?: typeof fetch;
   /** Embedded or external go2rtc streaming manager for native ONVIF cameras. */
   go2rtc?: Go2RtcPort;
   /** Optional fetch injection for ONVIF camera tests. */
@@ -209,7 +204,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     deps.alertsRealtime?.stop();
     deps.onvifMotion?.stop();
     stopAllOnvifRecordings();
-    deps.mqtt?.stop();
     stopCasa();
     stopButtons();
     stopDeployPoller();

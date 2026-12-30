@@ -4,19 +4,6 @@ import { useTranslation } from 'react-i18next';
 import type { WolDevice } from '@vigiarr/shared';
 import { api, type ApiError } from '../../api';
 import { Button, ErrorText, Field } from '../../ui/kit';
-import { useFormat } from '../../i18n/useFormat';
-
-interface DnsOverview {
-  provider: 'adguard' | 'pihole';
-  configured: true;
-  available: boolean;
-  error?: string;
-  protectionEnabled: boolean;
-  pausedUntil: number | null;
-  queriesToday: number;
-  blockedToday: number;
-  blockedPercent: number;
-}
 
 interface VpnPeer {
   id?: string;
@@ -27,8 +14,8 @@ interface VpnPeer {
 }
 
 interface VpnOverview {
-  provider: 'tailscale' | 'wg_easy';
-  source?: 'api' | 'docker';
+  provider: 'tailscale';
+  source: 'docker';
   containerName?: string;
   configured: true;
   available: boolean;
@@ -39,7 +26,6 @@ interface VpnOverview {
 }
 
 interface NetworkOverview {
-  dns: DnsOverview | null;
   vpn: VpnOverview | null;
   wolDevices: WolDevice[];
   updatedAt: number;
@@ -47,7 +33,6 @@ interface NetworkOverview {
 
 export function NetworkCard({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useTranslation('server');
-  const fmt = useFormat();
   const qc = useQueryClient();
 
   const q = useQuery({
@@ -66,21 +51,6 @@ export function NetworkCard({ isAdmin }: { isAdmin: boolean }) {
   const [wakingId, setWakingId] = useState<string | null>(null);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['server', 'network'] });
-
-  const dnsToggle = useMutation({
-    mutationFn: (payload: { enabled: boolean; pauseMinutes?: number }) =>
-      api<{ ok: boolean }>('/admin/network/dns/protection', { method: 'POST', json: payload }),
-    onSuccess: (_res, vars) => {
-      setFeedback({
-        tone: 'ok',
-        text: vars.enabled
-          ? t('summary.network.dnsResumed')
-          : t('summary.network.dnsPausedToast', { minutes: vars.pauseMinutes ?? 5 }),
-      });
-      void invalidate();
-    },
-    onError: (e: ApiError) => setFeedback({ tone: 'bad', text: e.detail || t('summary.network.actionError') }),
-  });
 
   const wakeDevice = useMutation({
     mutationFn: async (dev: WolDevice) => {
@@ -126,7 +96,7 @@ export function NetworkCard({ isAdmin }: { isAdmin: boolean }) {
   });
 
   const data = q.data;
-  const hasAny = Boolean(data && (data.dns || data.vpn || data.wolDevices.length > 0));
+  const hasAny = Boolean(data && (data.vpn || data.wolDevices.length > 0));
 
   if (!data) return null;
 
@@ -237,7 +207,6 @@ export function NetworkCard({ isAdmin }: { isAdmin: boolean }) {
     );
   }
 
-  const dns = data.dns;
   const vpn = data.vpn;
   const wolDevices = data.wolDevices;
 
@@ -273,101 +242,20 @@ export function NetworkCard({ isAdmin }: { isAdmin: boolean }) {
           </div>
         )}
 
-        <div className="grid gap-3 lg:grid-cols-3">
-          {/* DNS AdBlock block */}
-          {dns && (
-            <div className="rounded-2xl bg-surface-2/60 border border-border p-3 flex flex-col gap-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span aria-hidden className="ms text-[18px] text-[var(--accent)]">shield</span>
-                  <b className="text-[13.5px]">{dns.provider === 'adguard' ? 'AdGuard Home' : 'Pi-hole'}</b>
-                </div>
-                <span
-                  className={`d-chip ${
-                    !dns.available ? 'd-chip-bad' : dns.protectionEnabled ? 'd-chip-ok' : 'd-chip-skip'
-                  }`}
-                >
-                  {!dns.available
-                    ? t('summary.network.unavailable')
-                    : dns.protectionEnabled
-                      ? t('summary.network.dnsActive')
-                      : t('summary.network.dnsPaused')}
-                </span>
-              </div>
-
-              {dns.available ? (
-                <>
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-xl bg-surface border border-border px-2 py-1.5">
-                      <div className="text-[10.5px] text-muted">{t('summary.network.dnsQueries')}</div>
-                      <b className="text-[14px] tabular-nums">{fmt.number(dns.queriesToday)}</b>
-                    </div>
-                    <div className="rounded-xl bg-surface border border-border px-2 py-1.5">
-                      <div className="text-[10.5px] text-muted">{t('summary.network.dnsBlocked')}</div>
-                      <b className="text-[14px] tabular-nums">{fmt.number(dns.blockedToday)}</b>
-                    </div>
-                    <div className="rounded-xl bg-surface border border-border px-2 py-1.5">
-                      <div className="text-[10.5px] text-muted">%</div>
-                      <b className="text-[14px] tabular-nums text-[var(--accent)]">{dns.blockedPercent}%</b>
-                    </div>
-                  </div>
-                  {isAdmin && (
-                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                      {dns.protectionEnabled ? (
-                        <>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            disabled={dnsToggle.isPending}
-                            onClick={() => dnsToggle.mutate({ enabled: false, pauseMinutes: 5 })}
-                          >
-                            {t('summary.network.pause5m')}
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            disabled={dnsToggle.isPending}
-                            onClick={() => dnsToggle.mutate({ enabled: false, pauseMinutes: 15 })}
-                          >
-                            {t('summary.network.pause15m')}
-                          </Button>
-                        </>
-                      ) : (
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={dnsToggle.isPending}
-                          onClick={() => dnsToggle.mutate({ enabled: true })}
-                        >
-                          {t('summary.network.resumeDns')}
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p className="c-sub text-xs m-0">{dns.error || t('summary.network.unavailable')}</p>
-              )}
-            </div>
-          )}
-
-          {/* VPN peers block */}
+        <div className="grid gap-3 lg:grid-cols-2">
+          {/* Tailscale VPN peers block (auto-detected from Docker) */}
           {vpn && (
             <div className="rounded-2xl bg-surface-2/60 border border-border p-3 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span aria-hidden className="ms text-[18px] text-[var(--accent)]">vpn_key</span>
-                  <b className="text-[13.5px]">{vpn.provider === 'tailscale' ? 'Tailscale' : 'wg-easy'}</b>
-                  {vpn.source === 'docker' && (
-                    <span
-                      title={vpn.containerName}
-                      className="text-[10px] font-mono text-muted px-1.5 py-0.5 rounded-md bg-surface border border-border"
-                    >
-                      Docker
-                    </span>
-                  )}
+                  <b className="text-[13.5px]">Tailscale</b>
+                  <span
+                    title={vpn.containerName}
+                    className="text-[10px] font-mono text-muted px-1.5 py-0.5 rounded-md bg-surface border border-border"
+                  >
+                    Docker
+                  </span>
                 </div>
                 <span className={`d-chip ${vpn.available ? 'd-chip-ok' : 'd-chip-bad'}`}>
                   {vpn.available

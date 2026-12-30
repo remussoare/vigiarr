@@ -33,11 +33,6 @@ const META: Record<ServiceId, { name: string; nameKey?: string; hint: string | n
   qbittorrent: { name: 'qBittorrent', hint: 'http://IP:8080', keyLabel: 'keyLabels.qbittorrent' },
   sabnzbd: { name: 'SABnzbd', hint: 'http://IP:8080', keyLabel: 'keyLabels.apiKey' },
   homeassistant: { name: 'Home Assistant', hint: 'http://IP:8123', keyLabel: 'keyLabels.homeassistant' },
-  mqtt: { name: 'MQTT / Zigbee2MQTT', hint: 'mqtt://IP:1883', keyLabel: 'keyLabels.mqtt' },
-  adguard: { name: 'AdGuard Home', hint: 'http://IP:3000', keyLabel: 'keyLabels.adguard' },
-  pihole: { name: 'Pi-hole', hint: 'http://IP:80', keyLabel: 'keyLabels.pihole' },
-  wg_easy: { name: 'wg-easy (WireGuard)', hint: 'http://IP:51821', keyLabel: 'keyLabels.wgEasy' },
-  tailscale: { name: 'Tailscale / Headscale', hint: 'https://api.tailscale.com', keyLabel: 'keyLabels.tailscale' },
   ollama: { name: 'Ollama', nameKey: 'names.ollama', hint: 'http://localhost:11434', keyLabel: 'keyLabels.apiKeyOptional' },
   openai: { name: 'OpenAI', nameKey: 'names.openai', hint: 'https://api.openai.com/v1', keyLabel: 'keyLabels.openai' },
   claude: { name: 'Anthropic Claude', hint: 'https://api.anthropic.com/v1', keyLabel: 'keyLabels.apiKey' },
@@ -61,11 +56,6 @@ const ICON: Record<ServiceId, string> = {
   qbittorrent: 'qbittorrent',
   sabnzbd: 'sabnzbd',
   homeassistant: 'homeassistant',
-  mqtt: 'mosquitto',
-  adguard: 'adguard-home',
-  pihole: 'pi-hole',
-  wg_easy: 'wireguard',
-  tailscale: 'tailscale',
   ollama: 'ollama',
   openai: 'openai',
   claude: 'claude',
@@ -386,8 +376,7 @@ export function Connections() {
   const media = settings.data?.mediaServer ?? 'jellyfin';
   const rows = (list.data ?? [])
     .filter((c) => !(c.service === 'plex' && media === 'jellyfin') && !(c.service === 'jellyfin' && media === 'plex'))
-    .filter((c) => !(AI_SERVICES as readonly string[]).includes(c.service))
-    .filter((c) => c.service !== 'tailscale');
+    .filter((c) => !(AI_SERVICES as readonly string[]).includes(c.service));
   const sts = rows.map((c) => statusOf(c, tests[c.service]));
   const ok = sts.filter((x) => x.tone === 'ok').length;
   const bad = sts.filter((x) => x.tone === 'bad').length;
