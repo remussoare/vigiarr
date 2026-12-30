@@ -1,4 +1,4 @@
-import { readFileSync, unlinkSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
@@ -103,8 +103,14 @@ export async function adminConnectionRoutes(app: FastifyInstance, deps: AppDeps)
 
   app.get('/server/backup', async (req, reply) => {
     const dateTag = new Date(clock()).toISOString().slice(0, 10);
-    const tmpFile = join(tmpdir(), `vigiarr-backup-${Date.now()}-${Math.random().toString(36).slice(2)}.db`);
+    const tmpDir = mkdtempSync(join(tmpdir(), 'vigiarr-backup-'));
     try {
+      try {
+        chmodSync(tmpDir, 0o700);
+      } catch {
+        /* ignore */
+      }
+      const tmpFile = join(tmpDir, 'vigiarr-backup.db');
       await db.$client.backup(tmpFile);
       const buf = readFileSync(tmpFile);
       logAudit(db, { userId: req.user!.id, action: 'server.backup.download', target: 'vigiarr.db', details: { bytes: buf.length } }, clock);
@@ -115,7 +121,7 @@ export async function adminConnectionRoutes(app: FastifyInstance, deps: AppDeps)
         .send(buf);
     } finally {
       try {
-        unlinkSync(tmpFile);
+        rmSync(tmpDir, { recursive: true, force: true });
       } catch {
         /* ignore */
       }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { MediaItem } from '@vigiarr/shared';
@@ -20,9 +20,25 @@ export function DeleteMediaConfirmModal({
   const isTv = item.type === 'tv';
   const [deleteFiles, setDeleteFiles] = useState(true);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isDeleting) onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel, isDeleting]);
+
   const modalContent = (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md bg-surface text-ink border border-red-500/30 rounded-2xl shadow-2xl overflow-hidden p-6 flex flex-col gap-5">
+    <div
+      className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={(e) => e.target === e.currentTarget && !isDeleting && onCancel()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={isTv ? t('delete.titleSeries') : t('delete.titleMovie')}
+        className="relative w-full max-w-md bg-surface text-ink border border-red-500/30 rounded-2xl shadow-2xl overflow-hidden p-6 flex flex-col gap-5"
+      >
         {/* Header Icon & Title */}
         <div className="flex items-start gap-3.5">
           <div className="w-10 h-10 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-500 shrink-0">

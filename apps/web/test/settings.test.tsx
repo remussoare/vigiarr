@@ -157,9 +157,9 @@ describe('Settings', () => {
   it('Media: enable airings of the last days in the calendar', async () => {
     const calls = mockApi();
     renderAt('/ajustes/multimedia', admin);
-    const chk = await screen.findByRole('checkbox', { name: 'Show recent broadcasts' });
-    expect(chk).not.toBeChecked();
-    await userEvent.click(chk);
+    const sw = await screen.findByRole('switch', { name: 'Show recent broadcasts' });
+    expect(sw).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(sw);
     await waitFor(() =>
       expect(calls.filter((c) => c.key === 'PUT /api/admin/settings').at(-1)?.body).toEqual({
         calendarShowPastDays: true,

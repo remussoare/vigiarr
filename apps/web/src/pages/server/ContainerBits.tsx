@@ -302,6 +302,13 @@ export function DeleteDialog({ c, onClose, onDone }: { c: ContainerView; onClose
   const act = useContainerAction();
   const [typed, setTyped] = useState('');
   const [volumes, setVolumes] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
   const go = () => {
     act.run({ url: `${adminPath(c)}?force=1${volumes ? '&volumes=1' : ''}`, method: 'DELETE' });
     onDone?.();

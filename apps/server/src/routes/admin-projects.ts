@@ -502,7 +502,8 @@ export async function adminProjectsRoutes(app: FastifyInstance, deps: Deps) {
     .string()
     .trim()
     .url()
-    .refine((u) => /^https?:\/\//i.test(u), 'http(s)');
+    .refine((u) => /^https?:\/\//i.test(u), 'http(s)')
+    .refine((u) => { const x = new URL(u); return !x.username && !x.password; }, 'sin credenciales en la URL');
 
   const SafeBranch = z
     .string()

@@ -1,6 +1,6 @@
 import type { ContainerInspect } from './port.js';
 
-const SECRET_KEY = /PASS|SECRET|TOKEN|KEY|AUTH|CREDENTIAL|PRIVATE|COOKIE|SESSION|SALT|SIGNATURE/i;
+const SECRET_KEY = /PASS|PWD|SECRET|TOKEN|KEY|AUTH|CREDENTIAL|PRIVATE|COOKIE|SESSION|SALT|SIGNATURE|WEBHOOK|TOPIC|SEED|HASH|CERT|DSN/i;
 // optional user; the password extends up to the last @ (it may contain an unencoded @).
 const URL_CREDS = /(\w+:\/\/[^:/@\s]*:)(\S*)(@)/g;
 export const MASK = '••••';

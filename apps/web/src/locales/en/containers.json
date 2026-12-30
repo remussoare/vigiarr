@@ -416,6 +416,18 @@
     "addAll": "Add all",
     "noStack": "no stack",
     "restartStack": "Restart stack",
+    "deleteStack": "Delete stack",
+    "deleteStackModal": {
+      "title": "Delete stack “{{stack}}”",
+      "note": "All containers in this stack will be stopped and removed. This action cannot be undone.",
+      "close": "Close",
+      "volumes": "Also delete associated Docker volumes",
+      "dataFolder": "Permanently delete the data folder (<code>/opt/stacks/{{stack}}</code>)",
+      "typeConfirm": "Type <b>{{stack}}</b> to confirm:",
+      "cancel": "Cancel",
+      "deleting": "Deleting…",
+      "confirm": "Delete permanently"
+    },
     "empty": "No containers match these filters."
   }
 }

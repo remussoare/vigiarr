@@ -67,7 +67,8 @@
     "title": "No home connected yet",
     "adminNote": "Once connected, you will see your rooms, energy and cameras here.",
     "connect": "Connect Home Assistant in Settings › Connections",
-    "askAdmin": "Ask the administrator to connect Home Assistant."
+    "askAdmin": "Ask the administrator to connect Home Assistant.",
+    "dismiss": "Dismiss notice"
   },
   "presence": {
     "atHome": "{{name}} · at home",

@@ -210,15 +210,16 @@ function matchSection(xml: string, tagName: string): string | null {
   return m ? m[0] : null;
 }
 
-/** Rewrites an XAddr returned by a camera (which may contain an internal NAT IP) to match the host/port we connected to if needed. */
-function normalizeXAddr(xaddr: string | null, host: string, port: number): string | null {
+/** Rewrites an XAddr returned by a camera to enforce http(s) and pin hostname to the configured camera host. */
+export function normalizeXAddr(xaddr: string | null, host: string, port: number): string | null {
   if (!xaddr) return null;
   try {
     const u = new URL(xaddr);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
     if (!u.hostname || u.hostname === '0.0.0.0' || u.hostname === '127.0.0.1') {
-      u.hostname = host;
       u.port = String(port);
     }
+    u.hostname = host;
     return u.toString();
   } catch {
     return null;
@@ -332,7 +333,7 @@ export async function probeOnvifCamera(
       8000,
       timeOffsetMs,
     );
-    snapshotUri = matchTag(snapXml, 'Uri');
+    snapshotUri = normalizeXAddr(matchTag(snapXml, 'Uri'), creds.host, creds.port);
   } catch {
     snapshotUri = null;
   }

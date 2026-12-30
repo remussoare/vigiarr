@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { CleanuparrBreakdown, CleanuparrNotice } from '@vigiarr/shared';
@@ -35,6 +35,13 @@ function Counter({ icon, title, data, extra }: { icon: string; title: string; da
 export function CleanuparrModal({ notice, onClose }: CleanuparrModalProps) {
   const { t } = useTranslation('media');
   const fmt = useFormat();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   const live = notice.live === true;
   const sick = (notice.health ?? []).filter((h) => !h.isHealthy);
   const modalContent = (
@@ -61,7 +68,7 @@ export function CleanuparrModal({ notice, onClose }: CleanuparrModalProps) {
         </div>
 
         {notice.error && (
-          <p role="alert" className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">{notice.error}</p>
+          <p role="alert" className="text-xs text-amber-500 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">{notice.error}</p>
         )}
 
         {live ? (

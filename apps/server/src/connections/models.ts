@@ -57,6 +57,39 @@ export function pickDefaultModel(service: string, models: string[]): string | un
   return candidates[0] ?? [...models].sort(newer)[0];
 }
 
+async function fetchWithSameOriginAuth(
+  url: string,
+  headers: Record<string, string>,
+  fetchImpl: typeof fetch,
+  timeoutMs: number,
+): Promise<Response> {
+  const hasAuth = Object.entries(headers).some(
+    ([k, v]) => Boolean(v) && ['authorization', 'x-api-key', 'x-plex-token', 'x-goog-api-key'].includes(k.toLowerCase()),
+  );
+  if (!hasAuth) {
+    return fetchImpl(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+  }
+  const baseOrigin = new URL(url).origin;
+  let currentUrl = url;
+  for (let hop = 0; hop < 4; hop++) {
+    const res = await fetchImpl(currentUrl, {
+      headers,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location');
+      if (!loc) return res;
+      const nextUrl = new URL(loc, currentUrl);
+      if (nextUrl.origin !== baseOrigin) return res;
+      currentUrl = nextUrl.toString();
+      continue;
+    }
+    return res;
+  }
+  throw new Error('too_many_redirects');
+}
+
 async function fetchModelsRaw(
   service: ServiceId,
   conn: { url: string; apiKey: string | null },
@@ -86,7 +119,7 @@ async function fetchModelsRaw(
       const ep = cleanUrl.endsWith('/v1') ? `${cleanUrl}/models` : `${cleanUrl}/v1/models`;
       const headers: Record<string, string> = {};
       if (k) headers.Authorization = `Bearer ${k}`;
-      const res = await fetchImpl(ep, { headers, signal: AbortSignal.timeout(timeoutMs) });
+      const res = await fetchWithSameOriginAuth(ep, headers, fetchImpl, timeoutMs);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const body = (await res.json()) as { data?: Array<{ id: string }> };
       const ids = (body.data || []).map((m) => m.id).filter((id) => !NOT_CHAT.test(id)).sort(newer);
@@ -97,7 +130,7 @@ async function fetchModelsRaw(
       const ep = cleanUrl.endsWith('/v1') ? `${cleanUrl}/models` : `${cleanUrl}/v1/models`;
       const headers: Record<string, string> = { 'anthropic-version': '2023-06-01' };
       if (k) headers['x-api-key'] = k;
-      const res = await fetchImpl(ep, { headers, signal: AbortSignal.timeout(timeoutMs) });
+      const res = await fetchWithSameOriginAuth(ep, headers, fetchImpl, timeoutMs);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const body = (await res.json()) as { data?: Array<{ id: string }> };
       const ids = (body.data || []).map((m) => m.id);
@@ -106,7 +139,7 @@ async function fetchModelsRaw(
 
     if (service === 'gemini') {
       const ep = cleanUrl.endsWith('/v1beta') ? `${cleanUrl}/models` : `${cleanUrl}/v1beta/models`;
-      const res = await fetchImpl(ep, { headers: k ? { 'x-goog-api-key': k } : {}, signal: AbortSignal.timeout(timeoutMs) });
+      const res = await fetchWithSameOriginAuth(ep, k ? { 'x-goog-api-key': k } : {}, fetchImpl, timeoutMs);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const body = (await res.json()) as { models?: Array<{ name: string; supportedGenerationMethods?: string[] }> };
       const ids = (body.models || [])
@@ -120,7 +153,7 @@ async function fetchModelsRaw(
       const ep = cleanUrl.endsWith('/v1') ? `${cleanUrl}/models` : `${cleanUrl}/v1/models`;
       const headers: Record<string, string> = { 'HTTP-Referer': 'https://vigiarr.local', 'X-Title': 'Vigiarr' };
       if (k) headers.Authorization = `Bearer ${k}`;
-      const res = await fetchImpl(ep, { headers, signal: AbortSignal.timeout(timeoutMs) });
+      const res = await fetchWithSameOriginAuth(ep, headers, fetchImpl, timeoutMs);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const body = (await res.json()) as { data?: Array<{ id: string }> };
       const ids = (body.data || []).map((m) => m.id);

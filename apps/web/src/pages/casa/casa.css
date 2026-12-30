@@ -1305,7 +1305,8 @@
 .casa .rooms.stale, .casa .stale { opacity: .55; }
 .casa .down { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--lit-bg); border: 1px solid #f2b54466; color: var(--lit); font-size: 13.5px; font-weight: 600; }
 .casa .down .ms { font-size: 20px; }
-.casa .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px; border-radius: 16px; border: 1px dashed var(--line); background: var(--s1); max-width: 560px; }
+.casa .empty { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px 44px 24px 24px; border-radius: 16px; border: 1px dashed var(--line); background: var(--s1); max-width: 560px; }
+.casa .empty .empty-dismiss { position: absolute; top: 12px; right: 12px; }
 .casa .empty h2 { margin: 0; font-size: 17px; }
 .casa .empty p { margin: 0; color: var(--mu); font-size: 14px; line-height: 1.5; }
 .casa .empty a.btn { text-decoration: none; }
@@ -1453,6 +1454,10 @@ dialog.casa-dlg .cam .img video { position: absolute; inset: 0; width: 100%; hei
 /* The close X always on the right. */
 .casa .dh .x{margin-left:auto;flex:none}
 .casa .dh .btn + .x{margin-left:0}
+.casa .dh.cam-dh { row-gap: 10px; column-gap: 8px; }
+@media (min-width: 640px) {
+  .casa .dh.cam-dh .x { margin-left: 0; }
+}
 /* The window fits what is there: a single (and narrower) column if there is only one block type. */
 .casa .dlg.one{width:min(480px,92vw)}
 .casa .dg.one{grid-template-columns:1fr}

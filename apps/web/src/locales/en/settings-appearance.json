@@ -63,5 +63,7 @@
       "tiles": "Tiles"
     }
   },
-  "preview": "Preview of {{name}}"
+  "preview": "Preview of {{name}}",
+  "previewGreeting": "Hello",
+  "previewActive": "Active"
 }

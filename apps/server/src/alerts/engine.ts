@@ -2,8 +2,9 @@ import type { AlertItem, AlertsSummary, AlertLevel, PriorityLevel } from '@vigia
 import type { AppDeps } from '../app.js';
 import { loadOverrides } from '../casa/overrides.js';
 import { buildCatalog } from '../casa/catalog.js';
-import { createDockerService } from '../server/docker/service.js';
+import { getDockerService } from '../server/docker/service.js';
 import { listOnvifCameras } from '../casa/onvif-store.js';
+import { isCameraAlertMuted } from '../botones/menu.js';
 import { getNotificationSettings } from '../notifications/store.js';
 import { evaluateRules, type RulesContext } from '../rules/evaluator.js';
 import { listUptimeMonitorStates } from '../server/uptime/monitor.js';
@@ -226,6 +227,7 @@ export async function evaluateAlerts(deps: AppDeps, dismissed: Set<string> = new
       };
       for (const cam of listOnvifCameras(deps.db)) {
         if (!cam.enabled || !cam.motionAlerts) continue;
+        if (isCameraAlertMuted(cam.id, now)) continue;
         if (deps.onvifMotion.isMotionActive(cam.id)) {
           const kind = deps.onvifMotion.motionKind(cam.id) ?? 'motion';
           const meta = KIND_META[kind];
@@ -400,7 +402,7 @@ export async function evaluateAlerts(deps: AppDeps, dismissed: Set<string> = new
   let containers: RulesContext['containers'];
   if (deps.docker) {
     try {
-      const docker = createDockerService({ ...deps, docker: deps.docker });
+      const docker = getDockerService(deps, deps.docker);
       // No CPU/RAM stats: alerts do not use them and requesting them every 5 s loads Docker heavily.
       const r = await docker.list({ lanHost: '', refreshStats: false }).catch(() => null);
 

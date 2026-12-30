@@ -28,7 +28,7 @@ function SettingRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="s-row flex items-center justify-between gap-4 p-3 rounded-xl hover:bg-surface-2 transition-colors">
+    <div className="s-row flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl hover:bg-surface-2 transition-colors">
       <div className="flex items-center gap-3 min-w-0 flex-1">
         <span aria-hidden className="ms s-ico text-xl text-[var(--accent)] shrink-0">
           {icon}
@@ -38,7 +38,7 @@ function SettingRow({
           <div className="c-sub !text-[11.5px] text-muted mt-0.5">{sub}</div>
         </div>
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="shrink-0 max-w-full">{children}</div>
     </div>
   );
 }
@@ -142,11 +142,11 @@ export function MediaSettings() {
           title={t('discover.title')}
           sub={t('discover.sub')}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
             <input
               type="text"
               aria-label={t('discover.title')}
-              className="h-9 px-3 rounded-xl bg-surface-2 border border-border text-xs text-ink placeholder:text-muted w-56 sm:w-64 focus:outline-none focus:border-[var(--accent)]"
+              className="h-9 px-3 rounded-xl bg-surface-2 border border-border text-xs text-ink placeholder:text-muted w-full sm:w-56 md:w-64 min-w-0 flex-1 focus:outline-none focus:border-[var(--accent)]"
               placeholder={t('discover.placeholder')}
               value={excludedKeywords}
               onChange={(e) => setExcludedKeywords(e.target.value)}
@@ -161,7 +161,7 @@ export function MediaSettings() {
               type="button"
               onClick={handleSaveKeywords}
               disabled={mutation.isPending}
-              className={`h-9 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`h-9 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
                 savedSuccess
                   ? 'bg-emerald-600 text-white'
                   : 'bg-selected-bg text-selected-ink hover:opacity-90 active:scale-95'
@@ -221,21 +221,16 @@ export function MediaSettings() {
                 <option value={30}>{t('server.pastDays.d30')}</option>
               </select>
             )}
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input
-                type="checkbox"
-                aria-label={t('server.pastDays.title')}
-                className="sr-only peer"
-                checked={data?.calendarShowPastDays ?? false}
-                onChange={(e) => mutation.mutate({ calendarShowPastDays: e.target.checked })}
-              />
-              <div className="w-11 h-6 bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-            </label>
+            <Switch
+              ariaLabel={t('server.pastDays.title')}
+              checked={data?.calendarShowPastDays ?? false}
+              onChange={(v) => mutation.mutate({ calendarShowPastDays: v })}
+            />
           </div>
         </SettingRow>
 
-        <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-200 mt-2 flex items-start gap-2.5">
-          <span className="material-symbols-rounded text-base text-cyan-400 shrink-0 mt-0.5">
+        <div className="p-3 rounded-xl bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] text-xs text-[var(--ink)] mt-2 flex items-start gap-2.5">
+          <span className="material-symbols-rounded text-base text-[var(--accent)] shrink-0 mt-0.5">
             lightbulb
           </span>
           <div className="leading-relaxed">

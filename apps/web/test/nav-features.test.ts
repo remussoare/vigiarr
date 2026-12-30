@@ -15,9 +15,10 @@ describe('menu according to what is connected', () => {
   it('with nothing connected, Home, Alerts and Settings remain', () => {
     expect(ids(none)).toEqual(['inicio', 'avisos', 'ajustes']);
   });
-  it('without Home Assistant the whole Home disappears, also on mobile', () => {
+  it('without Home Assistant the whole Home disappears and mobile promotes Docker and Server', () => {
     const all = { docker: true, servidor: true, casa: false, multimedia: true };
     expect(ids(all)).not.toEqual(expect.arrayContaining(['luces']));
-    expect(ids(all, 'mobile')).toEqual(['inicio', 'multimedia', 'mas']);
+    expect(ids(all, 'mobile')).toEqual(['inicio', 'multimedia', 'docker', 'servidor', 'mas']);
+    expect(ids({ docker: false, servidor: true, casa: false, multimedia: false }, 'mobile')).toEqual(['inicio', 'servidor', 'mas']);
   });
 });

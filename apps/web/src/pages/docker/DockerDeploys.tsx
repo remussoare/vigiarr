@@ -218,12 +218,12 @@ export function DockerDeploys() {
                   required
                   value={gitName}
                   onChange={(e) => setGitName(e.target.value)}
-                  placeholder="mi-app"
+                  placeholder={t('list.create.placeholder')}
                   className="h-9 rounded-xl bg-surface-2 border border-border px-3 text-xs text-ink"
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs text-muted">
-                <span>URL Git</span>
+                <span>{t('deploys.gitUrl')}</span>
                 <input
                   type="url"
                   required
@@ -321,15 +321,15 @@ export function DockerDeploys() {
                         {d.branch}
                       </span>
                       {d.webhookEnabled && (
-                        <span className="px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/25 text-sky-400 text-[10.5px] font-semibold">
-                          Webhook
+                        <span className="px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/25 text-sky-500 text-[10.5px] font-semibold">
+                          {t('detail.git.triggers.webhook')}
                         </span>
                       )}
                       {d.pollMode !== 'off' && (
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[10.5px] font-semibold">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-500 text-[10.5px] font-semibold">
                           {d.pollMode === 'watch'
-                            ? `Watch · ${d.pollMinutes ?? watchMin}m`
-                            : `Auto · ${d.pollHours ?? autoHrs}h`}
+                            ? `${t('detail.git.triggers.watch')} · ${d.pollMinutes ?? watchMin}m`
+                            : `${t('detail.git.triggers.scheduled')} · ${d.pollHours ?? autoHrs}h`}
                         </span>
                       )}
                     </div>

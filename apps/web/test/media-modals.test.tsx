@@ -211,4 +211,39 @@ describe('OmniSearch and Modals', () => {
     render(<CleanuparrModal notice={{ orphanCount: 0, lastMessage: 'x', live: false, error: 'Falta la clave de API de Cleanuparr (Ajustes › Conexiones).' }} onClose={() => {}} />);
     expect(screen.getByRole('alert').textContent).toContain('Falta la clave de API');
   });
+
+  it('Escape closes MediaDetailModal, SeerrDiscoverModal and CleanuparrModal', () => {
+    const onCloseDetail = vi.fn();
+    const { unmount: u1 } = render(
+      <MediaDetailModal
+        item={{ id: 'm1', title: 'Test Movie', year: 2024, type: 'movie', poster: '', rating: 7, isWatched: false, trailerKey: 'abc' }}
+        onPlay={() => {}}
+        onToggleWatched={() => {}}
+        onDelete={() => {}}
+        onClose={onCloseDetail}
+      />,
+    );
+    expect(screen.getByRole('dialog', { name: 'Test Movie' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onCloseDetail).toHaveBeenCalledTimes(1);
+    u1();
+
+    const onCloseSeerr = vi.fn();
+    const { unmount: u2 } = render(
+      <SeerrDiscoverModal
+        item={{ id: 's1', tmdbId: 1, title: 'Discover Movie', year: 2024, type: 'movie', poster: '', overview: '', status: 'not_requested', trailerKey: 'abc' }}
+        onRequest={() => {}}
+        onClose={onCloseSeerr}
+      />,
+    );
+    expect(screen.getByRole('dialog', { name: 'Discover Movie' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onCloseSeerr).toHaveBeenCalledTimes(1);
+    u2();
+
+    const onCloseCleanup = vi.fn();
+    render(<CleanuparrModal notice={{ orphanCount: 0, lastMessage: 'ok', live: false }} onClose={onCloseCleanup} />);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onCloseCleanup).toHaveBeenCalledTimes(1);
+  });
 });

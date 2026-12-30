@@ -181,9 +181,8 @@ export function Rail({ user, onOpenActivity }: { user: PublicUser; onOpenActivit
               aria-label={t('myAccount')}
               title={`${user.username} · ${t('myAccount')}`}
               aria-current={isSection('/cuenta') ? 'page' : undefined}
-              style={{ background: 'var(--selected-bg)', color: 'var(--selected-ink)' }}
-              className={`w-10 h-10 mt-1 rounded-full grid place-items-center font-bold transition-all ${
-                isSection('/cuenta') ? 'nav-active ring-2 ring-[var(--selected-bg)]/50' : ''
+              className={`rail-account-btn w-10 h-10 mt-1 rounded-full grid place-items-center font-bold transition-all bg-selected-bg text-selected-ink ${
+                isSection('/cuenta') ? 'nav-active ring-2 ring-[var(--accent)]/60' : ''
               }`}
             >
               {initial}
@@ -273,10 +272,10 @@ export function Rail({ user, onOpenActivity }: { user: PublicUser; onOpenActivit
             </NavLink>
           )}
           {onOpenActivity && (
-            <button type="button" onClick={onOpenActivity} className="flex items-center gap-2.5 h-10 px-3 rounded-[13px] text-sm font-semibold" style={{ color: 'var(--selected-bg)' }}>
+            <button type="button" onClick={onOpenActivity} className="c-mi flex items-center gap-2.5 h-10 px-3 rounded-[13px] text-sm font-semibold hover:bg-surface-2 transition-colors">
               <span aria-hidden className="ms text-[20px]">vital_signs</span>
               {t('activity')}
-              {running && <span aria-hidden className="ml-auto w-2.5 h-2.5 rounded-full bg-[var(--selected-bg)]" />}
+              {running && <span aria-hidden className="ml-auto w-2.5 h-2.5 rounded-full bg-[var(--ok)]" />}
             </button>
           )}
           {items.some((i) => i.id === 'ajustes') && (

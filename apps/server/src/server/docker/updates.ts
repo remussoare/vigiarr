@@ -134,7 +134,56 @@ export function resolveRegistryBasicAuth(deps: Pick<AppDeps, 'db' | 'config'>, r
   return resolveRegistryAuthCandidates(deps, registry)[0];
 }
 
-/** GET to a registry; if it asks for a token, requests one (using basicAuth if available) and retries. */
+const DOCKER_HUB_HOSTS = new Set(['registry-1.docker.io', 'index.docker.io', 'docker.io']);
+const DOCKER_HUB_AUTH_HOSTS = new Set(['auth.docker.io', 'login.docker.com']);
+
+function isExplicitLocalHost(host: string): boolean {
+  const h = host.toLowerCase().replace(/^\[|\]$/g, '');
+  return (
+    h === 'localhost' ||
+    h === '::1' ||
+    /^127\./.test(h) ||
+    /^10\./.test(h) ||
+    /^192\.168\./.test(h) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(h)
+  );
+}
+
+function registrableDomain(host: string): string | null {
+  if (!host || /^[\d.]+$/.test(host) || host.includes(':')) return null;
+  const parts = host.toLowerCase().split('.').filter(Boolean);
+  if (parts.length < 2) return null;
+  const tld = parts[parts.length - 1];
+  const sld = parts[parts.length - 2];
+  const twoPartSuffix = tld.length === 2 && ['co', 'com', 'org', 'net', 'gov', 'edu', 'ac', 'mil'].includes(sld);
+  const need = twoPartSuffix ? 3 : 2;
+  if (parts.length < need) return null;
+  return parts.slice(-need).join('.');
+}
+
+function validateRealmForAuth(realm: string, registry: string): { valid: boolean; sendAuth: boolean } {
+  let realmUrl: URL;
+  let regHost: string;
+  try {
+    realmUrl = new URL(realm);
+    regHost = new URL(`https://${registry}`).hostname.toLowerCase();
+  } catch {
+    return { valid: false, sendAuth: false };
+  }
+  const protoOk = realmUrl.protocol === 'https:' || (realmUrl.protocol === 'http:' && isExplicitLocalHost(regHost));
+  if (!protoOk) return { valid: false, sendAuth: false };
+
+  const realmHost = realmUrl.hostname.toLowerCase();
+  if (realmHost === regHost) return { valid: true, sendAuth: true };
+  if (DOCKER_HUB_HOSTS.has(regHost) && DOCKER_HUB_AUTH_HOSTS.has(realmHost)) return { valid: true, sendAuth: true };
+  if (realmHost.endsWith(`.${regHost}`) || regHost.endsWith(`.${realmHost}`)) return { valid: true, sendAuth: true };
+  const d1 = registrableDomain(regHost);
+  const d2 = registrableDomain(realmHost);
+  if (d1 && d2 && d1 === d2) return { valid: true, sendAuth: true };
+  return { valid: true, sendAuth: false };
+}
+
+/** GET to a registry; if it asks for a token, requests one (using basicAuth if trusted realm) and retries. */
 async function registryGet(url: string, accept: string | undefined, ref: ImageRef, fetchImpl: typeof fetch, basicAuth?: string): Promise<Response | null> {
   const headers: Record<string, string> = { ...(accept ? { Accept: accept } : {}) };
   let res: Response;
@@ -155,12 +204,14 @@ async function registryGet(url: string, accept: string | undefined, ref: ImageRe
   }
   const c = parseChallenge(wwwAuth);
   if (!c?.realm) return res;
+  const realmCheck = validateRealmForAuth(c.realm, ref.registry);
+  if (!realmCheck.valid) return null;
   try {
     const q = new URLSearchParams();
     if (c.service) q.set('service', c.service);
     // Some registries (Forgejo) announce scope="*": the repository pull is requested anyway.
     q.set('scope', !c.scope || c.scope === '*' ? `repository:${ref.repository}:pull` : c.scope);
-    const tokenHeaders: Record<string, string> = basicAuth ? { Authorization: basicAuth } : {};
+    const tokenHeaders: Record<string, string> = basicAuth && realmCheck.sendAuth ? { Authorization: basicAuth } : {};
     const t = await fetchImpl(`${c.realm}?${q}`, { headers: tokenHeaders, signal: AbortSignal.timeout(10_000) });
     if (!t.ok) return null;
     const body = (await t.json()) as { token?: string; access_token?: string };

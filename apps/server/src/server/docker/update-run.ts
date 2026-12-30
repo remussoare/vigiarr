@@ -230,6 +230,8 @@ async function prepare(deps: Deps, name: string) {
   const { raw, isSelf } = await findContainer(deps.docker, name);
   if (isSelf) throw new SelfProtectedError();
   if (isInternal(raw)) throw new ProtectedError();
+  const stack = raw.Labels?.['com.docker.compose.project'];
+  if (stack && deps.dockerLocks?.has(`project:${stack}`)) throw new DockerBusyError();
   return { raw, name: nameOf(raw) };
 }
 
@@ -244,6 +246,8 @@ export async function updateContainer(deps: Deps, user: User, name: string): Pro
   const clock = deps.clock ?? Date.now;
   await withLock(deps, n, async () => {
     const raw = await settleAndFind(deps, n);
+    const stack = raw.Labels?.['com.docker.compose.project'];
+    if (stack && deps.dockerLocks?.has(`project:${stack}`)) throw new DockerBusyError();
     const ins = await deps.docker.inspectContainer(raw.Id);
     const dependents = await dependentsOf(deps.docker, ins, n);
     if (dependents.length) throw new HasDependentsError(dependents);
@@ -350,6 +354,8 @@ export async function rollbackContainer(deps: Deps, user: User, name: string): P
   if (!backup || clock() - backup.createdAt > BACKUP_DAYS * 24 * 3600_000) throw new NoBackupError();
   await withLock(deps, n, async () => {
     const raw = await settleAndFind(deps, n);
+    const stack = raw.Labels?.['com.docker.compose.project'];
+    if (stack && deps.dockerLocks?.has(`project:${stack}`)) throw new DockerBusyError();
     const ins = await deps.docker.inspectContainer(raw.Id);
     const dependents = await dependentsOf(deps.docker, ins, n);
     if (dependents.length) throw new HasDependentsError(dependents);

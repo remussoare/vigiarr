@@ -92,23 +92,23 @@ interface SonarrSeries {
   };
 }
 
-function resolvePoster(images?: SonarrImage[], baseUrl = '', apiKey = ''): string {
+export function resolveSonarrPoster(images?: SonarrImage[]): string {
   if (!images || images.length === 0) return '';
   const poster = images.find((img) => img.coverType === 'poster') || images[0];
   if (!poster) return '';
   if (poster.remoteUrl && poster.remoteUrl.startsWith('https://')) {
     return poster.remoteUrl;
   }
-  if (poster.url && poster.url.startsWith('/MediaCover/')) {
-    return `/api/media/poster/sonarr?path=${encodeURIComponent(poster.url)}`;
-  }
-  if (poster.remoteUrl && poster.remoteUrl.startsWith('http')) {
-    return poster.remoteUrl;
-  }
   if (poster.url) {
-    const cleanBase = cleanUrl(baseUrl);
-    const sep = poster.url.includes('?') ? '&' : '?';
-    return `${cleanBase}${poster.url}${apiKey ? `${sep}apikey=${apiKey}` : ''}`;
+    const cleanPath = poster.url.split(/[?#]/)[0];
+    const idx = cleanPath.indexOf('/MediaCover/');
+    if (idx >= 0) {
+      const mediaCoverPath = cleanPath.slice(idx);
+      return `/api/media/poster/sonarr?path=${encodeURIComponent(mediaCoverPath)}`;
+    }
+  }
+  if (poster.remoteUrl && (poster.remoteUrl.startsWith('http://') || poster.remoteUrl.startsWith('https://'))) {
+    return poster.remoteUrl;
   }
   return '';
 }
@@ -204,7 +204,7 @@ export async function fetchSonarrCalendar(
       airDate,
       dayLabel: formatDayLabel(airDate),
       isToday: isTodayDate(airDate),
-      thumb: resolvePoster(ep.series?.images, conn.url, conn.apiKey ?? ''),
+      thumb: resolveSonarrPoster(ep.series?.images),
       client: 'sonarr' as const,
       inLibrary: Boolean(ep.hasFile),
     };
@@ -250,7 +250,7 @@ export async function fetchSonarrSeries(
       title: s.title,
       year: s.year || 0,
       type: 'tv' as const,
-      poster: resolvePoster(s.images, conn.url, conn.apiKey ?? ''),
+      poster: resolveSonarrPoster(s.images),
       rating: s.ratings?.value ? Math.round(s.ratings.value * 10) / 10 : 0,
       isWatched: false,
       hasFile: (s.statistics?.episodeFileCount ?? 0) > 0,

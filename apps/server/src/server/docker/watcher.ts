@@ -3,7 +3,7 @@ import { recordEvent, type Severity } from '../../events/store.js';
 import { getMeta, isKnown, syncMeta } from './meta.js';
 import { clearManualStop, markManualStop } from './manual-stops.js';
 import type { DockerEvent, DockerPort } from './port.js';
-import { createDockerService } from './service.js';
+import { getDockerService } from './service.js';
 
 export type PanelAction = 'stop' | 'restart' | 'update' | 'delete';
 export type PanelActions = Map<string, { action: PanelAction; at: number }>;
@@ -27,7 +27,7 @@ export function startDockerWatcher(deps: AppDeps & { docker?: DockerPort }, opts
   const docker = deps.docker!;
   const clock = deps.clock ?? Date.now;
   deps.panelActions ??= new Map();
-  const service = createDockerService({ ...deps, docker });
+  const service = getDockerService(deps, docker);
   const dies = new Map<string, number[]>();
   const loopReported = new Map<string, number>();
   const oomAt = new Map<string, number>();

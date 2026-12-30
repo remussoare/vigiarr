@@ -1,11 +1,13 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import type { PublicUser } from '@vigiarr/shared';
 import { Rail } from './Rail';
 import { MobileNav } from './MobileNav';
 import { ActivityDrawer } from '../activity/ActivityDrawer';
 import { CommandPalette } from './CommandPalette';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { useLiveReconnecting } from '../live/useLive';
 
 /** What the layout shares with the pages (e.g. "More" opens the Activity drawer on mobile). */
 export interface ShellContext {
@@ -13,11 +15,14 @@ export interface ShellContext {
 }
 
 export function Shell({ user }: { user: PublicUser }) {
+  const { t } = useTranslation('common');
   const [activityOpen, setActivityOpen] = useState(false);
   const [navHidden, setNavHidden] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const lastTop = useRef(0);
   const { pathname } = useLocation();
+  const reconnecting = useLiveReconnecting();
+  const isRuleEditor = /^\/ajustes\/automatizaciones\/[^/]+\/?$/.test(pathname);
 
   useEffect(() => {
     setNavHidden(false);
@@ -70,7 +75,17 @@ export function Shell({ user }: { user: PublicUser }) {
           </ErrorBoundary>
         </div>
       </main>
-      <MobileNav user={user} hidden={navHidden} />
+      {reconnecting && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-3 right-3 z-50 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-border shadow-lg text-xs font-semibold text-muted"
+        >
+          <span aria-hidden className="ms text-[15px] animate-spin text-[var(--warn)]">sync</span>
+          <span>{t('reconnecting')}</span>
+        </div>
+      )}
+      {!isRuleEditor && <MobileNav user={user} hidden={navHidden} />}
       <CommandPalette user={user} onOpenActivity={() => setActivityOpen(true)} />
       {activityOpen && <ActivityDrawer user={user} onClose={() => setActivityOpen(false)} />}
     </div>

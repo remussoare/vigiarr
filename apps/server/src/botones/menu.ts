@@ -10,7 +10,7 @@ import { fetchOnvifSnapshot } from '../casa/onvif-client.js';
 import { getOnvifCamera, listOnvifCameras, setOnvifCamerasMotionAlerts } from '../casa/onvif-store.js';
 import { getOnvifEventRow, listOnvifEvents, resolveEventAssetPath } from '../casa/onvif-events.js';
 import { go2rtcStreamName } from '../casa/go2rtc.js';
-import { createDockerService } from '../server/docker/service.js';
+import { getDockerService } from '../server/docker/service.js';
 import { runAction } from '../server/docker/actions.js';
 import { readLines } from '../server/docker/logs.js';
 import { listDeployConfigs } from '../server/projects/deploy-store.js';
@@ -123,12 +123,13 @@ export async function ensureBotCommandsRegistered(deps: AppDeps, token: string):
   if (!r.ok) registeredCommandKeys.delete(key);
 }
 
-function chatRole(deps: AppDeps, chatId: string): 'admin' | 'casa' | null {
+export function chatRole(deps: AppDeps, chatId: string): 'admin' | 'casa' | null {
   const tg = getNotificationSettings(deps.db, deps.config.secretKey).telegram;
-  const adminId = tg?.chatId?.trim();
-  const casaId = tg?.casaChatId?.trim();
+  if (!tg?.enabled) return null;
+  const adminId = tg.chatId?.trim();
+  const casaId = tg.casaChatId?.trim();
   if (adminId && chatId === adminId) return 'admin';
-  if (casaId && chatId === casaId) return adminId ? 'casa' : 'admin';
+  if (casaId && chatId === casaId) return 'casa';
   return null;
 }
 
@@ -495,7 +496,7 @@ async function dockerView(deps: AppDeps, isEn: boolean): Promise<{ html: string;
     };
   }
   try {
-    const svc = createDockerService({ ...deps, docker: deps.docker });
+    const svc = getDockerService(deps, deps.docker);
     const res = await svc.list({ lanHost: '' });
     if (!res.available) {
       return {
@@ -546,7 +547,7 @@ async function dockerListView(deps: AppDeps, page: number, isEn: boolean): Promi
   if (!deps.docker) {
     return { html: '🐳 Docker no disponible.', keyboard: [[{ text: '↩️ Docker', callback_data: 'vg:docker' }]] };
   }
-  const svc = createDockerService({ ...deps, docker: deps.docker });
+  const svc = getDockerService(deps, deps.docker);
   const res = await svc.list({ lanHost: '' });
   if (!res.available) {
     return { html: '🐳 Docker no disponible.', keyboard: [[{ text: '↩️ Docker', callback_data: 'vg:docker' }]] };
@@ -587,7 +588,7 @@ async function containerDetailView(deps: AppDeps, name: string, isEn: boolean): 
   if (!deps.docker) {
     return { html: '🐳 Docker no disponible.', keyboard: [[{ text: '↩️ Docker', callback_data: 'vg:docker' }]] };
   }
-  const svc = createDockerService({ ...deps, docker: deps.docker });
+  const svc = getDockerService(deps, deps.docker);
   const res = await svc.list({ lanHost: '' });
   const c = res.available ? res.containers.find((x) => x.name === name) : undefined;
   if (!c) {
@@ -1127,10 +1128,10 @@ export async function handleMenuCallback(deps: AppDeps, token: string, cb: TgCal
       const res = await runProjectAutoDeploy(deps, projectId, { trigger: 'manual', by });
       const msg =
         res.status === 'passed'
-          ? (isEn ? `✅ Deploy finished (${res.commitSha?.slice(0, 7) ?? 'ok'})` : `✅ Despliegue completado (${res.commitSha?.slice(0, 7) ?? 'ok'})`)
+          ? (isEn ? `✅ Deploy finished (${esc(res.commitSha?.slice(0, 7) ?? 'ok')})` : `✅ Despliegue completado (${esc(res.commitSha?.slice(0, 7) ?? 'ok')})`)
           : res.status === 'queued'
             ? (isEn ? '⏳ Deploy already running, queued follow-up.' : '⏳ Ya hay un despliegue en curso, puesto en cola.')
-            : (isEn ? `❌ Deploy failed: ${res.error ?? 'error'}` : `❌ Despliegue fallido: ${res.error ?? 'error'}`);
+            : (isEn ? `❌ Deploy failed: ${esc(res.error ?? 'error')}` : `❌ Despliegue fallido: ${esc(res.error ?? 'error')}`);
       await tgCall(deps, token, 'sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
       await renderView(deploysView(deps, isEn));
     } catch (e) {

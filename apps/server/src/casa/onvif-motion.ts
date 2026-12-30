@@ -1,7 +1,7 @@
 import type { AppDeps } from '../app.js';
 import { getOnvifCamera, listOnvifCamerasWithSecrets, type OnvifCameraSecret } from './onvif-store.js';
 import { onvifCreatePullPoint, onvifPullMessages, onvifUnsubscribe, type OnvifMotionKind } from './onvif-client.js';
-import { recordOnvifEvent } from './onvif-events.js';
+import { recordOnvifEvent, stopAllOnvifRecordings } from './onvif-events.js';
 import { casaState } from './service.js';
 
 export interface OnvifMotionStatus {
@@ -215,6 +215,7 @@ export function createOnvifMotionWatcher(
     loops.clear();
     for (const t of clearTimers.values()) clearTimeout(t);
     clearTimers.clear();
+    stopAllOnvifRecordings();
   };
 
   return {

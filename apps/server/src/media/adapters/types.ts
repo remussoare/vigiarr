@@ -9,6 +9,20 @@ export function cleanUrl(url: string): string {
   return url.replace(/\/+$/, '');
 }
 
+const AUTH_HEADER_NAMES = new Set(['x-api-key', 'x-plex-token', 'x-goog-api-key', 'authorization']);
+
+function hasAuthHeaders(headers?: HeadersInit): boolean {
+  if (!headers) return false;
+  if (headers instanceof Headers) {
+    for (const [k, v] of headers.entries()) {
+      if (v && AUTH_HEADER_NAMES.has(k.toLowerCase())) return true;
+    }
+    return false;
+  }
+  const entries = Array.isArray(headers) ? headers : Object.entries(headers);
+  return entries.some(([k, v]) => Boolean(v) && AUTH_HEADER_NAMES.has(k.toLowerCase()));
+}
+
 export async function safeFetch(
   url: string,
   init: RequestInit,
@@ -16,11 +30,32 @@ export async function safeFetch(
   timeoutMs = 5000,
 ): Promise<Response | null> {
   try {
-    const res = await fetchImpl(url, {
-      ...init,
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    return res;
+    const restrictRedirects = init.redirect === undefined && hasAuthHeaders(init.headers);
+    if (!restrictRedirects) {
+      return await fetchImpl(url, {
+        ...init,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    }
+    const baseOrigin = new URL(url).origin;
+    let currentUrl = url;
+    for (let hop = 0; hop < 4; hop++) {
+      const res = await fetchImpl(currentUrl, {
+        ...init,
+        redirect: 'manual',
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.status >= 300 && res.status < 400) {
+        const location = res.headers.get('location');
+        if (!location) return res;
+        const nextUrl = new URL(location, currentUrl);
+        if (nextUrl.origin !== baseOrigin) return res;
+        currentUrl = nextUrl.toString();
+        continue;
+      }
+      return res;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -32,12 +67,9 @@ export async function safeFetchJson<T>(
   fetchImpl: typeof fetch = fetch,
   timeoutMs = 5000,
 ): Promise<T | null> {
+  const res = await safeFetch(url, { headers }, fetchImpl, timeoutMs);
+  if (!res || !res.ok) return null;
   try {
-    const res = await fetchImpl(url, {
-      headers,
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
     return null;

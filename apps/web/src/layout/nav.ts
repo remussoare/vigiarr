@@ -87,10 +87,14 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 /** Order of the mobile bar. */
-const MOBILE_ORDER: NavId[] = ['inicio', 'energia', 'seguridad', 'multimedia', 'mas'];
+const MOBILE_ORDER: NavId[] = ['inicio', 'energia', 'seguridad', 'multimedia', 'docker', 'servidor', 'mas'];
 
 /** `features` not loaded yet (or could not be loaded): show everything, so a one-off failure does not hide the menu. */
 export const visibleItems = (isAdmin: boolean, where: 'rail' | 'mobile', features?: Record<Feature, boolean>) => {
-  const list = NAV_ITEMS.filter((i) => i[where] && (!i.adminOnly || isAdmin) && (!i.needs || !features || features[i.needs]));
+  const homelabMobile = where === 'mobile' && features !== undefined && features.casa === false;
+  const list = NAV_ITEMS.filter((i) => {
+    const promoted = homelabMobile && (i.id === 'docker' || i.id === 'servidor');
+    return (i[where] || promoted) && (!i.adminOnly || isAdmin) && (!i.needs || !features || features[i.needs]);
+  });
   return where === 'mobile' ? list.sort((a, b) => MOBILE_ORDER.indexOf(a.id) - MOBILE_ORDER.indexOf(b.id)) : list;
 };

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { buildApp, type AppDeps } from './app.js';
 import { startSampler } from './server/glances/sampler.js';
 import { startDockerWatcher } from './server/docker/watcher.js';
-import { createDockerService } from './server/docker/service.js';
+import { getDockerService } from './server/docker/service.js';
 import { sampleContainers, scanLogs } from './server/docker/health.js';
 import { checkUpdates } from './server/docker/updates.js';
 import { createMaintenance } from './server/maintenance/scheduler.js';
@@ -72,9 +72,25 @@ if (process.env.VIGIARR_FAKE_DOCKER === '1') {
 const app = await buildApp(deps);
 // Runs left in progress because the process died midway (e.g. while updating itself).
 await reconcileActivityRuns({ ...deps, docker: deps.docker! }).catch((e) => console.error('Actividad:', (e as Error).message));
-startSampler(deps.monitor!, { hasWatchers: () => deps.hub!.hasSubscribers('glances.now') });
+const stopSampler = startSampler(deps.monitor!, { hasWatchers: () => deps.hub!.hasSubscribers('glances.now') });
 if (existsSync('/.dockerenv') && !deps.docker!.selfId()) console.warn('AVISO: no se ha podido identificar el contenedor de Vigiarr; la protección contra pararse a sí mismo depende de la etiqueta vigiarr.self de la imagen.');
 const watcher = startDockerWatcher(deps);
+let housekeepingTimer: ReturnType<typeof setInterval> | undefined;
+const bootTimers: ReturnType<typeof setTimeout>[] = [];
+const periodicIntervals: ReturnType<typeof setInterval>[] = [];
+const addTimeout = (fn: () => void, ms: number) => {
+  const t = setTimeout(fn, ms);
+  t.unref?.();
+  bootTimers.push(t);
+  return t;
+};
+const addInterval = (fn: () => void, ms: number) => {
+  const i = setInterval(fn, ms);
+  i.unref?.();
+  periodicIntervals.push(i);
+  return i;
+};
+
 // Leftovers from an unexpected shutdown: forgotten tasks and "-vigiarr-old" containers with no operation in progress (the demo leaves them in place so they can be seen).
 // The helper of a recent self-update is left alone: it is still watching the new panel.
 if (process.env.VIGIARR_FAKE_DOCKER !== '1') {
@@ -82,46 +98,46 @@ if (process.env.VIGIARR_FAKE_DOCKER !== '1') {
   void sweepTasks(dockerDeps, 'boot')
     .then(() => reconcileOrphans(dockerDeps))
     .catch((e) => console.error('Restos de Docker:', (e as Error).message));
-  startDockerHousekeepingScheduler(dockerDeps);
+  housekeepingTimer = startDockerHousekeepingScheduler(dockerDeps);
 }
-setTimeout(() => void watcher.checkAfterBoot(), 3 * 60_000);
+addTimeout(() => void watcher.checkAfterBoot(), 3 * 60_000);
 const runUpdates = () => void checkUpdates({ ...deps, docker: deps.docker! }, Date.now()).catch((e) => console.error('Actualizaciones:', e.message));
 if (process.env.VIGIARR_FAKE_DOCKER !== '1') {
-  setTimeout(runUpdates, 60_000);
-  setInterval(runUpdates, 30 * 60_000);
+  addTimeout(runUpdates, 60_000);
+  addInterval(runUpdates, 30 * 60_000);
 }
 const maintenance = createMaintenance(deps);
 const safe = (name: string, fn: () => Promise<unknown>) => () => void fn().catch((e) => console.error(`${name}:`, (e as Error).message));
-setInterval(safe('Programación de discos', maintenance.tickSchedule), 5 * 60_000);
+addInterval(safe('Programación de discos', maintenance.tickSchedule), 5 * 60_000);
 // Panel actions that stayed "in progress" and never finished.
-setInterval(safe('Barrido de actividad', async () => sweepStaleActivity(deps)), 60_000);
+addInterval(safe('Barrido de actividad', async () => sweepStaleActivity(deps)), 60_000);
 // Container health: CPU/RAM every 5 min (7-day history) and log review every 10 min.
-const dockerService = createDockerService({ ...deps, docker: deps.docker! });
+const dockerService = getDockerService(deps, deps.docker!);
 const sampleNow = async () => {
-  const r = await dockerService.list({ lanHost: '' });
+  const r = await dockerService.list({ lanHost: '', awaitStats: true });
   if (r.available) sampleContainers(deps.db, r.containers, Date.now());
 };
 const scanNow = async () => {
   deps.containerLogs = await scanLogs(deps.docker!, config.hostRoot);
 };
-setTimeout(safe('Muestreo de contenedores', sampleNow), 30_000);
-setInterval(safe('Muestreo de contenedores', sampleNow), 5 * 60_000);
-setTimeout(safe('Revisión de logs', scanNow), 90_000);
-setInterval(safe('Revisión de logs', scanNow), 10 * 60_000);
-setInterval(safe('Revisión de tests de disco', maintenance.poll), 60 * 60_000);
+addTimeout(safe('Muestreo de contenedores', sampleNow), 30_000);
+addInterval(safe('Muestreo de contenedores', sampleNow), 5 * 60_000);
+addTimeout(safe('Revisión de logs', scanNow), 90_000);
+addInterval(safe('Revisión de logs', scanNow), 10 * 60_000);
+addInterval(safe('Revisión de tests de disco', maintenance.poll), 60 * 60_000);
 maintenance.loadCachedSmart(); // show the last known disk data right away; the fresh read follows
-setTimeout(safe('Lectura SMART', maintenance.refreshSmart), 30_000);
-setInterval(safe('Lectura SMART', maintenance.refreshSmart), 6 * 60 * 60_000);
+addTimeout(safe('Lectura SMART', maintenance.refreshSmart), 30_000);
+addInterval(safe('Lectura SMART', maintenance.refreshSmart), 6 * 60 * 60_000);
 // External services uptime & SSL monitor (every 30s) + Daily Summary digest (every 60s)
-setTimeout(safe('Monitor de servicios externos', async () => {
+addTimeout(safe('Monitor de servicios externos', async () => {
   const n = await tickUptimeMonitors(deps.db);
   if (n > 0) deps.alertsRealtime?.trigger(true);
 }), 15_000);
-setInterval(safe('Monitor de servicios externos', async () => {
+addInterval(safe('Monitor de servicios externos', async () => {
   const n = await tickUptimeMonitors(deps.db);
   if (n > 0) deps.alertsRealtime?.trigger(true);
 }), 30_000);
-setInterval(safe('Resumen diario', async () => tickDailySummary(deps)), 30_000);
+addInterval(safe('Resumen diario', async () => tickDailySummary(deps)), 30_000);
 await app.listen({ host: '0.0.0.0', port: config.port });
 console.log(`Vigiarr ${version} escuchando en :${config.port}`);
 
@@ -130,6 +146,11 @@ const shutdown = (sig: string) => {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`Recibida señal ${sig}, cerrando Vigiarr…`);
+  for (const t of bootTimers) clearTimeout(t);
+  for (const i of periodicIntervals) clearInterval(i);
+  if (housekeepingTimer) clearInterval(housekeepingTimer);
+  try { stopSampler(); } catch { /* ignore */ }
+  try { watcher.stop(); } catch { /* ignore */ }
   void (async () => {
     try { await app.close(); } catch { /* ignore */ }
     try { go2rtc.stop(); } catch { /* ignore */ }

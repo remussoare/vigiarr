@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { AppDeps } from '../../app.js';
@@ -8,7 +8,8 @@ import { getNotificationSettings } from '../../notifications/store.js';
 import { sendTelegram } from '../../notifications/telegram.js';
 import { sendNtfy } from '../../notifications/ntfy.js';
 import { startActivityRun } from '../activity/store.js';
-import { composeOp, validateCompose, ComposeError } from './compose.js';
+import { composeOp, sanitizeOutput, validateCompose, ComposeError } from './compose.js';
+import { t } from '../../i18n/index.js';
 import { refreshImageAfterUpdate, checkImageNow } from '../docker/updates.js';
 import { explainPortConflict } from '../docker/port-conflict.js';
 import { resolveProjectDir, PROJECT_NAME } from './fs.js';
@@ -34,31 +35,43 @@ export interface GitPort {
   dockerLogin?(registryHost: string, user: string, token: string): Promise<void>;
 }
 
-function buildAuthEnv(token?: string | null, user?: string | null): Record<string, string> {
+export function buildAuthEnv(repoUrl: string, token?: string | null, user?: string | null): Record<string, string> {
   if (!token?.trim()) return {};
+  let origin: string;
+  try {
+    origin = new URL(repoUrl).origin;
+  } catch {
+    return {};
+  }
   const u = user?.trim() || 'git';
   const b64 = Buffer.from(`${u}:${token.trim()}`, 'utf8').toString('base64');
   return {
     GIT_CONFIG_COUNT: '1',
-    GIT_CONFIG_KEY_0: 'http.extraHeader',
+    GIT_CONFIG_KEY_0: `http.${origin}/.extraHeader`,
     GIT_CONFIG_VALUE_0: `Authorization: Basic ${b64}`,
   };
 }
 
 async function runGit(args: string[], opts: { cwd?: string; timeoutMs?: number; extraEnv?: Record<string, string> } = {}): Promise<string> {
-  const { stdout, stderr } = await execFileAsync('git', args, {
-    cwd: opts.cwd,
-    timeout: opts.timeoutMs ?? 120_000,
-    maxBuffer: 4 * 1024 * 1024,
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...(opts.extraEnv ?? {}) },
-  });
-  return [stdout, stderr].filter(Boolean).join('\n').trim();
+  try {
+    const { stdout, stderr } = await execFileAsync('git', args, {
+      cwd: opts.cwd,
+      timeout: opts.timeoutMs ?? 120_000,
+      maxBuffer: 4 * 1024 * 1024,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...(opts.extraEnv ?? {}) },
+    });
+    return sanitizeOutput([stdout, stderr].filter(Boolean).join('\n').trim());
+  } catch (e) {
+    const err = e as Error & { stdout?: string; stderr?: string };
+    const raw = [err.stderr, err.stdout, err.message].filter(Boolean).join('\n').trim();
+    throw new Error(sanitizeOutput(raw));
+  }
 }
 
 export function createRealGitPort(): GitPort {
   return {
     async lsRemoteHead(repoUrl, branch, token, user) {
-      const extraEnv = buildAuthEnv(token, user);
+      const extraEnv = buildAuthEnv(repoUrl, token, user);
       const out = await runGit(['ls-remote', '--heads', '--', repoUrl, branch], { timeoutMs: 25_000, extraEnv });
       const first = out.split('\n').map((l) => l.trim()).find(Boolean);
       if (!first) return null;
@@ -70,7 +83,7 @@ export function createRealGitPort(): GitPort {
       mkdirSync(dir, { recursive: true });
       const envPath = join(dir, '.env');
       const savedEnv = existsSync(envPath) ? readFileSync(envPath) : null;
-      const extraEnv = buildAuthEnv(token, user);
+      const extraEnv = buildAuthEnv(repoUrl, token, user);
       const logs: string[] = [];
 
       try {
@@ -85,9 +98,10 @@ export function createRealGitPort(): GitPort {
         const commitMessage = (await runGit(['log', '-1', '--format=%s'], { cwd: dir })).split('\n')[0]?.trim() ?? '';
         return { commitSha, commitMessage, log: logs.filter(Boolean).join('\n') };
       } finally {
-        // Never lose local .env secrets
+        // Never lose local .env secrets, and never follow a symlink .env introduced by the remote repo.
         if (savedEnv !== null) {
-          writeFileSync(envPath, savedEnv, { mode: 0o600 });
+          rmSync(envPath, { force: true });
+          writeFileSync(envPath, savedEnv, { mode: 0o600, flag: 'wx' });
         }
       }
     },
@@ -327,6 +341,24 @@ export async function runProjectAutoDeploy(
   }
 
   locks.add(lockKey);
+  if (deps.docker) {
+    const containers = await deps.docker.listContainers().catch(() => []);
+    const memberBusy = containers.some(
+      (c) =>
+        c.Labels?.['com.docker.compose.project'] === cfg.projectName &&
+        locks.has((c.Names[0] ?? c.Id).replace(/^\//, '')),
+    );
+    if (memberBusy) {
+      locks.delete(lockKey);
+      pendingFollowUp.set(cfg.projectId, {
+        trigger: opts.trigger,
+        by: opts.by,
+        commitSha: opts.commitSha,
+        commitMessage: opts.commitMessage,
+      });
+      return { status: 'queued' };
+    }
+  }
   const runId = startDeployRun(
     deps.db,
     {
@@ -438,9 +470,9 @@ export async function runProjectAutoDeploy(
   } catch (e) {
     const rawErrMsg = e instanceof ComposeError ? (e.output.trim().split('\n').pop() || e.message) : (e as Error).message;
     if (e instanceof ComposeError && e.output) logs.push(e.output);
-    const logText = logs.filter(Boolean).join('\n');
+    const logText = sanitizeOutput(logs.filter(Boolean).join('\n'));
     const explained = await explainPortConflict(deps.docker, logText || rawErrMsg);
-    const errMsg = explained ?? rawErrMsg;
+    const errMsg = sanitizeOutput(explained ?? rawErrMsg);
     finishDeployRun(
       deps.db,
       runId,
@@ -448,7 +480,8 @@ export async function runProjectAutoDeploy(
       { status: 'failed', commitSha: finalCommitSha, commitMessage: finalCommitMsg, error: errMsg, log: logText },
       now(),
     );
-    act.fail(errMsg, { logTail: logText.slice(-4000) });
+    // Keep raw technical Git/Compose errors in details (admin-only); family sees only the safe summary.
+    act.fail(explained ?? t('activity.project.deployFailed'), { error: errMsg, logTail: logText.slice(-4000) });
     void notifyDeployResult(deps, { projectName: cfg.projectName, status: 'failed', commitSha: finalCommitSha, commitMessage: finalCommitMsg, error: errMsg });
     return { status: 'failed', runId, commitSha: finalCommitSha, error: errMsg };
   } finally {

@@ -63,5 +63,7 @@
       "tiles": "Baldosas"
     }
   },
-  "preview": "Vista previa de {{name}}"
+  "preview": "Vista previa de {{name}}",
+  "previewGreeting": "Hola",
+  "previewActive": "Activo"
 }

@@ -6,7 +6,17 @@ type Listener = (payload: unknown) => void;
 let ws: WebSocket | null = null;
 let retry = 1000;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let disconnectTimer: ReturnType<typeof setTimeout> | undefined;
+let everConnected = false;
+let reconnecting = false;
 const listeners = new Map<string, Set<Listener>>();
+const reconnectListeners = new Set<(v: boolean) => void>();
+
+function setReconnecting(next: boolean) {
+  if (reconnecting === next) return;
+  reconnecting = next;
+  for (const l of reconnectListeners) l(next);
+}
 
 function url() {
   if (typeof window === 'undefined' || typeof location === 'undefined') return 'ws://localhost/api/ws';
@@ -24,6 +34,12 @@ function connect() {
   ws = sock;
   sock.onopen = () => {
     retry = 1000;
+    everConnected = true;
+    if (disconnectTimer) {
+      clearTimeout(disconnectTimer);
+      disconnectTimer = undefined;
+    }
+    setReconnecting(false);
     if (listeners.size) send({ type: 'subscribe', topics: [...listeners.keys()] });
   };
   sock.onmessage = (e) => {
@@ -38,7 +54,20 @@ function connect() {
   sock.onclose = () => {
     if (ws !== sock) return;
     ws = null;
-    if (!listeners.size) return;
+    if (!listeners.size) {
+      if (disconnectTimer) {
+        clearTimeout(disconnectTimer);
+        disconnectTimer = undefined;
+      }
+      setReconnecting(false);
+      return;
+    }
+    if (everConnected && !reconnecting && !disconnectTimer) {
+      disconnectTimer = setTimeout(() => {
+        disconnectTimer = undefined;
+        if (!ws && listeners.size) setReconnecting(true);
+      }, 3000);
+    }
     timer = setTimeout(connect, retry);
     retry = Math.min(retry * 2, 30_000);
   };
@@ -68,10 +97,29 @@ export function useLive<T>(topic: string, initial?: T): T | undefined {
   return value;
 }
 
+/** True only after >3 s disconnected following a previously established WebSocket session. */
+export function useLiveReconnecting(): boolean {
+  const [state, setState] = useState(reconnecting);
+  useEffect(() => {
+    setState(reconnecting);
+    reconnectListeners.add(setState);
+    return () => {
+      reconnectListeners.delete(setState);
+    };
+  }, []);
+  return state;
+}
+
 /** Tests only. */
 export function resetLive() {
   if (timer) clearTimeout(timer);
+  if (disconnectTimer) clearTimeout(disconnectTimer);
+  timer = undefined;
+  disconnectTimer = undefined;
   ws = null;
   retry = 1000;
+  everConnected = false;
+  reconnecting = false;
   listeners.clear();
+  reconnectListeners.clear();
 }

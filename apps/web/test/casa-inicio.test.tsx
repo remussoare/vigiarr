@@ -256,4 +256,20 @@ describe('Home', () => {
     expect(screen.queryByRole('region', { name: 'Planta Baja' })).toBeNull();
     if (user === admin) expect(screen.getByRole('link', { name: /Connect Home Assistant/ })).toHaveAttribute('href', '/ajustes/conexiones');
   });
+
+  it('homelab mode (unset): shows server summary and lets user dismiss EmptyCasa', async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    });
+    mockApi({ state: { status: 'unset', floors: [], devices: {}, people: [], weather: null, quick: [] } });
+    renderInicio(admin);
+    expect(await screen.findByText(/No home connected yet/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Server and containers summary')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss notice' }));
+    expect(screen.queryByText(/No home connected yet/)).toBeNull();
+    expect(store.get('vigiarr.home.dismissEmptyCasa')).toBe('1');
+  });
 });

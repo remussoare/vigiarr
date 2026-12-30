@@ -416,6 +416,18 @@
     "addAll": "Añadir todos",
     "noStack": "sin stack",
     "restartStack": "Reiniciar stack",
+    "deleteStack": "Eliminar stack",
+    "deleteStackModal": {
+      "title": "Eliminar stack «{{stack}}»",
+      "note": "Se detendrán y eliminarán todos los contenedores de este stack. Esta acción no se puede deshacer.",
+      "close": "Cerrar",
+      "volumes": "Eliminar también los volúmenes de Docker asociados",
+      "dataFolder": "Eliminar para siempre la carpeta de datos (<code>/opt/stacks/{{stack}}</code>)",
+      "typeConfirm": "Escribe <b>{{stack}}</b> para confirmar:",
+      "cancel": "Cancelar",
+      "deleting": "Eliminando…",
+      "confirm": "Eliminar para siempre"
+    },
     "empty": "No hay contenedores con estos filtros."
   }
 }

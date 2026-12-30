@@ -82,11 +82,11 @@ export function DownloadsDialog({
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !isCleanuparrOpen) onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [onClose]);
+  }, [onClose, isCleanuparrOpen]);
 
   const allPaused = downloads.length > 0 && downloads.every((d) => d.status === 'paused');
 
@@ -107,7 +107,8 @@ export function DownloadsDialog({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
+          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-surface-2 hover:bg-surface-3 border border-border flex items-center justify-center text-muted hover:text-ink transition-colors cursor-pointer"
+          aria-label={t('downloads.close')}
           title={t('downloads.close')}
         >
           <span className="material-symbols-rounded text-lg">close</span>

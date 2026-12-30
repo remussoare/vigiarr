@@ -23,6 +23,8 @@ export function openDb(file: string): Db {
     sqlite.exec(`
       UPDATE users SET theme = 'nordic' WHERE theme IN ('perla', 'indigo', 'tesla', 'cristal');
       UPDATE settings SET value = '"nordic"' WHERE key = 'defaultTheme' AND value IN ('"perla"', '"indigo"', '"tesla"', '"cristal"');
+      CREATE INDEX IF NOT EXISTS idx_onvif_events_created_at ON onvif_events(created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_onvif_events_camera_created ON onvif_events(camera_id, created_at DESC);
     `);
   } catch {
     /* ignore */

@@ -627,8 +627,11 @@ export function MediaPage() {
 
       {/* Floating Feedback Toast */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-neutral-900 border border-white/15 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium animate-in fade-in slide-in-from-bottom-2 duration-200">
-          <span className="material-symbols-rounded text-cyan-400 text-base">info</span>
+        <div
+          role="status"
+          className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-[10010] flex items-center gap-2.5 bg-surface border border-border text-ink px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium animate-in fade-in slide-in-from-bottom-2 duration-200"
+        >
+          <span className="material-symbols-rounded text-[var(--accent)] text-base">info</span>
           <span>{toastMessage}</span>
         </div>
       )}

@@ -133,7 +133,7 @@ export function ProjectExplorer({
         <button
           type="button"
           onClick={onToggleOpen}
-          className="kit-btn bg-surface-2 text-ink h-9 w-9 p-0 rounded-full inline-flex items-center justify-center hover:bg-[#e5e5ea]"
+          className="kit-btn bg-surface-2 text-ink h-9 w-9 p-0 rounded-full inline-flex items-center justify-center hover:bg-[var(--surface-2)]"
           title={t('explorer.show')}
         >
           <span className="ms text-[18px]">dock_to_right</span>
@@ -223,7 +223,7 @@ export function ProjectExplorer({
             type="button"
             onClick={() => setCreatePrompt({ type: 'file' })}
             title={t('explorer.newFile')}
-            className="kit-btn bg-surface text-ink h-7 w-7 p-0 rounded-full inline-flex items-center justify-center hover:bg-[#e5e5ea]"
+            className="kit-btn bg-surface text-ink h-7 w-7 p-0 rounded-full inline-flex items-center justify-center hover:bg-[var(--surface-2)]"
           >
             <span className="ms text-[15px]">note_add</span>
           </button>
@@ -231,7 +231,7 @@ export function ProjectExplorer({
             type="button"
             onClick={() => setCreatePrompt({ type: 'dir' })}
             title={t('explorer.newFolder')}
-            className="kit-btn bg-surface text-ink h-7 w-7 p-0 rounded-full inline-flex items-center justify-center hover:bg-[#e5e5ea]"
+            className="kit-btn bg-surface text-ink h-7 w-7 p-0 rounded-full inline-flex items-center justify-center hover:bg-[var(--surface-2)]"
           >
             <span className="ms text-[15px]">create_new_folder</span>
           </button>
@@ -239,7 +239,7 @@ export function ProjectExplorer({
             type="button"
             onClick={onToggleOpen}
             title={t('explorer.hide')}
-            className="kit-btn bg-surface text-muted h-7 w-7 p-0 rounded-full inline-flex items-center justify-center hover:bg-[#e5e5ea]"
+            className="kit-btn bg-surface text-muted h-7 w-7 p-0 rounded-full inline-flex items-center justify-center hover:bg-[var(--surface-2)]"
           >
             <span className="ms text-[15px]">dock_to_right</span>
           </button>

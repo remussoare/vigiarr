@@ -12,7 +12,7 @@ import { sendTelegramDirect } from './telegram.js';
 import { sendNtfy } from './ntfy.js';
 import { getSettings } from '../settings/store.js';
 import { computeDay, detectEnergyMap, energyMap, kwhPrice } from '../casa/energy.js';
-import { createDockerService } from '../server/docker/service.js';
+import { getDockerService } from '../server/docker/service.js';
 import { listUptimeMonitors } from '../server/uptime/monitor.js';
 
 const LAST_SENT_KEY = 'dailySummary.lastSentDate';
@@ -111,7 +111,7 @@ export async function buildDailySummaryText(
   // 3. Docker containers & updates
   if (cfg.includeDocker && deps.docker) {
     try {
-      const dockerSvc = createDockerService({ ...deps, docker: deps.docker });
+      const dockerSvc = getDockerService(deps, deps.docker);
       const res = await dockerSvc.list({ lanHost: '' });
       if (res.available) {
         const visible = res.containers.filter((c) => c.status !== 'hidden');

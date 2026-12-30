@@ -5,6 +5,7 @@ import { evaluateRules } from '../src/rules/evaluator.js';
 import { saveRule } from '../src/rules/store.js';
 import { ruleProblems } from '../src/rules/support.js';
 import { saveNotificationSettings } from '../src/notifications/store.js';
+import { saveSettings } from '../src/settings/store.js';
 import { createFakeHa } from '../src/casa/fake-ha.js';
 import { sunTimes } from '../src/rules/sun.js';
 import fixture from './fixtures/ha-2026-10-16.json' with { type: 'json' };
@@ -52,6 +53,21 @@ describe('Sun', () => {
     s.set(Date.parse('2026-10-18T12:00:00Z'));
     await evaluateRules(s.deps);
     expect(s.sent).toEqual(['noche']);
+  });
+
+  it('falls back to settings.weatherLocation when Home Assistant is not connected', async () => {
+    let now = Date.parse('2026-10-17T22:00:00Z');
+    const sent: string[] = [];
+    const notificationsFetch = (async (_u: string, i: { body: string }) => (sent.push(JSON.parse(i.body).text), new Response('{}'))) as unknown as typeof fetch;
+    const { deps } = await makeApp({ clock: () => now, notificationsFetch });
+    deps.alertsRealtime?.stop();
+    saveNotificationSettings(deps.db, { telegram: { enabled: true, botToken: 't', chatId: '1', minLevel: 'grave' } } as never);
+    saveSettings(deps.db, { weatherLocation: { name: 'Madrid', lat: LAT, lon: LON } });
+    saveRule(deps.db, rule({ id: 'noche-openmeteo', triggers: [{ domain: 'schedule', event: 'interval', intervalSeconds: 60 }], conditions: [{ type: 'sun', operator: '==', value: 'night' }], actions: [{ type: 'telegram', telegram: { message: 'noche-om' } }] }));
+    await evaluateRules(deps);
+    now = Date.parse('2026-10-18T12:00:00Z');
+    await evaluateRules(deps);
+    expect(sent).toEqual(['noche-om']);
   });
 });
 

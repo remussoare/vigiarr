@@ -8,7 +8,7 @@ import { containerAlerts, containerHistory } from '../server/docker/health.js';
 import { METRICS, RANGES, fsGrowth, queryHistory } from '../server/glances/history.js';
 import { createServerMonitor, type ServerMonitor } from '../server/glances/sampler.js';
 import type { DockerPort } from '../server/docker/port.js';
-import { createDockerService } from '../server/docker/service.js';
+import { getDockerService } from '../server/docker/service.js';
 import { DockerBusyError, DockerCallError, DockerConflictError, DockerUnavailableError, NotFoundError, ProtectedError, SelfProtectedError, restartStack, runAction } from '../server/docker/actions.js';
 import type { FastifyReply } from 'fastify';
 import { findContainer } from '../server/docker/actions.js';
@@ -37,7 +37,7 @@ const HistoryQ = z.object({ metric: z.enum(METRICS as [string, ...string[]]), ra
 
 /** /api/server/*: read access for all users with a session (family included). */
 export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monitor: ServerMonitor; docker: DockerPort }) {
-  const docker = createDockerService(deps);
+  const docker = getDockerService(deps);
   const clock = deps.clock ?? Date.now;
   const guards = makeGuards(deps.db, clock);
   app.addHook('preHandler', guards.requireAuth);

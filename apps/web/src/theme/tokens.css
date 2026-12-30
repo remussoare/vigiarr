@@ -302,7 +302,8 @@
 [data-theme='nordic'] nav[data-nav='rail'] button.ms:hover {
   color: #ffffff;
 }
-[data-theme='nordic'] nav[data-nav='rail'] a[to="/cuenta"] {
+[data-theme='nordic'] nav[data-nav='rail'] .rail-account-btn,
+[data-theme='nordic'] nav[data-nav='rail'] a[href="/cuenta"] {
   background: #252b48;
   color: #ffffff;
 }
@@ -501,7 +502,8 @@
 [data-theme='soft-ui'] nav[data-nav='rail'] button.ms:hover {
   color: #ffffff;
 }
-[data-theme='soft-ui'] nav[data-nav='rail'] a[to="/cuenta"] {
+[data-theme='soft-ui'] nav[data-nav='rail'] .rail-account-btn,
+[data-theme='soft-ui'] nav[data-nav='rail'] a[href="/cuenta"] {
   background: rgba(255, 255, 255, 0.18);
   color: #ffffff;
 }
@@ -622,7 +624,8 @@ body {
   background-image: var(--dots);
   background-size: 22px 22px;
 }
-.ms {
+.ms,
+.material-symbols-rounded {
   font-family: 'Material Symbols Rounded';
   font-weight: 400;
   font-style: normal;
@@ -801,7 +804,7 @@ body {
 .c-tab.c-tab-pri { background: var(--selected-bg); color: var(--selected-ink); border-color: transparent; font-weight: 600; }
 .c-tab.c-tab-dan { color: var(--error); }
 .c-mi { font-size: 14px; color: var(--ink-2); }
-.c-title { font-size: 30px; font-weight: 700; }
+.c-title { font-size: 20px; font-weight: 700; }
 @media (max-width: 767px) {
   .c-btn.c-qa { flex-direction: column; padding: 8px 0 6px; border-radius: 14px; font-size: 10.5px; gap: 4px; white-space: nowrap; }
   .c-btn.c-qa .ms { font-size: 20px; }

@@ -24,12 +24,23 @@ function runnerOf(deps: Deps): ComposeRunner {
   return deps.compose;
 }
 
-function withLock<T>(deps: Deps, name: string, fn: () => Promise<T>): Promise<T> {
+async function withLock<T>(deps: Deps, name: string, fn: () => Promise<T>): Promise<T> {
   const locks = deps.dockerLocks ?? new Set<string>();
   const key = lockKey(name);
   if (locks.has(key)) throw new DockerBusyError();
   locks.add(key);
-  return fn().finally(() => locks.delete(key));
+  try {
+    if (deps.docker) {
+      const containers = await deps.docker.listContainers().catch(() => []);
+      const busyMember = containers.some(
+        (c) => c.Labels?.['com.docker.compose.project'] === name && locks.has((c.Names[0] ?? c.Id).replace(/^\//, '')),
+      );
+      if (busyMember) throw new DockerBusyError();
+    }
+    return await fn();
+  } finally {
+    locks.delete(key);
+  }
 }
 
 export interface SaveItem {

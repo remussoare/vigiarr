@@ -248,10 +248,27 @@ export async function adminCasaRoutes(app: FastifyInstance, deps: AppDeps) {
     }
   });
 
+  const sameCameraHost = (uri: string | null | undefined, host: string): boolean => {
+    if (!uri) return true;
+    try {
+      const u = new URL(uri);
+      return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.toLowerCase() === host.toLowerCase();
+    } catch {
+      return false;
+    }
+  };
+
   app.post('/casa/onvif', async (req, reply) => {
     const b = OnvifSaveBody.safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid_body' });
     let data = { ...b.data };
+    if (
+      !sameCameraHost(data.snapshotUri, data.host) ||
+      !sameCameraHost(data.ptzUri, data.host) ||
+      !sameCameraHost(data.eventsUri, data.host)
+    ) {
+      return reply.code(400).send({ error: 'invalid_body' });
+    }
     if (!data.rtspMain) {
       try {
         const probed = await probeOnvifCamera(
@@ -271,16 +288,6 @@ export async function adminCasaRoutes(app: FastifyInstance, deps: AppDeps) {
     publishCasa();
     return cam;
   });
-
-  const sameCameraHost = (uri: string | null | undefined, host: string): boolean => {
-    if (!uri) return true;
-    try {
-      const u = new URL(uri);
-      return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.toLowerCase() === host.toLowerCase();
-    } catch {
-      return false;
-    }
-  };
 
   app.put('/casa/onvif/:id', async (req, reply) => {
     const { id } = req.params as { id: string };

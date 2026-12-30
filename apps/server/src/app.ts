@@ -37,6 +37,7 @@ import { startCasaRealtime, startEnergyPublisher } from './casa/service.js';
 import { createServerMonitor, type ServerMonitor } from './server/glances/sampler.js';
 import type { DockerPort } from './server/docker/port.js';
 import { DockerodePort } from './server/docker/dockerode.js';
+import { getDockerService, type DockerService } from './server/docker/service.js';
 import { createIconStore, type IconStore } from './server/docker/icons.js';
 import type { PanelActions } from './server/docker/watcher.js';
 import { createHub, type Hub } from './realtime/hub.js';
@@ -49,6 +50,7 @@ import type { IMediaService } from './media/types.js';
 import type { HaPort } from './casa/ha-types.js';
 import type { Go2RtcPort } from './casa/go2rtc.js';
 import { createOnvifMotionWatcher, type OnvifMotionPort } from './casa/onvif-motion.js';
+import { stopAllOnvifRecordings } from './casa/onvif-events.js';
 
 const ADMIN_ROUTES = new WeakMap<FastifyInstance, { method: string; url: string }[]>();
 /** Routes registered under /api/admin (to check that all of them require admin). */
@@ -70,6 +72,8 @@ export interface AppDeps {
   webRoot?: string;
   monitor?: ServerMonitor;
   docker?: DockerPort;
+  /** Shared Docker service instance (single stats/inspect cache across routes, watcher, alerts & sampler). */
+  dockerService?: DockerService;
   /** Demo mode (VIGIARR_FAKE_DOCKER): simulated Docker, Glances and Home Assistant. */
   demo?: boolean;
   /** Container icon store (catalog + local download). */
@@ -178,6 +182,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.monitor ??= createServerMonitor(deps);
   deps.docker ??= new DockerodePort();
   deps.icons ??= createIconStore({ dataDir: deps.config.dataDir, fetchImpl: deps.iconFetch, offline: deps.config.offline });
+  deps.dockerService = getDockerService(deps, deps.docker);
   deps.panelActions ??= new Map();
   deps.dockerLocks ??= new Set();
   deps.compose ??= realComposeRunner;
@@ -194,6 +199,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     deps.mediaWatcher?.stop();
     deps.alertsRealtime?.stop();
     deps.onvifMotion?.stop();
+    stopAllOnvifRecordings();
     stopCasa();
     stopButtons();
     stopDeployPoller();

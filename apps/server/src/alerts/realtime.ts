@@ -72,22 +72,36 @@ export function startAlertsRealtime(
       forgetDismissedAlerts(deps.db, resolved);
       for (const id of resolved) missingSince.delete(id);
     }
+    const publishAlerts = (visible: AlertsSummary) => {
+      if (!deps.hub?.hasSubscribers('alerts')) return;
+      const json = JSON.stringify(visible);
+      if (json === lastPublished) return;
+      lastPublished = json;
+      const hasQuickActions = visible.alerts.some((a) => a.quickAction !== undefined);
+      if (!hasQuickActions) {
+        deps.hub.publish('alerts', visible);
+        return;
+      }
+      if (deps.hub.hasSubscribers('alerts', 'admin')) {
+        deps.hub.publish('alerts', visible, 'admin');
+      }
+      if (deps.hub.hasSubscribers('alerts', 'family')) {
+        const sanitized: AlertsSummary = {
+          ...visible,
+          alerts: visible.alerts.map(({ quickAction: _q, ...a }) => a),
+        };
+        deps.hub.publish('alerts', sanitized, 'family');
+      }
+    };
+
     const visible = withoutDismissed(full, dismissed);
     // Only if something changes: the full summary every 5 s forced the page to repaint for no reason.
-    const json = JSON.stringify(visible);
-    if (deps.hub?.hasSubscribers('alerts') && json !== lastPublished) {
-      lastPublished = json;
-      deps.hub.publish('alerts', visible);
-    }
+    publishAlerts(visible);
     await dispatchAlerts(deps, full.alerts, { silenced: dismissed }).catch(() => undefined);
     const enrichedFull = withNotifiedChannels(full);
     latestSummary = enrichedFull;
     const afterVisible = withoutDismissed(enrichedFull, dismissed);
-    const afterJson = JSON.stringify(afterVisible);
-    if (deps.hub?.hasSubscribers('alerts') && afterJson !== lastPublished) {
-      lastPublished = afterJson;
-      deps.hub.publish('alerts', afterVisible);
-    }
+    publishAlerts(afterVisible);
     return visible;
   };
 

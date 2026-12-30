@@ -76,23 +76,23 @@ interface RadarrMovie {
   };
 }
 
-function resolvePoster(images?: RadarrMovieImage[], baseUrl = '', apiKey = ''): string {
+export function resolveRadarrPoster(images?: RadarrMovieImage[]): string {
   if (!images || images.length === 0) return '';
   const poster = images.find((img) => img.coverType === 'poster') || images[0];
   if (!poster) return '';
   if (poster.remoteUrl && poster.remoteUrl.startsWith('https://')) {
     return poster.remoteUrl;
   }
-  if (poster.url && poster.url.startsWith('/MediaCover/')) {
-    return `/api/media/poster/radarr?path=${encodeURIComponent(poster.url)}`;
-  }
-  if (poster.remoteUrl && poster.remoteUrl.startsWith('http')) {
-    return poster.remoteUrl;
-  }
   if (poster.url) {
-    const cleanBase = cleanUrl(baseUrl);
-    const sep = poster.url.includes('?') ? '&' : '?';
-    return `${cleanBase}${poster.url}${apiKey ? `${sep}apikey=${apiKey}` : ''}`;
+    const cleanPath = poster.url.split(/[?#]/)[0];
+    const idx = cleanPath.indexOf('/MediaCover/');
+    if (idx >= 0) {
+      const mediaCoverPath = cleanPath.slice(idx);
+      return `/api/media/poster/radarr?path=${encodeURIComponent(mediaCoverPath)}`;
+    }
+  }
+  if (poster.remoteUrl && (poster.remoteUrl.startsWith('http://') || poster.remoteUrl.startsWith('https://'))) {
+    return poster.remoteUrl;
   }
   return '';
 }
@@ -213,7 +213,7 @@ export async function fetchRadarrCalendar(
       airDate,
       dayLabel: formatDayLabel(airDate),
       isToday: isTodayDate(airDate),
-      thumb: resolvePoster(m.images, conn.url, conn.apiKey ?? ''),
+      thumb: resolveRadarrPoster(m.images),
       client: 'radarr' as const,
       inLibrary: Boolean(m.hasFile),
     };
@@ -271,7 +271,7 @@ export async function fetchRadarrMovies(
       title: m.title,
       year: m.year || 0,
       type: 'movie' as const,
-      poster: resolvePoster(m.images, conn.url, conn.apiKey ?? ''),
+      poster: resolveRadarrPoster(m.images),
       rating: m.ratings?.tmdb?.value ?? m.ratings?.imdb?.value ?? 0,
       isWatched: false,
       hasFile: Boolean(m.hasFile),

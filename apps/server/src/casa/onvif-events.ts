@@ -1,6 +1,6 @@
 import { createWriteStream, existsSync, mkdirSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt } from 'drizzle-orm';
 import type { AppDeps } from '../app.js';
 import type { Db } from '../db/index.js';
 import { onvifEvents } from '../db/schema.js';
@@ -29,7 +29,19 @@ const CLIP_FALLBACK_MS = 15_000;
 const CLIP_MAX_BYTES = 45 * 1024 * 1024;
 
 const lastRecordedAt = new Map<string, number>();
-const activeRecordings = new Set<string>();
+const activeRecordings = new Map<string, AbortController>();
+
+/** Aborts all active ONVIF background MP4 recordings cleanly (e.g. during server shutdown). */
+export function stopAllOnvifRecordings(): void {
+  for (const ac of activeRecordings.values()) {
+    try {
+      ac.abort();
+    } catch {
+      /* ignore */
+    }
+  }
+  activeRecordings.clear();
+}
 
 export function eventsDir(dataDir: string): string {
   return join(dataDir, 'camera-events');
@@ -126,19 +138,41 @@ export function pruneOldOnvifEvents(db: Db, dataDir: string, now = Date.now()): 
     const days = s.onvifEventsRetentionDays ?? 7;
     const maxEvents = s.onvifEventsMaxCount ?? MAX_EVENTS;
     const cutoff = now - days * 24 * 60 * 60 * 1000;
-    const old = db.select().from(onvifEvents).where(lt(onvifEvents.createdAt, cutoff)).all();
-    for (const r of old) {
-      removeFileQuiet(safeFile(dataDir, r.photoFile));
-      removeFileQuiet(safeFile(dataDir, r.clipFile));
-      db.delete(onvifEvents).where(eq(onvifEvents.id, r.id)).run();
-    }
-    const all = db.select().from(onvifEvents).orderBy(desc(onvifEvents.createdAt)).all();
-    if (all.length > maxEvents) {
-      for (const r of all.slice(maxEvents)) {
+
+    const deleteIdsInChunks = (ids: number[]) => {
+      if (ids.length === 0) return;
+      db.$client.transaction(() => {
+        for (let i = 0; i < ids.length; i += 400) {
+          db.delete(onvifEvents).where(inArray(onvifEvents.id, ids.slice(i, i + 400))).run();
+        }
+      })();
+    };
+
+    const old = db
+      .select({ id: onvifEvents.id, photoFile: onvifEvents.photoFile, clipFile: onvifEvents.clipFile })
+      .from(onvifEvents)
+      .where(lt(onvifEvents.createdAt, cutoff))
+      .all();
+    if (old.length > 0) {
+      for (const r of old) {
         removeFileQuiet(safeFile(dataDir, r.photoFile));
         removeFileQuiet(safeFile(dataDir, r.clipFile));
-        db.delete(onvifEvents).where(eq(onvifEvents.id, r.id)).run();
       }
+      deleteIdsInChunks(old.map((r) => r.id));
+    }
+
+    const all = db
+      .select({ id: onvifEvents.id, photoFile: onvifEvents.photoFile, clipFile: onvifEvents.clipFile })
+      .from(onvifEvents)
+      .orderBy(desc(onvifEvents.createdAt), desc(onvifEvents.id))
+      .all();
+    if (all.length > maxEvents) {
+      const excess = all.slice(maxEvents);
+      for (const r of excess) {
+        removeFileQuiet(safeFile(dataDir, r.photoFile));
+        removeFileQuiet(safeFile(dataDir, r.clipFile));
+      }
+      deleteIdsInChunks(excess.map((r) => r.id));
     }
   } catch {
     /* ignore */
@@ -215,9 +249,9 @@ export async function recordOnvifEvent(
   // 2. Record dynamic MP4 clip via go2rtc in background (non-blocking) unless disabled in settings
   const recordClip = getSettings(deps.db).onvifEventsRecordClip !== false;
   if (recordClip && deps.go2rtc && cam.rtspMain) {
-    activeRecordings.add(cam.id);
+    const ac = new AbortController();
+    activeRecordings.set(cam.id, ac);
     void (async () => {
-      const ac = new AbortController();
       const startedAt = Date.now();
       let inactiveSince: number | null = null;
       const isActive = opts.isMotionActive;
@@ -293,7 +327,7 @@ export async function recordOnvifEvent(
       } finally {
         clearTimeout(maxTimer);
         if (pollTimer) clearInterval(pollTimer);
-        activeRecordings.delete(cam.id);
+        if (activeRecordings.get(cam.id) === ac) activeRecordings.delete(cam.id);
         lastRecordedAt.set(cam.id, (deps.clock ?? Date.now)());
       }
     })();

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { CalendarItem } from '@vigiarr/shared';
@@ -13,7 +13,7 @@ function getCalendarStatus(item: CalendarItem): { labelKey: string; className: s
   if (item.inLibrary) {
     return {
       labelKey: 'calendar.status.inLibrary',
-      className: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25',
+      className: 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25',
     };
   }
   const airTime = new Date(item.airDate).getTime();
@@ -22,12 +22,12 @@ function getCalendarStatus(item: CalendarItem): { labelKey: string; className: s
   if (isPast) {
     return {
       labelKey: 'calendar.status.aired',
-      className: 'bg-amber-500/15 text-amber-400 border border-amber-500/25',
+      className: 'bg-amber-500/15 text-amber-500 border border-amber-500/25',
     };
   }
   return {
     labelKey: 'calendar.status.upcoming',
-    className: 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/25',
+    className: 'bg-cyan-500/15 text-cyan-500 border border-cyan-500/25',
   };
 }
 
@@ -64,9 +64,25 @@ export function FullCalendarModal({
     return true;
   });
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const modalContent = (
-    <div className="fixed inset-0 z-[9998] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl bg-surface text-ink border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+    <div
+      className="fixed inset-0 z-[9998] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('calendar.fullTitle')}
+        className="relative w-full max-w-3xl bg-surface text-ink border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+      >
         {/* Header */}
         <div className="p-5 border-b border-border flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">

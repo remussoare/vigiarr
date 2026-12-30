@@ -157,6 +157,12 @@ export async function getContainerMounts(docker: DockerPort, containerName: stri
   return { running: !!inspect.State.Running, mounts };
 }
 
+const SYMLINK_GUARD =
+  'rp() { realpath "$1" 2>/dev/null || readlink -f "$1" 2>/dev/null || return 1; }; ' +
+  'root="$(rp "$2")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
+  'tgt="$(rp "$1")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
+  'case "$tgt" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac; ';
+
 /**
  * Lists files and folders directly inside a container's mounted volume path.
  * Uses pure POSIX shell (compatible with Alpine/BusyBox, Debian, Ubuntu).
@@ -171,8 +177,9 @@ export async function listVolumeDir(
   const { absPath, relPath: normRel } = resolveInsideMount(mount!.target, relPath);
 
   const script = [
-    'dir="$1"',
-    '[ -d "$dir" ] || { echo "__NOT_DIR__" >&2; exit 2; }',
+    '[ -d "$1" ] || { echo "__NOT_DIR__" >&2; exit 2; }',
+    SYMLINK_GUARD,
+    'dir="$tgt"',
     'for f in "$dir"/* "$dir"/.[!.]* "$dir"/..?*; do',
     '  [ -e "$f" ] || [ -L "$f" ] || continue',
     '  name=$(basename "$f")',
@@ -183,8 +190,9 @@ export async function listVolumeDir(
     'done',
   ].join('\n');
 
-  const { stdout, stderr } = await execCapture(docker, inspect.Id, ['sh', '-c', script, '--', absPath]);
+  const { stdout, stderr } = await execCapture(docker, inspect.Id, ['sh', '-c', script, '--', absPath, mount!.target]);
   const errStr = stderr.toString('utf8');
+  if (errStr.includes('__SYMLINK_ESCAPE__')) throw new VolumeFileError('invalid_path');
   if (errStr.includes('__NOT_DIR__')) throw new VolumeFileError('not_found');
 
   const entries: VolumeFileEntry[] = [];
@@ -213,11 +221,6 @@ export async function listVolumeDir(
   return { mount: mount!, path: normRel, entries };
 }
 
-const SYMLINK_GUARD =
-  'rp() { realpath "$1" 2>/dev/null || readlink -f "$1" 2>/dev/null || printf "%s" "$1"; }; ' +
-  'root="$(rp "$2")"; tgt="$(rp "$1")"; ' +
-  'case "$tgt" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac; ';
-
 /** Reads a text file (up to 512 KB) inside a container's mounted volume. */
 export async function readVolumeFile(
   docker: DockerPort,
@@ -229,7 +232,7 @@ export async function readVolumeFile(
   const { absPath, relPath: normRel } = resolveInsideMount(mount!.target, relPath);
   if (!normRel) throw new VolumeFileError('invalid_path');
 
-  const sizeScript = `${SYMLINK_GUARD}f="$tgt"; [ -f "$f" ] || { echo "__NOT_FILE__" >&2; exit 2; }; wc -c < "$f" | tr -d " "`;
+  const sizeScript = `[ -e "$1" ] || [ -L "$1" ] || { echo "__NOT_FILE__" >&2; exit 2; }; ${SYMLINK_GUARD}f="$tgt"; [ -f "$f" ] || { echo "__NOT_FILE__" >&2; exit 2; }; wc -c < "$f" | tr -d " "`;
   const szRes = await execCapture(docker, inspect.Id, ['sh', '-c', sizeScript, '--', absPath, mount!.target]);
   const szErr = szRes.stderr.toString('utf8');
   if (szErr.includes('__SYMLINK_ESCAPE__')) throw new VolumeFileError('invalid_path');
@@ -264,10 +267,12 @@ export async function writeVolumeFile(
   if (buf.length > MAX_VOLUME_FILE_BYTES) throw new VolumeFileError('file_too_large');
 
   const script =
-    'rp() { realpath "$1" 2>/dev/null || readlink -f "$1" 2>/dev/null || printf "%s" "$1"; }; ' +
-    'root="$(rp "$2")"; f="$1"; d="$(dirname "$f")"; mkdir -p "$d" || exit 1; ' +
-    'rd="$(rp "$d")"; case "$rd" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac; ' +
-    'if [ -L "$f" ]; then rf="$(rp "$f")"; case "$rf" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac; fi; ' +
+    'rp() { realpath "$1" 2>/dev/null || readlink -f "$1" 2>/dev/null || return 1; }; ' +
+    'root="$(rp "$2")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
+    'f="$1"; d="$(dirname "$f")"; mkdir -p "$d" || exit 1; ' +
+    'rd="$(rp "$d")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
+    'case "$rd" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac; ' +
+    'if [ -L "$f" ]; then echo "__SYMLINK_ESCAPE__" >&2; exit 3; fi; ' +
     'cat > "$f"';
   const { stderr } = await execCapture(docker, inspect.Id, ['sh', '-c', script, '--', absPath, mount!.target], buf);
   const errText = stderr.toString('utf8').trim();
@@ -289,9 +294,11 @@ export async function mkdirVolumeDir(
   const { absPath, relPath: normRel } = resolveInsideMount(mount!.target, relPath);
   if (!normRel) throw new VolumeFileError('invalid_path');
   const script =
-    'rp() { realpath "$1" 2>/dev/null || readlink -f "$1" 2>/dev/null || printf "%s" "$1"; }; ' +
-    'root="$(rp "$2")"; mkdir -p "$1" || exit 1; ' +
-    'rt="$(rp "$1")"; case "$rt" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac';
+    'rp() { realpath "$1" 2>/dev/null || readlink -f "$1" 2>/dev/null || return 1; }; ' +
+    'root="$(rp "$2")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
+    'mkdir -p "$1" || exit 1; ' +
+    'rt="$(rp "$1")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
+    'case "$rt" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac';
   const { stderr } = await execCapture(docker, inspect.Id, ['sh', '-c', script, '--', absPath, mount!.target]);
   const errText = stderr.toString('utf8').trim();
   if (errText.includes('__SYMLINK_ESCAPE__')) throw new VolumeFileError('invalid_path');
@@ -310,8 +317,9 @@ export async function deleteVolumeEntry(
   const { absPath, relPath: normRel } = resolveInsideMount(mount!.target, relPath);
   if (!normRel) throw new VolumeFileError('invalid_path');
   const script =
-    'rp() { realpath "$1" 2>/dev/null || readlink -f "$1" 2>/dev/null || printf "%s" "$1"; }; ' +
-    'root="$(rp "$2")"; d="$(rp "$(dirname "$1")")"; ' +
+    'rp() { realpath "$1" 2>/dev/null || readlink -f "$1" 2>/dev/null || return 1; }; ' +
+    'root="$(rp "$2")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
+    'd="$(rp "$(dirname "$1")")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
     'case "$d" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac; ' +
     'rm -rf "$1"';
   const { stderr } = await execCapture(docker, inspect.Id, ['sh', '-c', script, '--', absPath, mount!.target]);

@@ -3,6 +3,7 @@ import type { Db } from '../db/index.js';
 import { loginAttempts } from '../db/schema.js';
 
 export const MAX_FAILURES = 5;
+export const IP_MAX_FAILURES = 30;
 export const WINDOW_MS = 15 * 60 * 1000;
 /** Per-user limit for attempts from outside the home network, whatever the IP. */
 export const USER_MAX_FAILURES = 20;

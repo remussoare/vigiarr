@@ -3,10 +3,11 @@ import { decorateAlerts } from '../botones/press.js';
 import type { AppDeps } from '../app.js';
 import { getTimeFired, listRules, markTimeFired, recordRuleTrigger } from './store.js';
 import { casaState } from '../casa/service.js';
-import { createDockerService } from '../server/docker/service.js';
+import { getDockerService } from '../server/docker/service.js';
 import { isCrashed } from '../server/docker/manual-stops.js';
 import { globalVars, mediaExtraVars, hhmmOf, isoWeekday, stateLabelEs } from './labels.js';
 import { homeLocation, sunTimes } from './sun.js';
+import { getSettings } from '../settings/store.js';
 import { CLEANUPARR_EVENTS, EVENT_TTL_MS, intervalSecondsOf, isEventTrigger, isTime, minutesOf, ruleProblems, usesTransition } from './support.js';
 import { describeReasons, diffCleanuparr, hasReading, type CleanuparrBase, type CleanuparrChanges } from '../media/cleanuparr-watch.js';
 import { interpolate, runRuleAction } from './actions.js';
@@ -145,7 +146,7 @@ async function evaluateNow(deps: AppDeps, ctx: RulesContext): Promise<AlertItem[
   const zoneNames = new Map((casa?.floors ?? []).flatMap((f) => f.zones.map((z) => [z.id, z.name] as const)));
   const hora = hhmmOf(now);
   const rawStates = deps.ha?.snapshot().states;
-  const home = homeLocation(rawStates);
+  const home = homeLocation(rawStates, getSettings(deps.db).weatherLocation);
   /** Time (ms) of today's sunrise or sunset (server day) at home; null if it is unknown where home is. */
   const sunToday = (ev: 'sunrise' | 'sunset'): number | null => {
     if (!home) return null;
@@ -180,7 +181,7 @@ async function evaluateNow(deps: AppDeps, ctx: RulesContext): Promise<AlertItem[
   // Containers: those of the alerts engine or, if there are Docker rules, requested once
   let containers = ctx.containers;
   if (!containers && deps.docker && rules.some((r) => r.triggers.some((t) => t.domain === 'docker'))) {
-    const r = await createDockerService({ ...deps, docker: deps.docker }).list({ lanHost: '', refreshStats: false }).catch(() => null);
+    const r = await getDockerService(deps, deps.docker).list({ lanHost: '', refreshStats: false }).catch(() => null);
     containers = r?.available ? r.containers : [];
   }
 

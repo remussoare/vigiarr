@@ -67,7 +67,8 @@
     "title": "Aún no hay casa conectada",
     "adminNote": "Cuando esté conectado, aquí verás tus habitaciones, la energía y las cámaras.",
     "connect": "Conecta Home Assistant en Ajustes › Conexiones",
-    "askAdmin": "Pídele al administrador que conecte Home Assistant."
+    "askAdmin": "Pídele al administrador que conecte Home Assistant.",
+    "dismiss": "Ocultar aviso"
   },
   "presence": {
     "atHome": "{{name}} · en casa",

@@ -408,7 +408,7 @@ export function ProjectGitDeployModal({
             </div>
 
             {pollMode === 'watch' && (
-              <label className="text-xs flex items-center gap-2">
+              <label className="text-xs flex flex-wrap items-center gap-2">
                 <span className="text-muted">{t('detail.git.polling.customMinutes')}</span>
                 <input
                   type="number"
@@ -423,7 +423,7 @@ export function ProjectGitDeployModal({
               </label>
             )}
             {pollMode === 'scheduled' && (
-              <label className="text-xs flex items-center gap-2">
+              <label className="text-xs flex flex-wrap items-center gap-2">
                 <span className="text-muted">{t('detail.git.polling.customHours')}</span>
                 <input
                   type="number"
@@ -465,8 +465,8 @@ export function ProjectGitDeployModal({
                     {t('detail.git.webhook.lanWarning')}
                   </div>
                 )}
-                <div className="flex items-center gap-2">
-                  <span className="text-muted w-16 shrink-0">URL</span>
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                  <span className="text-muted w-full sm:w-16 shrink-0">URL</span>
                   <code className="flex-1 min-w-0 truncate bg-surface border border-border rounded-lg px-2.5 py-1.5 font-mono text-[11px]">
                     {webhookUrl}
                   </code>
@@ -474,44 +474,46 @@ export function ProjectGitDeployModal({
                     {copied === 'url' ? t('detail.git.copied') : t('detail.git.copy')}
                   </Button>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-muted w-16 shrink-0">{t('detail.git.webhook.secret')}</span>
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                  <span className="text-muted w-full sm:w-16 shrink-0">{t('detail.git.webhook.secret')}</span>
                   <code className="flex-1 min-w-0 truncate bg-surface border border-border rounded-lg px-2.5 py-1.5 font-mono text-[11px]">
                     {showSecret ? cfg.webhookSecret : '••••••••••••••••••••••••'}
                   </code>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setShowSecret((v) => !v)}
-                    aria-label={showSecret ? 'Hide' : 'Show'}
-                  >
-                    <span aria-hidden className="ms text-[16px]">{showSecret ? 'visibility_off' : 'visibility'}</span>
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => copyText(cfg.webhookSecret, 'secret')}>
-                    {copied === 'secret' ? t('detail.git.copied') : t('detail.git.copy')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled={rotateSecret.isPending}
-                    onClick={() =>
-                      ask({
-                        title: t('detail.git.webhook.rotateTitle'),
-                        message: t('detail.git.webhook.rotateConfirm'),
-                        confirmLabel: t('detail.git.webhook.rotateTitle'),
-                        danger: true,
-                        run: () => rotateSecret.mutate(),
-                      })
-                    }
-                    title={t('detail.git.webhook.rotateTitle')}
-                  >
-                    <span aria-hidden className="ms text-[16px]">refresh</span>
-                  </Button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setShowSecret((v) => !v)}
+                      aria-label={showSecret ? t('detail.git.webhook.hideSecret') : t('detail.git.webhook.showSecret')}
+                    >
+                      <span aria-hidden className="ms text-[16px]">{showSecret ? 'visibility_off' : 'visibility'}</span>
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => copyText(cfg.webhookSecret, 'secret')}>
+                      {copied === 'secret' ? t('detail.git.copied') : t('detail.git.copy')}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={rotateSecret.isPending}
+                      onClick={() =>
+                        ask({
+                          title: t('detail.git.webhook.rotateTitle'),
+                          message: t('detail.git.webhook.rotateConfirm'),
+                          confirmLabel: t('detail.git.webhook.rotateTitle'),
+                          danger: true,
+                          run: () => rotateSecret.mutate(),
+                        })
+                      }
+                      title={t('detail.git.webhook.rotateTitle')}
+                    >
+                      <span aria-hidden className="ms text-[16px]">refresh</span>
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-muted w-16 shrink-0">CI curl</span>
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                  <span className="text-muted w-full sm:w-16 shrink-0">CI curl</span>
                   <code className="flex-1 min-w-0 truncate bg-surface border border-border rounded-lg px-2.5 py-1.5 font-mono text-[11px]">
                     {curlSnippet}
                   </code>

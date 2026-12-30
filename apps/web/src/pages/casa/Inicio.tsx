@@ -20,6 +20,7 @@ import { hasControls, lightsPhrase, litCount, zoneDevices } from './summary';
 import type { CasaState } from './types';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api';
+import { useFeatures } from '../../ui/features';
 import { useMediaOverview, useMediaQueueLive, useMediaMutations } from '../../media/useMedia';
 import { DownloadsPill, DownloadsDialog } from '../../media/components/DownloadsPill';
 import { MediaCard } from '../../media/components/MediaCard';
@@ -323,6 +324,23 @@ export function Inicio({ user }: { user: PublicUser }) {
   const day = useEnergyDay(!!connected);
   const { lightsOff } = useCasaActions();
   const [open, setOpen] = useState<string | null>(null);
+  const DISMISS_EMPTY_KEY = 'vigiarr.home.dismissEmptyCasa';
+  const [emptyDismissed, setEmptyDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(DISMISS_EMPTY_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const dismissEmptyCasa = () => {
+    setEmptyDismissed(true);
+    try {
+      localStorage.setItem(DISMISS_EMPTY_KEY, '1');
+    } catch {
+      /* ignore */
+    }
+  };
+  const features = useFeatures();
   const down = state?.status === 'down' || state?.status === 'connecting';
   const openZone = state && open ? state.floors.flatMap((f) => f.zones.map((z) => ({ z, f })) ).find((x) => x.z.id === open) : undefined;
 
@@ -428,6 +446,7 @@ export function Inicio({ user }: { user: PublicUser }) {
   const hasCameras = !!connected && Object.values(state?.devices ?? {}).some((d) => d.kind === 'camera');
   const hasCenterCol = hasCameras || (mediaView === 'debajo-camaras' && recentItems.length > 0);
   const hasSideCol = showServerSummary || (mediaView === 'vertical' && (overviewPending || recentItems.length > 0));
+  const showUnsetDownloads = downloads.length > 0 || Boolean(overview) || features?.multimedia === true;
 
   return (
     <CasaScope>
@@ -437,7 +456,7 @@ export function Inicio({ user }: { user: PublicUser }) {
             {renderHeading()}
             <p>{longDate()}</p>
           </div>
-          {connected && (
+          {connected ? (
             <div className="hd-sys-right">
               {showServerBar && <ServerContainersBar inline />}
               <DownloadsPill
@@ -447,6 +466,20 @@ export function Inicio({ user }: { user: PublicUser }) {
               <span className="hd-sep" aria-hidden="true" />
               <Presence people={state!.people} />
             </div>
+          ) : (
+            state?.status === 'unset' && (activeWeather || showUnsetDownloads) && (
+              <div className="hd-sys-right">
+                {activeWeather && (
+                  <Weather w={activeWeather} compact onClick={() => setIsWeatherOpen(true)} />
+                )}
+                {showUnsetDownloads && (
+                  <DownloadsPill
+                    downloads={downloads}
+                    onClick={() => setIsDownloadsOpen(true)}
+                  />
+                )}
+              </div>
+            )
           )}
         </header>
       ) : (
@@ -460,7 +493,7 @@ export function Inicio({ user }: { user: PublicUser }) {
               <Weather
                 w={activeWeather}
                 compact
-                className={headerLayout === 'estado' ? '' : 'wx-mobile-hero'}
+                className={headerLayout === 'estado' || !connected ? '' : 'wx-mobile-hero'}
                 onClick={() => setIsWeatherOpen(true)}
               />
             )}
@@ -475,16 +508,33 @@ export function Inicio({ user }: { user: PublicUser }) {
               <Presence people={state!.people} />
             </div>
           )}
+          {!connected && state?.status === 'unset' && showUnsetDownloads && (
+            <div className="hd-presence">
+              <DownloadsPill
+                downloads={downloads}
+                onClick={() => setIsDownloadsOpen(true)}
+              />
+            </div>
+          )}
         </header>
       )}
 
       {loading && !state && <p className="zlabel" role="status">{t('loading')}</p>}
       {state && state.status === 'unset' && (
         <div className="flex flex-col gap-4">
-          <EmptyCasa admin={user.role === 'admin'} />
+          {!emptyDismissed && <EmptyCasa admin={user.role === 'admin'} onDismiss={dismissEmptyCasa} />}
           {showServerBar && <ServerContainersBar inline={false} />}
-          {recentItems.length > 0 && (
-            <RecentMediaStrip items={recentItems} onSelectItem={setSelectedMedia} />
+          {showServerSummary ? (
+            <div className="flex flex-col gap-4">
+              <ServerContainersSummary />
+              {recentItems.length > 0 && (
+                <RecentMediaStrip items={recentItems} onSelectItem={setSelectedMedia} />
+              )}
+            </div>
+          ) : (
+            recentItems.length > 0 && (
+              <RecentMediaStrip items={recentItems} onSelectItem={setSelectedMedia} />
+            )
           )}
         </div>
       )}
@@ -604,56 +654,56 @@ export function Inicio({ user }: { user: PublicUser }) {
           )}
 
           {openZone && <RoomDialog state={state} zone={openZone.z} floorName={openZone.f.name} onClose={() => setOpen(null)} />}
-
-          {isWeatherOpen && activeWeather && (
-            <WeatherDialog
-              w={activeWeather}
-              onClose={() => setIsWeatherOpen(false)}
-            />
-          )}
-
-          {isDownloadsOpen && (
-            <DownloadsDialog
-              downloads={downloads}
-              cleanuparr={overview?.cleanuparr}
-              onClose={() => setIsDownloadsOpen(false)}
-            />
-          )}
-
-          {selectedMedia && (
-            <MediaDetailModal
-              item={selectedMedia}
-              onPlay={handlePlay}
-              onToggleWatched={handleToggleWatched}
-              onDelete={() => setDeleteTargetItem(selectedMedia)}
-              onClose={() => setSelectedMedia(null)}
-            />
-          )}
-
-          {deleteTargetItem && (
-            <DeleteMediaConfirmModal
-              item={deleteTargetItem}
-              isDeleting={mutations.deleteLibraryMutation.isPending}
-              onCancel={() => setDeleteTargetItem(null)}
-              onConfirm={(options) => {
-                mutations.deleteLibraryMutation.mutate(
-                  {
-                    id: deleteTargetItem.id,
-                    deleteFiles: options.deleteFiles,
-                    deleteSeries: options.deleteSeries,
-                    title: deleteTargetItem.title,
-                  },
-                  {
-                    onSuccess: () => {
-                      if (selectedMedia?.id === deleteTargetItem.id) setSelectedMedia(null);
-                      setDeleteTargetItem(null);
-                    },
-                  },
-                );
-              }}
-            />
-          )}
         </>
+      )}
+
+      {isWeatherOpen && activeWeather && (
+        <WeatherDialog
+          w={activeWeather}
+          onClose={() => setIsWeatherOpen(false)}
+        />
+      )}
+
+      {isDownloadsOpen && (
+        <DownloadsDialog
+          downloads={downloads}
+          cleanuparr={overview?.cleanuparr}
+          onClose={() => setIsDownloadsOpen(false)}
+        />
+      )}
+
+      {selectedMedia && (
+        <MediaDetailModal
+          item={selectedMedia}
+          onPlay={handlePlay}
+          onToggleWatched={handleToggleWatched}
+          onDelete={() => setDeleteTargetItem(selectedMedia)}
+          onClose={() => setSelectedMedia(null)}
+        />
+      )}
+
+      {deleteTargetItem && (
+        <DeleteMediaConfirmModal
+          item={deleteTargetItem}
+          isDeleting={mutations.deleteLibraryMutation.isPending}
+          onCancel={() => setDeleteTargetItem(null)}
+          onConfirm={(options) => {
+            mutations.deleteLibraryMutation.mutate(
+              {
+                id: deleteTargetItem.id,
+                deleteFiles: options.deleteFiles,
+                deleteSeries: options.deleteSeries,
+                title: deleteTargetItem.title,
+              },
+              {
+                onSuccess: () => {
+                  if (selectedMedia?.id === deleteTargetItem.id) setSelectedMedia(null);
+                  setDeleteTargetItem(null);
+                },
+              },
+            );
+          }}
+        />
       )}
     </CasaScope>
   );

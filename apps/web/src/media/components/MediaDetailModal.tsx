@@ -57,16 +57,33 @@ export function MediaDetailModal({
     };
   }, [item.title, item.year, item.type, item.trailerKey, altIndex]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const autoPlayParam = autoPlayTrailers ? '1' : '0';
 
   const modalContent = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl sm:w-[672px] bg-neutral-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={item.title}
+        className="relative w-full max-w-2xl sm:w-[672px] bg-surface text-ink border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+      >
         {/* Close Button */}
         <button
           type="button"
-          className="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-black/60 hover:bg-black/90 text-neutral-300 hover:text-white flex items-center justify-center border border-white/10 transition-all cursor-pointer"
+          className="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center border border-white/15 transition-all cursor-pointer"
           onClick={onClose}
+          aria-label={t('close')}
           title={t('close')}
         >
           <span className="material-symbols-rounded text-base">close</span>
@@ -86,7 +103,7 @@ export function MediaDetailModal({
           <button
             type="button"
             onClick={() => setAltIndex((prev) => prev + 1)}
-            className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-black/65 hover:bg-black/90 text-neutral-200 hover:text-white text-[11px] font-semibold border border-white/15 backdrop-blur-md flex items-center gap-1.5 transition-all shadow cursor-pointer"
+            className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-black/65 hover:bg-black/90 text-white text-[11px] font-semibold border border-white/15 backdrop-blur-md flex items-center gap-1.5 transition-all shadow cursor-pointer"
             title={t('detail.altTrailerTitle')}
           >
             <span className="material-symbols-rounded text-sm text-cyan-400">switch_video</span>
@@ -96,7 +113,7 @@ export function MediaDetailModal({
           {trailerKey ? (
             <>
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <span className="material-symbols-rounded animate-spin text-neutral-600 text-2xl">
+                <span className="material-symbols-rounded animate-spin text-neutral-500 text-2xl">
                   progress_activity
                 </span>
               </div>
@@ -110,11 +127,11 @@ export function MediaDetailModal({
               />
             </>
           ) : isLoadingTrailer ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-400 text-xs gap-2 z-10">
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-300 text-xs gap-2 z-10">
               <span className="material-symbols-rounded animate-spin text-red-500 text-3xl">
                 progress_activity
               </span>
-              <span className="text-neutral-300 font-medium">{t('detail.searchingTrailer')}</span>
+              <span className="text-neutral-200 font-medium">{t('detail.searchingTrailer')}</span>
             </div>
           ) : (
             <iframe
@@ -135,16 +152,16 @@ export function MediaDetailModal({
           {/* Title & Actions Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold text-neutral-100 flex items-center gap-2">
+              <h2 className="text-xl font-bold text-ink flex items-center gap-2">
                 {item.title}
-                <span className="text-sm font-normal text-neutral-400">({item.year})</span>
+                <span className="text-sm font-normal text-muted">({item.year})</span>
               </h2>
               <div className="flex items-center gap-2.5 mt-0.5">
-                <span className="text-xs text-neutral-400 uppercase tracking-wide font-semibold">
+                <span className="text-xs text-muted uppercase tracking-wide font-semibold">
                   {item.type === 'movie' ? t('detail.movieInLibrary') : t('detail.seriesInLibrary')}
                 </span>
                 {item.addedLabel && (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full font-medium">
+                  <span className="inline-flex items-center gap-1 text-[11px] text-emerald-500 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full font-medium">
                     <span className="material-symbols-rounded text-xs">schedule</span>
                     {item.addedLabel}
                   </span>
@@ -168,10 +185,10 @@ export function MediaDetailModal({
                   href={item.radarrUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold transition-all shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 border border-amber-500/30 text-xs font-semibold transition-all shadow-sm"
                   title={t('detail.openRadarr')}
                 >
-                  <span className="material-symbols-rounded text-sm text-amber-400">movie</span>
+                  <span className="material-symbols-rounded text-sm text-amber-500">movie</span>
                   <span>Radarr</span>
                 </a>
               )}
@@ -181,10 +198,10 @@ export function MediaDetailModal({
                   href={item.sonarrUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-semibold transition-all shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-500 border border-sky-500/30 text-xs font-semibold transition-all shadow-sm"
                   title={t('detail.openSonarr')}
                 >
-                  <span className="material-symbols-rounded text-sm text-sky-400">tv</span>
+                  <span className="material-symbols-rounded text-sm text-sky-500">tv</span>
                   <span>Sonarr</span>
                 </a>
               )}
@@ -194,7 +211,7 @@ export function MediaDetailModal({
                   href={item.plexUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600/15 hover:bg-amber-600/25 text-amber-300 border border-amber-600/30 text-xs font-semibold transition-all shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600/15 hover:bg-amber-600/25 text-amber-500 border border-amber-600/30 text-xs font-semibold transition-all shadow-sm"
                   title={t('detail.openPlex')}
                 >
                   <span className="material-symbols-rounded text-sm text-amber-500">play_circle</span>
@@ -207,10 +224,10 @@ export function MediaDetailModal({
                   href={seerrLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition-all shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-500 border border-indigo-500/30 text-xs font-semibold transition-all shadow-sm"
                   title={t('detail.openSeerr')}
                 >
-                  <span className="material-symbols-rounded text-sm text-indigo-400">travel_explore</span>
+                  <span className="material-symbols-rounded text-sm text-indigo-500">travel_explore</span>
                   <span>Seerr</span>
                 </a>
               )}
@@ -219,8 +236,8 @@ export function MediaDetailModal({
                 type="button"
                 className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer ${
                   item.isWatched
-                    ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/30'
-                    : 'bg-white/5 text-neutral-300 border-white/10 hover:bg-white/10'
+                    ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/25'
+                    : 'bg-surface-2 text-ink border-border hover:bg-surface-3'
                 }`}
                 onClick={() => onToggleWatched(item.id)}
               >
@@ -232,8 +249,9 @@ export function MediaDetailModal({
 
               <button
                 type="button"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition-all cursor-pointer"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/25 transition-all cursor-pointer"
                 onClick={() => onDelete(item.id)}
+                aria-label={t('detail.deleteTitle')}
                 title={t('detail.deleteTitle')}
               >
                 <span className="material-symbols-rounded text-base">delete</span>
@@ -244,17 +262,17 @@ export function MediaDetailModal({
           {/* Ultra-compact Specs Pills */}
           {item.specs && (
             <div className="flex flex-wrap items-center gap-1.5 py-1">
-              <span className="text-[11px] font-mono font-bold bg-neutral-800 text-neutral-300 border border-white/10 rounded px-2 py-0.5">
+              <span className="text-[11px] font-mono font-bold bg-surface-2 text-ink border border-border rounded px-2 py-0.5">
                 {item.specs.resolution}
               </span>
-              <span className="text-[11px] font-mono font-bold bg-neutral-800 text-neutral-300 border border-white/10 rounded px-2 py-0.5">
+              <span className="text-[11px] font-mono font-bold bg-surface-2 text-ink border border-border rounded px-2 py-0.5">
                 {item.specs.codec}
               </span>
-              <span className="text-[11px] font-mono font-bold bg-neutral-800 text-neutral-300 border border-white/10 rounded px-2 py-0.5">
+              <span className="text-[11px] font-mono font-bold bg-surface-2 text-ink border border-border rounded px-2 py-0.5">
                 {item.specs.audio}
               </span>
               {item.specs.size && item.specs.size !== '0 B' && (
-                <span className="text-[11px] font-mono font-bold bg-neutral-800 text-neutral-300 border border-white/10 rounded px-2 py-0.5">
+                <span className="text-[11px] font-mono font-bold bg-surface-2 text-ink border border-border rounded px-2 py-0.5">
                   {item.specs.size}
                 </span>
               )}
@@ -263,7 +281,7 @@ export function MediaDetailModal({
 
           {/* Synopsis */}
           {item.overview && (
-            <p className="text-xs leading-relaxed text-neutral-400 border-t border-white/10 pt-3">
+            <p className="text-xs leading-relaxed text-muted border-t border-border pt-3">
               {item.overview}
             </p>
           )}

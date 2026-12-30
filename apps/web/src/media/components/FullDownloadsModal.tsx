@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { CleanuparrNotice, DownloadItem, DownloadPriority } from '@vigiarr/shared';
@@ -102,9 +102,25 @@ export function FullDownloadsModal({
     return true;
   });
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const modalContent = (
-    <div className="fixed inset-0 z-[9998] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl bg-surface text-ink border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+    <div
+      className="fixed inset-0 z-[9998] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('downloads.title')}
+        className="relative w-full max-w-3xl bg-surface text-ink border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+      >
         {/* Header */}
         <div className="p-5 border-b border-border flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -235,7 +251,7 @@ export function FullDownloadsModal({
                         </span>
                       )}
                       {isSeeding && (
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/25 text-purple-300 border border-purple-500/30 flex items-center gap-0.5">
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-500 border border-purple-500/30 flex items-center gap-0.5">
                           <span className="material-symbols-rounded text-[11px]">upload</span>
                           {t('downloads.seedBadge')}
                         </span>
@@ -270,10 +286,10 @@ export function FullDownloadsModal({
                       <span
                         className={`font-mono text-[10.5px] font-bold w-16 text-right ${
                           isPaused
-                            ? 'text-neutral-500'
+                            ? 'text-muted'
                             : isSeeding
-                            ? 'text-purple-400'
-                            : 'text-emerald-400'
+                            ? 'text-purple-500'
+                            : 'text-emerald-500'
                         }`}
                       >
                         {isSeeding ? t('downloads.seed100') : `${item.progress}%`}
@@ -286,7 +302,7 @@ export function FullDownloadsModal({
                     {/* Priority Toggle */}
                     <button
                       type="button"
-                      className="w-6 h-6 rounded flex items-center justify-center text-neutral-400 hover:text-white hover:bg-neutral-700/60 transition-all cursor-pointer"
+                      className="w-6 h-6 rounded flex items-center justify-center text-muted hover:text-ink hover:bg-surface-2 transition-all cursor-pointer"
                       onClick={() => onCyclePriority(item.id, item.priority)}
                       title={t('downloads.priorityTitle', {
                         priority: t(`downloads.priority.${item.priority}`),
@@ -295,10 +311,10 @@ export function FullDownloadsModal({
                       <span
                         className={`material-symbols-rounded text-sm ${
                           item.priority === 'high'
-                            ? 'text-emerald-400'
+                            ? 'text-emerald-500'
                             : item.priority === 'normal'
-                            ? 'text-neutral-300'
-                            : 'text-neutral-500'
+                            ? 'text-ink'
+                            : 'text-muted'
                         }`}
                       >
                         {item.priority === 'high'
@@ -312,7 +328,7 @@ export function FullDownloadsModal({
                     {/* Pause / Resume Button */}
                     <button
                       type="button"
-                      className="w-6 h-6 rounded flex items-center justify-center text-neutral-400 hover:text-amber-400 hover:bg-amber-400/10 transition-all cursor-pointer"
+                      className="w-6 h-6 rounded flex items-center justify-center text-muted hover:text-amber-500 hover:bg-amber-500/10 transition-all cursor-pointer"
                       onClick={() => onTogglePause(item.id, isPaused)}
                       title={isPaused ? t('downloads.resumeTask') : isSeeding ? t('downloads.pauseSeeding') : t('downloads.pauseDownload')}
                     >
@@ -324,7 +340,7 @@ export function FullDownloadsModal({
                     {/* Cancel / Delete Button */}
                     <button
                       type="button"
-                      className="w-6 h-6 rounded flex items-center justify-center text-neutral-400 hover:text-red-400 hover:bg-red-400/10 transition-all cursor-pointer"
+                      className="w-6 h-6 rounded flex items-center justify-center text-muted hover:text-red-500 hover:bg-red-500/10 transition-all cursor-pointer"
                       onClick={() => onCancel(item.id)}
                       title={isSeeding ? t('downloads.removeTorrent') : t('downloads.cancelDownload')}
                     >

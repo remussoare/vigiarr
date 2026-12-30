@@ -20,10 +20,17 @@ export function sunTimes(dayMs: number, lat: number, lon: number): { sunrise: nu
   return { sunrise: toMs(jTransit - w / 360), sunset: toMs(jTransit + w / 360) };
 }
 
-/** Home location: that of Home Assistant's `zone.home`. */
-export function homeLocation(states: Record<string, { attributes: Record<string, unknown> }> | undefined): { lat: number; lon: number } | null {
+/** Home location: Home Assistant's `zone.home`, falling back to Open-Meteo `weatherLocation` settings. */
+export function homeLocation(
+  states: Record<string, { attributes: Record<string, unknown> }> | undefined,
+  fallback?: { lat: number; lon: number } | null,
+): { lat: number; lon: number } | null {
   const a = states?.['zone.home']?.attributes;
   const lat = Number(a?.latitude);
   const lon = Number(a?.longitude);
-  return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+  if (Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon };
+  if (fallback && Number.isFinite(fallback.lat) && Number.isFinite(fallback.lon)) {
+    return { lat: fallback.lat, lon: fallback.lon };
+  }
+  return null;
 }

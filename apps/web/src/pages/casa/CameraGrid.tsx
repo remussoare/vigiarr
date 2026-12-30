@@ -711,105 +711,109 @@ export function BigCam({ d, state, onClose }: { d: Device; state: CasaState; onC
         transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
         style={pseudoFs ? { transform: 'none' } : undefined}
       >
-        <div className="dh">
-          <span className="ms ri" aria-hidden="true">videocam</span>
-          <div>
-            <h2>{camName(d.name)}</h2>
-            <p className="inline-flex items-center gap-1.5">
-              {live && <span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
-              {subText}
-            </p>
+        <div className="dh cam-dh flex-wrap sm:flex-nowrap">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <span className="ms ri" aria-hidden="true">videocam</span>
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate">{camName(d.name)}</h2>
+              <p className="inline-flex items-center gap-1.5 truncate max-w-full">
+                {live && <span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />}
+                <span className="truncate">{subText}</span>
+              </p>
+            </div>
           </div>
-          {isOnvif && imagingQ.data?.supported && (
+          <button type="button" className="ib x order-2 sm:order-3" aria-label={t('cameras.close')} onClick={onClose}><span className="ms" aria-hidden="true">close</span></button>
+          <div className="cam-dh-acts order-3 sm:order-2 w-full sm:w-auto flex items-center gap-1.5 flex-wrap">
+            {isOnvif && imagingQ.data?.supported && (
+              <button
+                type="button"
+                className="ib"
+                onClick={() => void cycleIrMode()}
+                aria-label={
+                  imagingQ.data.irMode === 'ON'
+                    ? t('cameras.ir.day')
+                    : imagingQ.data.irMode === 'OFF'
+                      ? t('cameras.ir.night')
+                      : t('cameras.ir.auto')
+                }
+                title={
+                  imagingQ.data.irMode === 'ON'
+                    ? t('cameras.ir.day')
+                    : imagingQ.data.irMode === 'OFF'
+                      ? t('cameras.ir.night')
+                      : t('cameras.ir.auto')
+                }
+              >
+                <span className="ms" aria-hidden="true">
+                  {imagingQ.data.irMode === 'ON' ? 'light_mode' : imagingQ.data.irMode === 'OFF' ? 'dark_mode' : 'hdr_auto'}
+                </span>
+              </button>
+            )}
+            {canTalk && (
+              <button
+                type="button"
+                className={`ib${talking ? ' !bg-red-500/20 !text-red-500 !border-red-500/40 animate-pulse' : ''}`}
+                aria-label={talking ? t('cameras.talkStop') : t('cameras.talkStart')}
+                title={talking ? t('cameras.talkStop') : t('cameras.talkStart')}
+                onClick={() => void toggleTalk()}
+              >
+                <span className="ms" aria-hidden="true">{talking ? 'mic' : 'mic_off'}</span>
+              </button>
+            )}
+            {isOnvif && (
+              <button
+                type="button"
+                className="ib text-[11px] font-bold px-2 !w-auto"
+                onClick={() => {
+                  setSubStream((s) => !s);
+                  setMode('mse');
+                }}
+                title={subStream ? 'SD' : 'HD'}
+              >
+                {subStream ? 'SD' : 'HD'}
+              </button>
+            )}
+            {(mode === 'mse' || mode === 'mp4') && (
+              <button
+                type="button"
+                className="ib"
+                aria-label={muted ? t('cameras.unmute') : t('cameras.mute')}
+                title={muted ? t('cameras.unmute') : t('cameras.mute')}
+                onClick={() => setMuted((m) => !m)}
+              >
+                <span className="ms" aria-hidden="true">{muted ? 'volume_off' : 'volume_up'}</span>
+              </button>
+            )}
+            {isOnvif && recordingsQ.data?.supported && (
+              <button
+                type="button"
+                className={`ib${showRecordings ? ' !bg-[var(--s3)] !text-[var(--ink)]' : ''}`}
+                aria-label={t('cameras.recordings.title')}
+                title={t('cameras.recordings.title')}
+                onClick={() => setShowRecordings((v) => !v)}
+              >
+                <span className="ms" aria-hidden="true">video_library</span>
+              </button>
+            )}
             <button
               type="button"
               className="ib"
-              onClick={() => void cycleIrMode()}
-              aria-label={
-                imagingQ.data.irMode === 'ON'
-                  ? t('cameras.ir.day')
-                  : imagingQ.data.irMode === 'OFF'
-                    ? t('cameras.ir.night')
-                    : t('cameras.ir.auto')
-              }
-              title={
-                imagingQ.data.irMode === 'ON'
-                  ? t('cameras.ir.day')
-                  : imagingQ.data.irMode === 'OFF'
-                    ? t('cameras.ir.night')
-                    : t('cameras.ir.auto')
-              }
+              aria-label={t('cameras.snapshot')}
+              title={t('cameras.snapshot')}
+              onClick={() => void downloadSnapshot()}
             >
-              <span className="ms" aria-hidden="true">
-                {imagingQ.data.irMode === 'ON' ? 'light_mode' : imagingQ.data.irMode === 'OFF' ? 'dark_mode' : 'hdr_auto'}
-              </span>
+              <span className="ms" aria-hidden="true">photo_camera</span>
             </button>
-          )}
-          {canTalk && (
-            <button
-              type="button"
-              className={`ib${talking ? ' !bg-red-500/20 !text-red-500 !border-red-500/40 animate-pulse' : ''}`}
-              aria-label={talking ? t('cameras.talkStop') : t('cameras.talkStart')}
-              title={talking ? t('cameras.talkStop') : t('cameras.talkStart')}
-              onClick={() => void toggleTalk()}
-            >
-              <span className="ms" aria-hidden="true">{talking ? 'mic' : 'mic_off'}</span>
-            </button>
-          )}
-          {isOnvif && (
-            <button
-              type="button"
-              className="ib text-[11px] font-bold px-2 !w-auto"
-              onClick={() => {
-                setSubStream((s) => !s);
-                setMode('mse');
-              }}
-              title={subStream ? 'SD' : 'HD'}
-            >
-              {subStream ? 'SD' : 'HD'}
-            </button>
-          )}
-          {(mode === 'mse' || mode === 'mp4') && (
             <button
               type="button"
               className="ib"
-              aria-label={muted ? t('cameras.unmute') : t('cameras.mute')}
-              title={muted ? t('cameras.unmute') : t('cameras.mute')}
-              onClick={() => setMuted((m) => !m)}
+              aria-label={isFullscreen ? t('cameras.exitFullscreen') : t('cameras.fullscreen')}
+              title={isFullscreen ? t('cameras.exitFullscreen') : t('cameras.fullscreen')}
+              onClick={() => void toggleFullscreen()}
             >
-              <span className="ms" aria-hidden="true">{muted ? 'volume_off' : 'volume_up'}</span>
+              <span className="ms" aria-hidden="true">{isFullscreen ? 'fullscreen_exit' : 'fullscreen'}</span>
             </button>
-          )}
-          {isOnvif && recordingsQ.data?.supported && (
-            <button
-              type="button"
-              className={`ib${showRecordings ? ' !bg-[var(--s3)] !text-[var(--ink)]' : ''}`}
-              aria-label={t('cameras.recordings.title')}
-              title={t('cameras.recordings.title')}
-              onClick={() => setShowRecordings((v) => !v)}
-            >
-              <span className="ms" aria-hidden="true">video_library</span>
-            </button>
-          )}
-          <button
-            type="button"
-            className="ib"
-            aria-label={t('cameras.snapshot')}
-            title={t('cameras.snapshot')}
-            onClick={() => void downloadSnapshot()}
-          >
-            <span className="ms" aria-hidden="true">photo_camera</span>
-          </button>
-          <button
-            type="button"
-            className="ib"
-            aria-label={isFullscreen ? t('cameras.exitFullscreen') : t('cameras.fullscreen')}
-            title={isFullscreen ? t('cameras.exitFullscreen') : t('cameras.fullscreen')}
-            onClick={() => void toggleFullscreen()}
-          >
-            <span className="ms" aria-hidden="true">{isFullscreen ? 'fullscreen_exit' : 'fullscreen'}</span>
-          </button>
-          <button type="button" className="ib x" aria-label={t('cameras.close')} onClick={onClose}><span className="ms" aria-hidden="true">close</span></button>
+          </div>
         </div>
         <div className="cam" style={{ marginTop: 14 }}>
           <div

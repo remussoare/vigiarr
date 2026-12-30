@@ -362,6 +362,7 @@ export function Connections() {
       }>('/admin/settings'),
   });
   const [tests, setTests] = useState<Partial<Record<ServiceId, Test>>>({});
+  const [testingAll, setTestingAll] = useState(false);
   const setMedia = useMutation({
     mutationFn: (mediaServer: 'jellyfin' | 'plex') => api('/admin/settings', { method: 'PUT', json: { mediaServer } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'settings'] }),
@@ -375,16 +376,22 @@ export function Connections() {
   const bad = sts.filter((x) => x.tone === 'bad').length;
   const unset = rows.filter((c) => !configured(c)).length;
   async function testAll() {
-    await Promise.all(
-      rows.filter(configured).map(async (c) => {
-        try {
-          const r = await api<Test>(`/admin/connections/${c.service}/test`, { method: 'POST' });
-          setTests((prev) => ({ ...prev, [c.service]: r }));
-        } catch (e) {
-          setTests((prev) => ({ ...prev, [c.service]: { ok: false, detail: (e as ApiError).code } }));
-        }
-      }),
-    );
+    if (testingAll) return;
+    setTestingAll(true);
+    try {
+      await Promise.all(
+        rows.filter(configured).map(async (c) => {
+          try {
+            const r = await api<Test>(`/admin/connections/${c.service}/test`, { method: 'POST' });
+            setTests((prev) => ({ ...prev, [c.service]: r }));
+          } catch (e) {
+            setTests((prev) => ({ ...prev, [c.service]: { ok: false, detail: (e as ApiError).code } }));
+          }
+        }),
+      );
+    } finally {
+      setTestingAll(false);
+    }
   }
   return (
     <div className="flex flex-col gap-4">
@@ -409,7 +416,12 @@ export function Connections() {
         <div className="flex items-center gap-2 mb-2 flex-wrap">
           <b className="text-[15px]">{t('services.title')}</b>
           <span className="c-sub">{t('services.hint')}</span>
-          <Button variant="ghost" size="sm" className="ml-auto" onClick={testAll}><span aria-hidden className="ms text-[18px]">refresh</span>{t('services.testAll')}</Button>
+          <Button variant="ghost" size="sm" className="ml-auto" disabled={testingAll} onClick={testAll}>
+            <span aria-hidden className={`ms text-[18px] ${testingAll ? 'animate-spin' : ''}`}>
+              {testingAll ? 'progress_activity' : 'refresh'}
+            </span>
+            {t('services.testAll')}
+          </Button>
         </div>
         {rows.map((c) => (
           <ConnectionRow

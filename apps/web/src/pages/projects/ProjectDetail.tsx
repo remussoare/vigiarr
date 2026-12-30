@@ -1012,7 +1012,7 @@ function DetailInner() {
   const stInfo = projectStatusInfo(detail.status);
 
   return (
-    <div className="flex flex-col gap-2.5 flex-1 min-h-0 overflow-hidden -mb-24 md:-mb-5 pb-1">
+    <div className="flex flex-col gap-2.5 flex-1 min-h-0 overflow-hidden mb-0 md:-mb-5 pb-1">
       <div className="flex gap-2 items-center flex-wrap shrink-0">
         <Link
           to="/docker/proyectos"
@@ -1167,8 +1167,8 @@ function DetailInner() {
       </div>
       {error && <ErrorText>{errorText(error)}</ErrorText>}
 
-      <div className="flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <label className="c-tog inline-flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
@@ -1184,7 +1184,7 @@ function DetailInner() {
           <button
             type="button"
             onClick={() => setShowDockerModal(true)}
-            className="kit-btn inline-flex items-center gap-1.5 h-[31px] px-3 text-xs font-semibold rounded-full bg-surface-2 text-ink hover:bg-[#e5e5ea] transition-colors"
+            className="kit-btn inline-flex items-center gap-1.5 h-[31px] px-3 text-xs font-semibold rounded-full bg-surface-2 text-ink hover:bg-[var(--surface-2)] transition-colors"
             title={t('detail.linked.buttonTitle')}
           >
             <span className="ms text-[16px]">deployed_code</span>
@@ -1246,7 +1246,7 @@ function DetailInner() {
                     className={`kit-btn inline-flex items-center gap-1.5 h-7 pl-2.5 pr-1.5 text-[11px] font-semibold rounded-full transition-colors ${
                       isActive || (viewMode === 'split' && isEnvFile && showEnv)
                         ? 'bg-selected-bg text-selected-ink shadow-sm'
-                        : 'bg-surface-2 text-ink hover:bg-[#e5e5ea]'
+                        : 'bg-surface-2 text-ink hover:bg-[var(--surface-2)]'
                     }`}
                   >
                     <button
@@ -1367,8 +1367,18 @@ function DetailInner() {
               )}
             </div>
           ) : (
-            <div ref={splitRef} className="flex flex-col lg:flex-row items-stretch select-none flex-1 min-h-0 overflow-hidden" style={{ userSelect: isDragging ? 'none' : 'auto' }}>
-              <div style={{ width: showEnv && hasEnv ? `${splitPct}%` : '100%' }} className="min-w-0 pr-0 lg:pr-1 flex flex-col min-h-0 overflow-hidden">
+            <div
+              ref={splitRef}
+              className="flex flex-col lg:flex-row items-stretch select-none flex-1 min-h-0 overflow-hidden gap-2 lg:gap-0"
+              style={
+                {
+                  userSelect: isDragging ? 'none' : 'auto',
+                  '--split-main': showEnv && hasEnv ? `${splitPct}%` : '100%',
+                  '--split-env': `${100 - splitPct}%`,
+                } as React.CSSProperties
+              }
+            >
+              <div className="w-full lg:w-[var(--split-main)] flex-1 lg:flex-none min-w-0 pr-0 lg:pr-1 flex flex-col min-h-0 overflow-hidden">
                 {main.ed ? (
                   <EditorPane
                     title={main.ed.path}
@@ -1411,7 +1421,7 @@ function DetailInner() {
                   >
                     <div className={`w-1 h-8 rounded-full transition-colors ${isDragging ? 'bg-accent' : 'bg-border group-hover:bg-accent'}`} />
                   </div>
-                  <div style={{ width: `${100 - splitPct}%` }} className="min-w-0 pl-0 lg:pl-1 flex flex-col min-h-0 overflow-hidden">
+                  <div className="w-full lg:w-[var(--split-env)] flex-1 lg:flex-none min-w-0 pl-0 lg:pl-1 flex flex-col min-h-0 overflow-hidden">
                     <EditorPane
                       title={`.env${envMissing ? ` ${t('detail.envNew')}` : ''}`}
                       ed={env.ed}

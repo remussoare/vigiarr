@@ -6,7 +6,7 @@ import QRCode from 'qrcode';
 import type { AppDeps } from '../app.js';
 import { findUserByUsername, getUser, toPublicUser } from '../users/repo.js';
 import { verifyPassword, hashPassword, BusyError } from '../auth/passwords.js';
-import { clearFailedLogins, releaseAttempt, reserveAttempt, USER_MAX_FAILURES, USER_WINDOW_MS, DAY_MS } from '../auth/rate-limit.js';
+import { clearFailedLogins, IP_MAX_FAILURES, releaseAttempt, reserveAttempt, USER_MAX_FAILURES, USER_WINDOW_MS, WINDOW_MS, DAY_MS } from '../auth/rate-limit.js';
 import { createSession, getSession, revokeSession, revokeSessionByToken, sessionIdOf, SESSION_COOKIE } from '../auth/sessions.js';
 import { setSessionCookie } from '../auth/cookie.js';
 import { makeGuards } from '../auth/guards.js';
@@ -36,14 +36,20 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps) {
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_body' });
     const username = parsed.data.username.toLowerCase();
     const now = clock();
+    const ipOnlyRes = reserveAttempt(db, `ip|${req.ip}`, now, IP_MAX_FAILURES, WINDOW_MS);
+    if (ipOnlyRes === null) return reply.code(429).send({ error: 'locked' });
     const ipKey = `${username}|${req.ip}`;
     const ipRes = reserveAttempt(db, ipKey, now);
-    if (ipRes === null) return reply.code(429).send({ error: 'locked' });
+    if (ipRes === null) {
+      releaseAttempt(db, ipOnlyRes);
+      return reply.code(429).send({ error: 'locked' });
+    }
     let userRes: number | null | undefined;
     if (!isHome(req)) {
       userRes = reserveAttempt(db, `user|${username}`, now, USER_MAX_FAILURES, USER_WINDOW_MS);
       if (userRes === null) {
         releaseAttempt(db, ipRes);
+        releaseAttempt(db, ipOnlyRes);
         return reply.code(429).send({ error: 'locked' });
       }
     }
@@ -52,6 +58,7 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps) {
     try {
       ok = user ? await verifyPassword(user.passwordHash, parsed.data.password) : (await verifyPassword(await (dummyHash ??= hashPassword('vigiarr-dummy')), parsed.data.password), false);
     } catch (e) {
+      releaseAttempt(db, ipOnlyRes);
       releaseAttempt(db, ipRes);
       if (userRes) releaseAttempt(db, userRes);
       if (e instanceof BusyError) return reply.code(503).send({ error: 'busy' });
@@ -62,6 +69,7 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps) {
       return reply.code(401).send({ error: 'invalid_credentials' });
     }
     clearFailedLogins(db, ipKey);
+    releaseAttempt(db, ipOnlyRes);
     if (userRes) releaseAttempt(db, userRes);
     const old = req.cookies[SESSION_COOKIE];
     if (old) revokeSessionByToken(db, old);

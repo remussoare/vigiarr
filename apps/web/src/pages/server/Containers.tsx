@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api';
 import { Button, Card, useConfirm } from '../../ui/kit';
@@ -537,6 +537,15 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
     }
   }
 
+  useEffect(() => {
+    if (!deleteTarget) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !deletePending) setDeleteTarget(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [deleteTarget, deletePending]);
+
   const running = all.filter(isRunning).length;
   return (
     <HostContext.Provider value={q.data?.available ? (q.data.host ?? null) : null}>
@@ -636,7 +645,7 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
                       className="text-xs text-[var(--error)]/80 hover:text-[var(--error)] transition-colors cursor-pointer"
                       onClick={() => openDeleteStack(stack)}
                     >
-                      Eliminar stack
+                      {t('list.deleteStack')}
                     </button>
                   )}
                   {stackMsg[stack] && <span role="status" className="text-xs text-muted">{stackMsg[stack]}</span>}
@@ -653,18 +662,21 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={() => !deletePending && setDeleteTarget(null)}
-          role="dialog"
-          aria-modal="true"
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('list.deleteStackModal.title', { stack: deleteTarget })}
             className="w-full max-w-md rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-5 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="font-title text-base font-bold text-[var(--ink)]">Eliminar stack «{deleteTarget}»</h3>
+                <h3 className="font-title text-base font-bold text-[var(--ink)]">
+                  {t('list.deleteStackModal.title', { stack: deleteTarget })}
+                </h3>
                 <p className="text-xs text-[var(--muted)] mt-1">
-                  Se detendrán y eliminarán todos los contenedores de este stack. Esta acción no se puede deshacer.
+                  {t('list.deleteStackModal.note')}
                 </p>
               </div>
               <button
@@ -672,7 +684,7 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
                 disabled={deletePending}
                 onClick={() => setDeleteTarget(null)}
                 className="w-8 h-8 rounded-lg grid place-items-center text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer"
-                aria-label="Cerrar"
+                aria-label={t('list.deleteStackModal.close')}
               >
                 <span className="ms text-[18px]">close</span>
               </button>
@@ -687,7 +699,7 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
                   disabled={deletePending}
                   className="mt-0.5 accent-[var(--error)]"
                 />
-                <span>Eliminar también los volúmenes de Docker asociados</span>
+                <span>{t('list.deleteStackModal.volumes')}</span>
               </label>
               <label className="flex items-start gap-2.5 cursor-pointer select-none">
                 <input
@@ -698,14 +710,24 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
                   className="mt-0.5 accent-[var(--error)]"
                 />
                 <span>
-                  Eliminar para siempre la carpeta de datos (<code className="text-xs">/opt/stacks/{deleteTarget}</code>)
+                  <Trans
+                    i18nKey="list.deleteStackModal.dataFolder"
+                    ns="containers"
+                    values={{ stack: deleteTarget }}
+                    components={{ code: <code className="text-xs" /> }}
+                  />
                 </span>
               </label>
             </div>
 
             <div className="flex flex-col gap-1.5">
               <label className="text-xs text-[var(--muted)]">
-                Escribe <strong className="text-[var(--ink)]">{deleteTarget}</strong> para confirmar:
+                <Trans
+                  i18nKey="list.deleteStackModal.typeConfirm"
+                  ns="containers"
+                  values={{ stack: deleteTarget }}
+                  components={{ b: <strong className="text-[var(--ink)]" /> }}
+                />
               </label>
               <input
                 type="text"
@@ -722,14 +744,14 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
 
             <div className="flex items-center justify-end gap-2 pt-1">
               <Button variant="ghost" disabled={deletePending} onClick={() => setDeleteTarget(null)}>
-                Cancelar
+                {t('list.deleteStackModal.cancel')}
               </Button>
               <Button
                 className="!bg-[var(--error)] !text-white hover:opacity-90"
                 disabled={deleteConfirm !== deleteTarget || deletePending}
                 onClick={() => void confirmDeleteStack()}
               >
-                {deletePending ? 'Eliminando…' : 'Eliminar para siempre'}
+                {deletePending ? t('list.deleteStackModal.deleting') : t('list.deleteStackModal.confirm')}
               </Button>
             </div>
           </div>

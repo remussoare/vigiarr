@@ -174,8 +174,15 @@ export async function deleteContainer(deps: Deps, user: User, name: string, forc
   const { raw, isSelf } = await findContainer(deps.docker, name);
   if (isSelf) throw new SelfProtectedError();
   const n = nameOf(raw);
+  const stack = raw.Labels?.['com.docker.compose.project'];
   // The "-vigiarr-old" of an update in progress belongs to that operation.
-  if (deps.dockerLocks?.has(n) || deps.dockerLocks?.has(n.replace(new RegExp(`${OLD_SUFFIX}$`), ''))) throw new DockerBusyError();
+  if (
+    deps.dockerLocks?.has(n) ||
+    deps.dockerLocks?.has(n.replace(new RegExp(`${OLD_SUFFIX}$`), '')) ||
+    (stack && deps.dockerLocks?.has(`project:${stack}`))
+  ) {
+    throw new DockerBusyError();
+  }
   markPanelAction(deps, n, 'delete');
   try {
     await tracked(deps, user, 'delete', `container:${n}`, async (run) => {
@@ -252,8 +259,9 @@ export async function deleteStack(deps: Deps, user: User, stack: string, opts: D
   const selfId = deps.docker.selfId();
   const members = all.filter((c) => c.Labels?.['com.docker.compose.project'] === stack && !isInternal(c));
 
+  const projectLockKey = `project:${stack}`;
   if (members.some((c) => isSelfContainer(c, selfId))) throw new SelfProtectedError();
-  if (members.some((c) => deps.dockerLocks?.has(nameOf(c)))) throw new DockerBusyError();
+  if (deps.dockerLocks?.has(projectLockKey) || members.some((c) => deps.dockerLocks?.has(nameOf(c)))) throw new DockerBusyError();
 
   const stacksDir = stacksOf(deps.config);
   let projectDir: string | null = null;
@@ -269,7 +277,10 @@ export async function deleteStack(deps: Deps, user: User, stack: string, opts: D
   const deleteVolumes = Boolean(opts.deleteVolumes);
   const deleteDataFolder = Boolean(opts.deleteDataFolder);
 
-  return tracked(deps, user, 'delete', `stack:${stack}`, async (run) => {
+  const locks = deps.dockerLocks;
+  locks?.add(projectLockKey);
+  try {
+    return await tracked(deps, user, 'delete', `stack:${stack}`, async (run) => {
     // 1. Collect named volumes used by stack containers before removal.
     const namedVolumes = new Set<string>();
     if (deleteVolumes) {
@@ -364,5 +375,8 @@ export async function deleteStack(deps: Deps, user: User, stack: string, opts: D
       removedVolumes,
       deletedFolder,
     };
-  });
+    });
+  } finally {
+    locks?.delete(projectLockKey);
+  }
 }

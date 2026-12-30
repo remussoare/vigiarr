@@ -21,5 +21,6 @@
   "notFound": {
     "title": "Not found",
     "note": "This page does not exist."
-  }
+  },
+  "reconnecting": "Reconnecting…"
 }

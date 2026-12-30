@@ -102,9 +102,25 @@ export function SectionGridModal({
     );
   });
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const modalContent = (
-    <div className="fixed inset-0 z-[9998] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-5xl bg-surface text-ink border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div
+      className="fixed inset-0 z-[9998] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="relative w-full max-w-5xl bg-surface text-ink border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+      >
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 p-5 border-b border-border bg-surface-2">
           <div className="flex items-center gap-3">
@@ -160,8 +176,8 @@ export function SectionGridModal({
         {/* Grid Content */}
         <div ref={scrollContainerRef} className="p-5 overflow-y-auto flex-1">
           {filteredItems.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-neutral-400 gap-2">
-              <span className="material-symbols-rounded text-4xl text-neutral-500">search_off</span>
+            <div className="flex flex-col items-center justify-center py-16 text-muted gap-2">
+              <span className="material-symbols-rounded text-4xl text-muted">search_off</span>
               <p className="text-sm font-medium">{t('grid.noMatch')}</p>
             </div>
           ) : (

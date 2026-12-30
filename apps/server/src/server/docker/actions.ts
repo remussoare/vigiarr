@@ -62,7 +62,8 @@ export async function runAction(deps: AppDeps & { docker: DockerPort }, user: Pi
   if (isSelf && action !== 'start') throw new SelfProtectedError();
   if (isInternal(raw)) throw new ProtectedError();
   const n = nameOf(raw);
-  if (deps.dockerLocks?.has(n)) throw new DockerBusyError();
+  const stack = raw.Labels?.['com.docker.compose.project'];
+  if (deps.dockerLocks?.has(n) || (stack && deps.dockerLocks?.has(`project:${stack}`))) throw new DockerBusyError();
   // Marked beforehand (the "die" event arrives before Docker answers) and unmarked if it fails.
   if (action === 'stop' || action === 'restart' || action === 'kill') markPanelAction(deps, n, action === 'kill' ? 'stop' : action);
   if (action === 'stop' || action === 'kill') markManualStop(deps, n);
@@ -90,8 +91,9 @@ export async function restartStack(deps: AppDeps & { docker: DockerPort }, user:
     throw new DockerUnavailableError();
   }
   const selfId = deps.docker.selfId();
+  const projectLockKey = `project:${stack}`;
   const members = list.filter((c) => c.Labels?.['com.docker.compose.project'] === stack && !isSelfContainer(c, selfId) && !isInternal(c));
-  if (members.some((c) => deps.dockerLocks?.has(nameOf(c)))) throw new DockerBusyError();
+  if (deps.dockerLocks?.has(projectLockKey) || members.some((c) => deps.dockerLocks?.has(nameOf(c)))) throw new DockerBusyError();
   if (!members.length && !list.some((c) => c.Labels?.['com.docker.compose.project'] === stack)) throw new NotFoundError();
   const services = new Set(members.map((c) => c.Labels['com.docker.compose.service']));
   const deps_ = (c: RawContainer) =>
@@ -102,6 +104,7 @@ export async function restartStack(deps: AppDeps & { docker: DockerPort }, user:
   members.sort((a, b) => deps_(a) - deps_(b) || nameOf(a).localeCompare(nameOf(b)));
   const done: string[] = [];
   let failed: string | null = null;
+  deps.dockerLocks?.add(projectLockKey);
   try {
     for (const c of members) {
       markPanelAction(deps, nameOf(c), 'restart');
@@ -119,6 +122,7 @@ export async function restartStack(deps: AppDeps & { docker: DockerPort }, user:
       done.push(nameOf(c));
     }
   } finally {
+    deps.dockerLocks?.delete(projectLockKey);
     logAudit(deps.db, { userId: user.id, action: 'docker.stack_restart', target: `stack:${stack}`, details: { containers: done, failed } }, deps.clock);
   }
   return done.length;
