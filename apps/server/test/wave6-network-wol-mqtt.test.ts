@@ -1,6 +1,8 @@
 import dgram from 'node:dgram';
 import net from 'node:net';
+import { PassThrough } from 'node:stream';
 import { describe, it, expect } from 'vitest';
+import { FakeDocker, frame } from '../src/server/docker/fake.js';
 import { withUsers, adminCookie, loginCookie, FAMILY_PASS } from './auth-helpers.js';
 import { makeApp } from './helpers.js';
 import { createUser } from '../src/users/repo.js';
@@ -306,6 +308,70 @@ describe('Wave 6 — AdGuard Home, Pi-hole, Tailscale & wg-easy (B4)', () => {
     };
     expect(await probe('pihole', { url: 'http://pihole-v5.local', apiKey: 'tok' }, v5AndWgFetch)).toEqual({ ok: true, detail: 'Pi-hole v5' });
     expect(await probe('wg_easy', { url: 'http://wg.local:51821', apiKey: 'pw' }, v5AndWgFetch)).toEqual({ ok: true, detail: 'wg-easy (1 peers)' });
+  });
+
+  it('automatically reads Tailscale peers from a running Tailscale Docker container without API key', async () => {
+    const docker = new FakeDocker([
+      { id: 'exp111111111', name: 'tailscale-exporter', image: 'prom/tailscale-exporter:latest', state: 'running' },
+      { id: 'ts0000000001', name: 'tailscale', image: 'tailscale/tailscale:latest', state: 'running', env: ['TS_SOCKET=/tmp/ts.sock'] },
+    ]);
+    docker.execFor = (c, opts) => {
+      const stream = new PassThrough();
+      if (c.name === 'tailscale' && opts.cmd.includes('--socket=/tmp/ts.sock')) {
+        const payload = JSON.stringify({
+          BackendState: 'Running',
+          Self: {
+            ID: 'self-1',
+            HostName: 'homelab',
+            DNSName: 'homelab.tail123.ts.net.',
+            TailscaleIPs: ['fd7a:115c:a1e0::1', '100.64.0.1'],
+            Online: true,
+          },
+          Peer: {
+            k1: {
+              ID: 'peer-1',
+              HostName: 'macbook',
+              TailscaleIPs: ['100.64.0.10'],
+              Online: true,
+              LastSeen: '0001-01-01T00:00:00Z',
+            },
+            k2: {
+              ID: 'peer-2',
+              DNSName: 'iphone.tail123.ts.net.',
+              TailscaleIPs: ['100.64.0.11'],
+              Online: false,
+              LastSeen: '2026-12-30T10:00:00Z',
+            },
+          },
+        });
+        stream.end(frame('stdout', payload));
+      } else {
+        stream.end(frame('stderr', 'failed to connect to local tailscaled\n'));
+      }
+      return { stream, resize: async () => undefined };
+    };
+
+    const { app, deps } = await makeApp({ docker });
+    await createUser(deps.db, { username: 'admin', password: 'password-largo', role: 'admin' });
+    const cookie = await adminCookie(app, 'admin', 'password-largo');
+
+    // No Tailscale API connection saved in DB — should auto-detect Docker container!
+    const res = await app.inject({ method: 'GET', url: '/api/server/network', headers: { cookie } });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.vpn).toMatchObject({
+      provider: 'tailscale',
+      source: 'docker',
+      containerName: 'tailscale',
+      available: true,
+      onlinePeers: 2,
+      totalPeers: 3,
+    });
+    expect(body.vpn.peers).toEqual([
+      { id: 'self-1', name: 'homelab', ip: '100.64.0.1', online: true, lastSeen: null },
+      { id: 'peer-1', name: 'macbook', ip: '100.64.0.10', online: true, lastSeen: null },
+      { id: 'peer-2', name: 'iphone', ip: '100.64.0.11', online: false, lastSeen: Date.parse('2026-12-30T10:00:00Z') },
+    ]);
   });
 });
 

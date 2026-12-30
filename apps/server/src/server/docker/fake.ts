@@ -317,10 +317,13 @@ export class FakeDocker implements DockerPort {
     this.track('runOneShot', spec);
     return this.oneShot(spec);
   }
+  /** Optional override for non-interactive or custom `docker exec` tests. */
+  execFor?: (c: FakeContainer, opts: { cmd: string[]; tty: boolean }) => Promise<ExecSession> | ExecSession;
   /** Simulated terminal: echoes what is typed and answers a few commands. */
   async exec(id: string, opts: { cmd: string[]; tty: boolean }): Promise<ExecSession> {
     this.track('exec', id, opts);
     const c = this.get(id);
+    if (this.execFor) return this.execFor(c, opts);
     let line = '';
     const prompt = `${c.name}:/# `;
     const answer = (cmd: string) =>

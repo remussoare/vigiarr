@@ -28,6 +28,8 @@ interface VpnPeer {
 
 interface VpnOverview {
   provider: 'tailscale' | 'wg_easy';
+  source?: 'api' | 'docker';
+  containerName?: string;
   configured: true;
   available: boolean;
   error?: string;
@@ -355,9 +357,17 @@ export function NetworkCard({ isAdmin }: { isAdmin: boolean }) {
           {vpn && (
             <div className="rounded-2xl bg-surface-2/60 border border-border p-3 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <span aria-hidden className="ms text-[18px] text-[var(--accent)]">vpn_key</span>
                   <b className="text-[13.5px]">{vpn.provider === 'tailscale' ? 'Tailscale' : 'wg-easy'}</b>
+                  {vpn.source === 'docker' && (
+                    <span
+                      title={vpn.containerName}
+                      className="text-[10px] font-mono text-muted px-1.5 py-0.5 rounded-md bg-surface border border-border"
+                    >
+                      Docker
+                    </span>
+                  )}
                 </div>
                 <span className={`d-chip ${vpn.available ? 'd-chip-ok' : 'd-chip-bad'}`}>
                   {vpn.available
