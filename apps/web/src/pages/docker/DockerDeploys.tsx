@@ -1,21 +1,23 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type ApiError } from '../../api';
 import { Button, Card, ErrorText, useConfirm } from '../../ui/kit';
 import { useFormat } from '../../i18n/useFormat';
-import { useActivityFeed } from '../../activity/useActivity';
+import { useActivityFeed, type ActivityItem } from '../../activity/useActivity';
 import {
   ProjectGitDeployModal,
   type ProjectDeployConfig,
   type ProjectDeployRun,
+  type QueuedDeployItem,
 } from '../projects/ProjectGitDeployModal';
 import type { ProjectListItem } from '../projects/types';
 
 interface DeploysOverview {
   deploys: ProjectDeployConfig[];
   runs: Array<ProjectDeployRun & { projectId?: string; projectName?: string }>;
+  queued?: QueuedDeployItem[];
   defaults: { watchMinutes: number; autoHours: number };
 }
 
@@ -32,11 +34,18 @@ export function DockerDeploys() {
     (a) => (a.kind === 'project_deploy' || a.kind === 'rollback') && a.target?.startsWith('project:'),
   );
 
+  const [recentlyTriggered, setRecentlyTriggered] = useState<string[]>([]);
+
   const q = useQuery({
     queryKey: ['admin', 'projects-deploys'],
     queryFn: () => api<DeploysOverview>('/admin/projects/deploys'),
     refetchInterval: (query) =>
-      query.state.data?.deploys?.some((d) => d.lastStatus === 'running') || hasActiveDeployActivity ? 2_000 : 15_000,
+      query.state.data?.deploys?.some((d) => d.lastStatus === 'running') ||
+      (query.state.data?.queued?.length ?? 0) > 0 ||
+      recentlyTriggered.length > 0 ||
+      hasActiveDeployActivity
+        ? 2_000
+        : 15_000,
   });
 
   const projectsQ = useQuery({
@@ -109,9 +118,9 @@ export function DockerDeploys() {
         setRunningProject((cur) => (cur === projectName ? null : cur));
       }
     },
-    onSuccess: (res) => {
+    onSuccess: (res, projectName) => {
       if (res?.status === 'queued') {
-        setRunOk(t('detail.git.queued'));
+        setRecentlyTriggered((prev) => (prev.includes(projectName) ? prev : [...prev, projectName]));
       }
       void invalidate();
     },
@@ -119,6 +128,14 @@ export function DockerDeploys() {
       setRunErr((e as ApiError).detail || (e as ApiError).message || t('detail.git.failed'));
       void invalidate();
     },
+  });
+
+  const cancelQueued = useMutation({
+    mutationFn: (projectName: string) =>
+      api<{ ok: boolean; cancelled: boolean }>(`/admin/projects/${encodeURIComponent(projectName)}/git-deploy/queue`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => void invalidate(),
   });
 
   const rollbackRun = useMutation({
@@ -188,6 +205,7 @@ export function DockerDeploys() {
 
   const deploys = q.data?.deploys ?? [];
   const runs = q.data?.runs ?? [];
+  const queuedList = q.data?.queued ?? [];
   const watchMin = q.data?.defaults?.watchMinutes ?? 2;
   const autoHrs = q.data?.defaults?.autoHours ?? 6;
   const projectsList = projectsQ.data?.projects ?? [];
@@ -195,16 +213,43 @@ export function DockerDeploys() {
   const nameById = new Map(deploys.map((d) => [d.projectId, displayNameByFolder.get(d.projectName) || d.projectName]));
   const deployById = new Map(deploys.map((d) => [d.projectId, d]));
   const deployByName = new Map(deploys.map((d) => [d.projectName, d]));
+  const queuedByProject = new Map(queuedList.map((item) => [item.projectName, item]));
   const configuredNames = new Set(deploys.map((d) => d.projectName));
   const unconfiguredProjects = projectsList.filter((p) => !configuredNames.has(p.name));
+  const activeActivityByProject = new Map<string, ActivityItem>();
   const activeStepByProject = new Map<string, string>();
   for (const act of activity.running) {
     if ((act.kind === 'project_deploy' || act.kind === 'rollback') && act.target?.startsWith('project:')) {
       const pName = act.target.slice('project:'.length);
+      activeActivityByProject.set(pName, act);
       const lastStep = act.steps?.[act.steps.length - 1]?.label;
       activeStepByProject.set(pName, lastStep || act.title);
     }
   }
+
+  // Clear optimistic "starting" placeholder once server confirms running/queued or after 6s
+  useEffect(() => {
+    if (recentlyTriggered.length === 0) return;
+    const confirmed = new Set<string>([
+      ...activeActivityByProject.keys(),
+      ...deploys.filter((d) => d.lastStatus === 'running').map((d) => d.projectName),
+      ...queuedList.map((item) => item.projectName),
+    ]);
+    const stillWaiting = recentlyTriggered.filter((n) => !confirmed.has(n));
+    if (stillWaiting.length !== recentlyTriggered.length) {
+      setRecentlyTriggered(stillWaiting);
+      return;
+    }
+    const timer = setTimeout(() => setRecentlyTriggered([]), 6000);
+    return () => clearTimeout(timer);
+  }, [recentlyTriggered, deploys, queuedList, activity.running]);
+
+  const runningProjectNames = new Set<string>([
+    ...activeActivityByProject.keys(),
+    ...deploys.filter((d) => d.lastStatus === 'running').map((d) => d.projectName),
+    ...recentlyTriggered.filter((n) => !queuedByProject.has(n)),
+  ]);
+  const liveQueueCount = runningProjectNames.size + queuedList.length;
 
   const onCreateSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -403,6 +448,119 @@ export function DockerDeploys() {
       {runErr && <ErrorText>{runErr}</ErrorText>}
       {runOk && <p className="text-xs text-ok font-medium m-0">{runOk}</p>}
 
+      {/* Live Running & Queued Deploys Panel */}
+      {liveQueueCount > 0 && (
+        <Card className="!p-4 flex flex-col gap-2.5 border-sky-500/35 bg-sky-500/[0.03]">
+          <div className="flex items-center gap-2">
+            <span aria-hidden className="ms text-[18px] text-sky-400 animate-spin">progress_activity</span>
+            <b className="text-[14.5px]">{t('deploys.queueTitle', { count: liveQueueCount })}</b>
+          </div>
+          <div className="flex flex-col gap-2">
+            {[...runningProjectNames].map((pName) => {
+              const cfg = deployByName.get(pName);
+              const act = activeActivityByProject.get(pName);
+              const steps = act?.steps ?? [];
+              const displayName = displayNameByFolder.get(pName) || pName;
+              const trigger = typeof act?.details?.trigger === 'string' ? act.details.trigger : null;
+              return (
+                <div
+                  key={`run-${pName}`}
+                  className="rounded-xl border border-sky-500/30 bg-surface px-3.5 py-2.5 flex flex-col gap-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                      <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse shrink-0" />
+                      <Link
+                        to={`/docker/proyectos/${encodeURIComponent(pName)}`}
+                        className="text-[13px] font-bold text-ink hover:text-[var(--accent)] no-underline truncate"
+                      >
+                        {displayName}
+                      </Link>
+                      {cfg?.branch && (
+                        <span className="px-1.5 py-0.5 rounded bg-surface-2 border border-border text-[10.5px] font-mono text-muted">
+                          {cfg.branch}
+                        </span>
+                      )}
+                      <span className="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 text-[10.5px] font-semibold">
+                        {t('deploys.queueRunning')}
+                      </span>
+                      {trigger && (
+                        <span className="px-1.5 py-0.5 rounded bg-surface-2 border border-border font-mono text-[10.5px] text-muted">
+                          {t(`detail.git.triggers.${trigger}`, { defaultValue: trigger })}
+                        </span>
+                      )}
+                    </div>
+                    {act?.startedAt && (
+                      <span className="text-[11px] text-muted tabular-nums shrink-0">{fmt.dateTime(act.startedAt)}</span>
+                    )}
+                  </div>
+                  {steps.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] pl-4">
+                      {steps.map((st, idx) => {
+                        const isLast = idx === steps.length - 1;
+                        return (
+                          <span
+                            key={`${st.at}-${idx}`}
+                            className={`inline-flex items-center gap-1 ${isLast ? 'text-sky-400 font-medium' : 'text-muted'}`}
+                          >
+                            <span aria-hidden className={`ms text-[14px] ${isLast ? 'animate-spin' : 'text-emerald-400'}`}>
+                              {isLast ? 'progress_activity' : 'check_circle'}
+                            </span>
+                            <span>{st.label}</span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="text-[11.5px] text-sky-400 pl-4">
+                      {activeStepByProject.get(pName) ?? t('deploys.starting')}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {queuedList.map((item) => {
+              const displayName = displayNameByFolder.get(item.projectName) || item.projectName;
+              return (
+                <div
+                  key={`q-${item.projectId}`}
+                  className="rounded-xl border border-amber-500/30 bg-amber-500/[0.04] px-3.5 py-2.5 flex items-center justify-between gap-2.5 flex-wrap"
+                >
+                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                    <span aria-hidden className="ms text-[17px] text-amber-400 shrink-0">schedule</span>
+                    <b className="text-[13px] text-ink truncate">{displayName}</b>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 text-[10.5px] font-semibold">
+                      {t('deploys.queueWaiting')}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded bg-surface border border-border font-mono text-[10.5px] text-muted">
+                      {t(`detail.git.triggers.${item.trigger}`, { defaultValue: item.trigger })}
+                    </span>
+                    {item.commitSha && (
+                      <span className="font-mono text-[11px] text-muted">{item.commitSha.slice(0, 7)}</span>
+                    )}
+                    <span className="text-[11.5px] text-muted">{t('deploys.queueWaitingHint')}</span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[11px] text-muted tabular-nums">{fmt.dateTime(item.queuedAt)}</span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={cancelQueued.isPending}
+                      onClick={() => cancelQueued.mutate(item.projectName)}
+                    >
+                      <span aria-hidden className="ms text-[15px]">close</span>
+                      {t('deploys.cancelQueue')}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
       {/* Active Auto-Deploys */}
       <Card className="!p-4 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
@@ -443,6 +601,11 @@ export function DockerDeploys() {
                           {d.pollMode === 'watch'
                             ? `${t('detail.git.triggers.watch')} · ${d.pollMinutes ?? watchMin}m`
                             : `${t('detail.git.triggers.scheduled')} · ${d.pollHours ?? autoHrs}h`}
+                        </span>
+                      )}
+                      {queuedByProject.has(d.projectName) && (
+                        <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[10.5px] font-semibold">
+                          {t('detail.git.queuedBadge')}
                         </span>
                       )}
                     </div>

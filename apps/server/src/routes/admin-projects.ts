@@ -38,7 +38,7 @@ import {
   toPublicDeployConfig,
   upsertDeployConfig,
 } from '../server/projects/deploy-store.js';
-import { COMMIT_SHA_RE, createProjectFromGit, rollbackProjectDeploy, runProjectAutoDeploy } from '../server/projects/git-deploy.js';
+import { COMMIT_SHA_RE, cancelQueuedDeploy, createProjectFromGit, listQueuedDeploys, rollbackProjectDeploy, runProjectAutoDeploy } from '../server/projects/git-deploy.js';
 import { getStackTemplate, renderTemplateEnv, STACK_TEMPLATES } from '../server/projects/templates.js';
 import { getSettings } from '../settings/store.js';
 
@@ -146,10 +146,12 @@ export async function adminProjectsRoutes(app: FastifyInstance, deps: Deps) {
       return { ...pub, webhookSecret: '' };
     });
     const runs = listRecentDeployRuns(deps.db, 40);
+    const queued = listQueuedDeploys();
     const s = getSettings(deps.db);
     return {
       deploys,
       runs,
+      queued,
       defaults: {
         watchMinutes: s.deployWatchMinutes ?? 2,
         autoHours: s.deployAutoHours ?? 6,
@@ -689,11 +691,13 @@ export async function adminProjectsRoutes(app: FastifyInstance, deps: Deps) {
     }
     const cfg = getDeployConfig(deps.db, deps.config.secretKey, rec.id);
     const runs = cfg ? listDeployRuns(deps.db, rec.id, 20) : [];
+    const queued = listQueuedDeploys(rec.id)[0] ?? null;
     const s = getSettings(deps.db);
     return {
       projectId: rec.id,
       config: cfg ? toPublicDeployConfig(cfg) : null,
       runs,
+      queued,
       publicUrl: deps.config.publicUrl ?? null,
       defaults: {
         watchMinutes: s.deployWatchMinutes ?? 2,
@@ -770,6 +774,18 @@ export async function adminProjectsRoutes(app: FastifyInstance, deps: Deps) {
       if (msg === 'deploy_not_configured') return reply.code(404).send({ error: msg });
       return reply.code(500).send({ error: msg });
     }
+  });
+
+  app.delete('/projects/:name/git-deploy/queue', async (req, reply) => {
+    const p = Name.safeParse(req.params);
+    if (!p.success) return reply.code(404).send({ error: 'not_found' });
+    const rec = findProjectByIdOrName(deps.db, p.data.name) ?? findProjectByIdOrName(deps.db, folderOf(p.data.name));
+    if (!rec) return reply.code(404).send({ error: 'not_found' });
+    const cancelled = cancelQueuedDeploy(rec.id);
+    if (cancelled) {
+      logAudit(deps.db, { userId: req.user!.id, action: 'project.git_deploy_queue_cancel', target: `project:${rec.name}`, details: {} }, clock);
+    }
+    return { ok: true, cancelled };
   });
 
   const RollbackDeployBody = z.object({

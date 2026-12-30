@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type ApiError } from '../../api';
 import { Button, ErrorText, Field, errorText, useConfirm } from '../../ui/kit';
 import { useFormat } from '../../i18n/useFormat';
+import { useActivityFeed } from '../../activity/useActivity';
 
 export interface ProjectDeployConfig {
   projectId: string;
@@ -40,10 +41,21 @@ export interface ProjectDeployRun {
   log: string | null;
 }
 
+export interface QueuedDeployItem {
+  projectId: string;
+  projectName: string;
+  trigger: 'manual' | 'webhook' | 'watch' | 'scheduled';
+  by: string | null;
+  commitSha?: string | null;
+  commitMessage?: string | null;
+  queuedAt: number;
+}
+
 export interface GitDeployResponse {
   projectId: string;
   config: ProjectDeployConfig | null;
   runs: ProjectDeployRun[];
+  queued?: QueuedDeployItem | null;
   publicUrl?: string | null;
   defaults: { watchMinutes: number; autoHours: number };
 }
@@ -61,6 +73,7 @@ export function ProjectGitDeployModal({
   const fmt = useFormat();
   const qc = useQueryClient();
   const { ask, dlg } = useConfirm();
+  const activity = useActivityFeed();
 
   const [justQueued, setJustQueued] = useState(false);
 
@@ -68,7 +81,18 @@ export function ProjectGitDeployModal({
     queryKey: ['admin', 'project-git-deploy', projectName],
     queryFn: () => api<GitDeployResponse>(`/admin/projects/${encodeURIComponent(projectName)}/git-deploy`),
     refetchInterval: (query) =>
-      query.state.data?.config?.lastStatus === 'running' || justQueued ? 2000 : false,
+      query.state.data?.config?.lastStatus === 'running' || Boolean(query.state.data?.queued) || justQueued ? 2000 : false,
+  });
+
+  const activeRun = activity.running.find(
+    (a) => (a.kind === 'project_deploy' || a.kind === 'rollback') && a.target === `project:${projectName}`,
+  );
+  const queuedItem = q.data?.queued ?? null;
+
+  const cancelQueued = useMutation({
+    mutationFn: () =>
+      api(`/admin/projects/${encodeURIComponent(projectName)}/git-deploy/queue`, { method: 'DELETE' }),
+    onSuccess: () => void invalidate(),
   });
 
   useEffect(() => {
@@ -168,7 +192,7 @@ export function ProjectGitDeployModal({
     onSuccess: async (res) => {
       if (res.status === 'queued') {
         setJustQueued(true);
-        setFeedback({ ok: t('detail.git.queued') });
+        setFeedback({});
       } else {
         setFeedback(res.status === 'failed' ? { err: res.error || t('detail.git.failed') } : { ok: t('detail.git.deployed') });
       }
@@ -320,6 +344,63 @@ export function ProjectGitDeployModal({
               </span>
               {t('detail.git.deployNow')}
             </Button>
+          </div>
+        )}
+
+        {/* Live running / queued progress inside modal */}
+        {(activeRun || cfg?.lastStatus === 'running' || justQueued || queuedItem) && (
+          <div className="rounded-2xl border border-sky-500/30 bg-sky-500/[0.04] p-3 flex flex-col gap-2">
+            {(activeRun || cfg?.lastStatus === 'running' || justQueued) && (
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-2 text-xs font-semibold text-sky-400">
+                  <span aria-hidden className="ms text-[16px] animate-spin">progress_activity</span>
+                  <span>{t('deploys.queueRunning')}</span>
+                  {activeRun?.startedAt && (
+                    <span className="ml-auto text-[11px] font-normal text-muted tabular-nums">
+                      {fmt.dateTime(activeRun.startedAt)}
+                    </span>
+                  )}
+                </div>
+                {activeRun?.steps && activeRun.steps.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] pl-6">
+                    {activeRun.steps.map((st, idx) => {
+                      const isLast = idx === activeRun.steps!.length - 1;
+                      return (
+                        <span
+                          key={`${st.at}-${idx}`}
+                          className={`inline-flex items-center gap-1 ${isLast ? 'text-sky-400 font-medium' : 'text-muted'}`}
+                        >
+                          <span aria-hidden className={`ms text-[13px] ${isLast ? 'animate-spin' : 'text-emerald-400'}`}>
+                            {isLast ? 'progress_activity' : 'check_circle'}
+                          </span>
+                          <span>{st.label}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <span className="text-[11.5px] text-muted pl-6">{t('deploys.starting')}</span>
+                )}
+              </div>
+            )}
+            {queuedItem && (
+              <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-border/60 text-xs">
+                <div className="flex items-center gap-1.5 text-amber-400">
+                  <span aria-hidden className="ms text-[15px]">schedule</span>
+                  <b>{t('deploys.queueWaiting')}</b>
+                  <span className="text-muted">· {t('deploys.queueWaitingHint')}</span>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={cancelQueued.isPending}
+                  onClick={() => cancelQueued.mutate()}
+                >
+                  {t('deploys.cancelQueue')}
+                </Button>
+              </div>
+            )}
           </div>
         )}
 

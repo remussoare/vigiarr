@@ -643,4 +643,62 @@ describe('Wave 2: Reverse Proxy Domain Extraction & Uptime Monitor Sync (B7)', (
 
     await app.close();
   });
+
+  it('exposes queued follow-up deploys in /projects/deploys and allows cancelling them', async () => {
+    const stacksDir = mkdtempSync(join(tmpdir(), 'vigiarr-queue-'));
+    temps.push(stacksDir);
+    const appDir = join(stacksDir, 'busyapp');
+    mkdirSync(appDir, { recursive: true });
+    writeFileSync(join(appDir, 'compose.yaml'), 'services:\n  web:\n    image: nginx:alpine\n');
+
+    const { app, deps } = await makeApp({
+      config: { secretKey: randomBytes(32), dataDir: '/tmp', port: 0, trustedProxies: [], lanCidrs: [], stacksDir },
+      docker: new FakeDocker([]),
+      compose: async () => ({ code: 0, stdout: 'ok', stderr: '' }),
+      git: {
+        async lsRemoteHead() { return '1111111111111111111111111111111111111111'; },
+        async syncRepo() { return { commitSha: '1111111111111111111111111111111111111111', commitMessage: 'msg', log: 'ok' }; },
+        async checkoutCommit(_d, sha) { return { commitSha: sha, commitMessage: 'msg', log: 'ok' }; },
+      },
+      deployPolling: false,
+    });
+    await createUser(deps.db, { username: 'admin', password: ADMIN_PASS, role: 'admin' });
+    const cookie = await adminCookie(app);
+
+    await app.inject({
+      method: 'PUT',
+      url: '/api/admin/projects/busyapp/git-deploy',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ repoUrl: 'https://git.example.com/u/busyapp.git', branch: 'main', strategy: 'git_compose' }),
+    });
+
+    // Simulate an in-flight deploy lock on project:busyapp
+    deps.dockerLocks!.add('project:busyapp');
+    const secondRun = await runProjectAutoDeploy(
+      { ...deps, config: { ...deps.config, stacksDir } },
+      'busyapp',
+      { trigger: 'webhook', by: 'forgejo', commitSha: 'abcdef1234567890abcdef1234567890abcdef12' },
+    );
+    expect(secondRun.status).toBe('queued');
+
+    const overview = await app.inject({ method: 'GET', url: '/api/admin/projects/deploys', headers: { cookie } });
+    expect(overview.statusCode).toBe(200);
+    expect(overview.json().queued).toMatchObject([
+      { projectName: 'busyapp', trigger: 'webhook', by: 'forgejo', commitSha: 'abcdef1234567890abcdef1234567890abcdef12' },
+    ]);
+
+    const detail = await app.inject({ method: 'GET', url: '/api/admin/projects/busyapp/git-deploy', headers: { cookie } });
+    expect(detail.statusCode).toBe(200);
+    expect(detail.json().queued).toMatchObject({ projectName: 'busyapp', trigger: 'webhook' });
+
+    const cancelled = await app.inject({ method: 'DELETE', url: '/api/admin/projects/busyapp/git-deploy/queue', headers: { cookie } });
+    expect(cancelled.statusCode).toBe(200);
+    expect(cancelled.json()).toEqual({ ok: true, cancelled: true });
+
+    const afterCancel = await app.inject({ method: 'GET', url: '/api/admin/projects/deploys', headers: { cookie } });
+    expect(afterCancel.json().queued).toEqual([]);
+
+    deps.dockerLocks!.delete('project:busyapp');
+    await app.close();
+  });
 });

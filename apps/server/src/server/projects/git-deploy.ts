@@ -403,8 +403,32 @@ async function notifyDeployResult(
   }
 }
 
+export interface QueuedDeployItem {
+  projectId: string;
+  projectName: string;
+  trigger: DeployTrigger;
+  by: string | null;
+  commitSha?: string | null;
+  commitMessage?: string | null;
+  queuedAt: number;
+}
+
 // Track at most 1 queued follow-up deploy per project if a webhook/poll arrives mid-deploy
-const pendingFollowUp = new Map<string, { trigger: DeployTrigger; by: string | null; commitSha?: string | null; commitMessage?: string | null }>();
+const pendingFollowUp = new Map<string, QueuedDeployItem>();
+
+/** Lists pending follow-up deploys currently waiting in queue (optionally filtered by projectId). */
+export function listQueuedDeploys(projectId?: string): QueuedDeployItem[] {
+  if (projectId) {
+    const item = pendingFollowUp.get(projectId);
+    return item ? [item] : [];
+  }
+  return [...pendingFollowUp.values()].sort((a, b) => a.queuedAt - b.queuedAt);
+}
+
+/** Cancels a pending queued follow-up deploy for a project. Returns true if one was removed. */
+export function cancelQueuedDeploy(projectId: string): boolean {
+  return pendingFollowUp.delete(projectId);
+}
 
 export async function runProjectAutoDeploy(
   deps: DeployDeps,
@@ -430,10 +454,13 @@ export async function runProjectAutoDeploy(
   const lockKey = `project:${cfg.projectName}`;
   if (locks.has(lockKey)) {
     pendingFollowUp.set(cfg.projectId, {
+      projectId: cfg.projectId,
+      projectName: cfg.projectName,
       trigger: opts.trigger,
       by: opts.by,
       commitSha: opts.commitSha,
       commitMessage: opts.commitMessage,
+      queuedAt: now(),
     });
     return { status: 'queued' };
   }
@@ -449,10 +476,13 @@ export async function runProjectAutoDeploy(
     if (memberBusy) {
       locks.delete(lockKey);
       pendingFollowUp.set(cfg.projectId, {
+        projectId: cfg.projectId,
+        projectName: cfg.projectName,
         trigger: opts.trigger,
         by: opts.by,
         commitSha: opts.commitSha,
         commitMessage: opts.commitMessage,
+        queuedAt: now(),
       });
       return { status: 'queued' };
     }
