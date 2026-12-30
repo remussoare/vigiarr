@@ -359,3 +359,51 @@ export function listRecentDeployRuns(db: Db, limit = 40): ProjectDeployRun[] {
     .limit(limit)
     .all() as ProjectDeployRun[];
 }
+
+/**
+ * Synchronizes a project's CI/CD deploy status when the admin deploys or brings up the project
+ * directly from Projects (so a previous failed auto-deploy error clears immediately and the
+ * current local Git commit is recorded without having to re-run from Deploys).
+ */
+export function syncManualDeployStatus(
+  db: Db,
+  projectName: string,
+  result: {
+    status: 'passed' | 'failed';
+    by: string | null;
+    commitSha?: string | null;
+    commitMessage?: string | null;
+    error?: string | null;
+    log?: string | null;
+  },
+  now: number = Date.now(),
+): boolean {
+  const cfg = db.select().from(projectDeploys).where(eq(projectDeploys.projectName, projectName)).get();
+  if (!cfg) return false;
+  const runId = startDeployRun(
+    db,
+    {
+      projectId: cfg.projectId,
+      projectName: cfg.projectName,
+      trigger: 'manual',
+      by: result.by,
+      commitSha: result.commitSha ?? cfg.lastCommit ?? null,
+      commitMessage: result.commitMessage ?? cfg.lastCommitMessage ?? null,
+    },
+    now,
+  );
+  finishDeployRun(
+    db,
+    runId,
+    cfg.projectId,
+    {
+      status: result.status,
+      commitSha: result.commitSha ?? cfg.lastCommit ?? null,
+      commitMessage: result.commitMessage ?? cfg.lastCommitMessage ?? null,
+      error: result.error ?? null,
+      log: result.log ?? null,
+    },
+    now,
+  );
+  return true;
+}

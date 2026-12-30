@@ -1,5 +1,8 @@
 import { t } from '../../i18n/index.js';
+import { execFile } from 'node:child_process';
 import { rmSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { eq } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import type { User } from '../../users/repo.js';
@@ -15,6 +18,24 @@ import { findUndefinedRefs, parseEnvVars } from './env.js';
 import { stacksOf, summarizeProject } from './scanner.js';
 import { linkage } from './linkage.js';
 import { findProjectByIdOrName, setProjectDisplayName, syncDiscoveredProject } from './store.js';
+import { syncManualDeployStatus } from './deploy-store.js';
+
+const execFileAsync = promisify(execFile);
+
+async function readLocalGitHead(dir: string): Promise<{ commitSha: string | null; commitMessage: string | null }> {
+  if (!existsSync(join(dir, '.git'))) return { commitSha: null, commitMessage: null };
+  try {
+    const { stdout } = await execFileAsync('git', ['log', '-1', '--format=%H%n%s'], {
+      cwd: dir,
+      timeout: 3000,
+      windowsHide: true,
+    });
+    const [sha, msg] = stdout.trim().split('\n');
+    return { commitSha: sha?.trim() || null, commitMessage: msg?.trim() || null };
+  } catch {
+    return { commitSha: null, commitMessage: null };
+  }
+}
 
 
 type Deps = Pick<AppDeps, 'db' | 'hub' | 'clock' | 'dockerLocks' | 'compose' | 'docker'> & { config: { stacksDir?: string } };
@@ -173,6 +194,19 @@ export async function deployProject(
         handle.step(upLabel);
         const upExtra = opts.recreate ? ['--force-recreate'] : [];
         const out = await composeOp(runner, dir, composeFile, 'up', [], upExtra, { baseLabel: upLabel, onUpdate: (l) => handle.updateStep(l) });
+        const gitHead = await readLocalGitHead(dir);
+        syncManualDeployStatus(
+          deps.db,
+          name,
+          {
+            status: 'passed',
+            by: user.username,
+            commitSha: gitHead.commitSha,
+            commitMessage: gitHead.commitMessage,
+            log: out.slice(-2000),
+          },
+          (deps.clock ?? Date.now)(),
+        );
         handle.done({ built, undefinedEnv: undef, pulled: Boolean(opts.pull), recreated: Boolean(opts.recreate), logTail: out.slice(-2000) });
         logAudit(deps.db, { userId: user.id, action: 'project.deploy', target: `project:${name}`, details: { built, undefinedEnv: undef, pull: Boolean(opts.pull), recreate: Boolean(opts.recreate) } });
       });
@@ -239,6 +273,21 @@ export async function runProjectOperation(deps: Deps, user: { id: number; userna
         const opLabel = t('activity.step.projectRun', { op });
         handle.step(opLabel);
         const out = await composeOp(runner, dir, composeFile, op, [], [], { baseLabel: opLabel, onUpdate: (l) => handle.updateStep(l) });
+        if (op === 'up') {
+          const gitHead = await readLocalGitHead(dir);
+          syncManualDeployStatus(
+            deps.db,
+            name,
+            {
+              status: 'passed',
+              by: user.username,
+              commitSha: gitHead.commitSha,
+              commitMessage: gitHead.commitMessage,
+              log: out.slice(-2000),
+            },
+            (deps.clock ?? Date.now)(),
+          );
+        }
         handle.done({ op, logTail: out.slice(-2000) });
         logAudit(deps.db, { userId: user.id, action: `project.${op}`, target: `project:${name}` });
       });

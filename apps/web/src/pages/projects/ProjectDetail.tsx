@@ -685,7 +685,10 @@ function DetailInner() {
 
   useEffect(() => {
     const u1 = subscribe('docker.containers', () => qc.invalidateQueries({ queryKey: ['admin', 'projects', name] }));
-    const u2 = subscribe('activity.now', () => qc.invalidateQueries({ queryKey: ['admin', 'projects', name] }));
+    const u2 = subscribe('activity.now', () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'projects', name] });
+      qc.invalidateQueries({ queryKey: ['admin', 'projects-deploys'] });
+    });
     return () => {
       u1();
       u2();

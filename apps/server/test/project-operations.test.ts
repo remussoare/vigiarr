@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
 import { makeApp } from './helpers.js';
 import { deployProject, buildProject, deleteProject } from '../src/server/projects/operations.js';
+import { upsertDeployConfig, startDeployRun, finishDeployRun, getDeployConfig } from '../src/server/projects/deploy-store.js';
 import { activityFeed } from '../src/server/activity/store.js';
 import type { ComposeRunner } from '../src/server/projects/compose.js';
 
@@ -117,6 +118,27 @@ describe('deployment chain', () => {
     expect(existsSync(projectDir)).toBe(false);
     const cmds = s.compose.calls.map((c) => c.slice(3).join(' '));
     expect(cmds).toEqual(['down --remove-orphans --volumes']);
+  });
+
+  it('deployProject clears a previous failed auto-deploy status in project_deploys', async () => {
+    const s = await setup({ 'config --format json': { stdout: CONFIG_JSON } });
+    upsertDeployConfig(s.deps.db, s.deps.config.secretKey, {
+      projectId: 'proj-app',
+      projectName: 'app',
+      repoUrl: 'https://git.remuss.dev/remussoare/app.git',
+      branch: 'main',
+      webhookEnabled: true,
+    });
+    const failedId = startDeployRun(s.deps.db, { projectId: 'proj-app', projectName: 'app', trigger: 'manual', by: 'admin' });
+    finishDeployRun(s.deps.db, failedId, 'proj-app', { status: 'failed', error: 'container api is unhealthy' });
+
+    await deployProject({ ...s.deps, config: { stacksDir: s.stacksDir } }, { id: 1, username: 'admin' }, 'app');
+    await tick();
+
+    const cfg = getDeployConfig(s.deps.db, s.deps.config.secretKey, 'app');
+    expect(cfg?.lastStatus).toBe('passed');
+    expect(cfg?.lastError).toBeNull();
+    expect(cfg?.lastDeployedAt).toBeTruthy();
   });
 });
 
