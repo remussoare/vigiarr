@@ -2,9 +2,12 @@
  * Interactive Telegram bot menu & quick-action callbacks (`vg:*`).
  * Strictly restricted to authorized chat IDs configured in Settings › Alerts.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { AppDeps } from '../app.js';
 import { casaState } from '../casa/service.js';
+import { resolveAction } from '../casa/actions.js';
+import type { CasaState, Device, Zone } from '../casa/catalog.js';
 import { computeDay, computeNow, detectEnergyMap, energyMap, kwhPrice } from '../casa/energy.js';
 import { fetchOnvifSnapshot } from '../casa/onvif-client.js';
 import { getOnvifCamera, listOnvifCameras, setOnvifCamerasMotionAlerts } from '../casa/onvif-store.js';
@@ -27,6 +30,12 @@ import { logAudit } from '../audit/log.js';
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const cbFits = (s: string) => Buffer.byteLength(s, 'utf8') <= 64;
 const trunc = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
+/** Deterministic 10-byte key so long Home Assistant entity/zone IDs never exceed Telegram's 64-byte callback_data limit. */
+const shortKey = (id: string) => createHash('sha256').update(id).digest('base64url').slice(0, 10);
+const findZoneByKey = (state: CasaState, key: string): Zone | undefined =>
+  state.floors.flatMap((f) => f.zones).find((z) => z.id === key || shortKey(z.id) === key);
+const findDeviceByKey = (state: CasaState, key: string): Device | undefined =>
+  state.devices[key] ?? Object.values(state.devices).find((d) => shortKey(d.id) === key);
 
 /** Temporary per-camera mute timestamps (cameraId -> muteUntilMs). */
 const mutedCameras = new Map<string, number>();
@@ -101,26 +110,32 @@ export async function ensureBotCommandsRegistered(deps: AppDeps, token: string):
   const commands = isEn
     ? [
         { command: 'menu', description: 'Open Vigiarr control panel' },
-        { command: 'home', description: 'Home: lights, blinds, climate & scenes' },
+        { command: 'home', description: 'Home: rooms, lights, blinds, climate & scenes' },
+        { command: 'rooms', description: 'Control home devices by room' },
+        { command: 'lights', description: 'Turn lights on or off individually' },
+        { command: 'climate', description: 'Thermostats & AC temperature/modes' },
         { command: 'cameras', description: 'Live snapshots, clips & indoor alarm' },
         { command: 'media', description: 'Downloads & recently added media' },
         { command: 'search', description: 'Search & request movies/shows' },
         { command: 'energy', description: 'Solar, battery & grid energy flow' },
         { command: 'docker', description: 'Containers, logs & CI/CD deploys' },
         { command: 'status', description: 'Server telemetry & external monitors' },
-        { command: 'network', description: 'AdBlock DNS, VPN peers & Wake-on-LAN' },
+        { command: 'network', description: 'Tailscale VPN & Wake-on-LAN' },
         { command: 'summary', description: 'Daily status summary' },
       ]
     : [
         { command: 'menu', description: 'Abrir panel de control Vigiarr' },
-        { command: 'casa', description: 'Casa: luces, persianas, clima y escenas' },
+        { command: 'casa', description: 'Casa: habitaciones, luces, persianas, clima y escenas' },
+        { command: 'habitaciones', description: 'Controlar dispositivos por habitación' },
+        { command: 'luces', description: 'Encender o apagar luces una a una' },
+        { command: 'clima', description: 'Termostatos y aire acondicionado' },
         { command: 'camaras', description: 'Fotos, clips y alarma de interior' },
         { command: 'media', description: 'Descargas y recién añadidos' },
         { command: 'buscar', description: 'Buscar y solicitar películas/series' },
         { command: 'energia', description: 'Flujo solar, batería y red' },
         { command: 'docker', description: 'Contenedores, logs y despliegues CI/CD' },
         { command: 'estado', description: 'Servidor y monitores externos' },
-        { command: 'red', description: 'AdBlock DNS, VPN y Wake-on-LAN' },
+        { command: 'red', description: 'Tailscale VPN y Wake-on-LAN' },
         { command: 'resumen', description: 'Resumen diario de estado' },
       ];
   const r = await tgCall(deps, token, 'setMyCommands', { commands });
@@ -178,6 +193,27 @@ function mainMenuView(deps: AppDeps, isEn: boolean, isAdmin = true): { html: str
   };
 }
 
+function hvacModeLabel(mode: string, isEn: boolean): string {
+  const m = mode.toLowerCase();
+  if (m === 'cool') return isEn ? '❄️ Cool' : '❄️ Frío';
+  if (m === 'heat') return isEn ? '🔥 Heat' : '🔥 Calor';
+  if (m === 'heat_cool' || m === 'auto') return isEn ? '🔄 Auto' : '🔄 Auto';
+  if (m === 'dry') return isEn ? '💧 Dry' : '💧 Seco';
+  if (m === 'fan_only') return isEn ? '💨 Fan' : '💨 Vent.';
+  if (m === 'off') return isEn ? '⏻ Off' : '⏻ Apagar';
+  return mode;
+}
+
+function isSecuritySensor(d: Device): boolean {
+  if (d.kind !== 'sensor') return false;
+  const dc = (d.attrs.deviceClass ?? '').toLowerCase();
+  return ['door', 'window', 'opening', 'garage_door', 'motion', 'occupancy', 'presence', 'moisture', 'smoke', 'gas', 'lock', 'vibration'].includes(dc);
+}
+
+function isSensorAlerted(d: Device): boolean {
+  return d.state === 'on' || d.state === 'open' || d.state === 'unlocked';
+}
+
 function casaView(deps: AppDeps, isEn: boolean): { html: string; keyboard: TgInlineButton[][] } {
   const state = casaState(deps);
   if (state.status === 'unset') {
@@ -187,16 +223,28 @@ function casaView(deps: AppDeps, isEn: boolean): { html: string; keyboard: TgInl
     };
   }
   const devs = Object.values(state.devices);
+  const zones = state.floors.flatMap((f) => f.zones).filter((z) => z.devices.length > 0);
   const lights = devs.filter((d) => d.kind === 'light');
   const lit = lights.filter((d) => d.state === 'on');
   const blinds = devs.filter((d) => d.kind === 'blind');
   const openBlinds = blinds.filter((d) => d.state === 'open' || (d.attrs.position != null && d.attrs.position > 5));
   const climates = devs.filter((d) => d.kind === 'climate');
+  const appliances = devs.filter((d) => d.kind === 'appliance' || d.kind === 'media');
+  const activeApps = appliances.filter((d) => d.state === 'on' || d.state === 'playing');
+  const secSensors = devs.filter(isSecuritySensor);
+  const activeSec = secSensors.filter(isSensorAlerted);
   const scenes = devs.filter((d) => d.kind === 'scene');
   const garages = devs.filter((d) => d.kind === 'garage');
   const people = state.people ?? [];
 
   const lines = [`🏠 <b>${isEn ? 'Home' : 'Casa'}</b>`];
+  if (state.weather && state.weather.temp != null) {
+    lines.push(
+      `🌤️ <b>${Math.round(state.weather.temp)}°C</b>${state.weather.condition ? ` · ${esc(state.weather.condition)}` : ''}${
+        state.weather.humidity != null ? ` · 💧 ${Math.round(state.weather.humidity)}%` : ''
+      }`,
+    );
+  }
   if (people.length > 0) {
     const pText = people
       .map((p) => `${p.home === true ? '🟢' : p.home === false ? '⚪' : '🟡'} ${esc(p.name)}`)
@@ -205,52 +253,432 @@ function casaView(deps: AppDeps, isEn: boolean): { html: string; keyboard: TgInl
   }
   lines.push(
     `💡 ${isEn ? 'Lights on' : 'Luces encendidas'}: <b>${lit.length}</b> / ${lights.length}${
-      lit.length > 0 && lit.length <= 5 ? ` (${esc(lit.map((l) => l.name).join(', '))})` : ''
+      lit.length > 0 && lit.length <= 4 ? ` (${esc(lit.map((l) => l.name).join(', '))})` : ''
     }`,
   );
   if (blinds.length > 0) {
     lines.push(`🪟 ${isEn ? 'Blinds open' : 'Persianas abiertas'}: <b>${openBlinds.length}</b> / ${blinds.length}`);
+  }
+  if (appliances.length > 0) {
+    lines.push(
+      `🔌 ${isEn ? 'Plugs & Media on' : 'Enchufes / Media'}: <b>${activeApps.length}</b> / ${appliances.length}${
+        activeApps.length > 0 && activeApps.length <= 3 ? ` (${esc(activeApps.map((a) => a.name).join(', '))})` : ''
+      }`,
+    );
   }
   for (const cl of climates.slice(0, 3)) {
     const cur = cl.attrs.current != null ? `${cl.attrs.current}°C` : '';
     const tgt = cl.attrs.target != null && cl.state !== 'off' ? ` → ${cl.attrs.target}°C` : '';
     lines.push(`❄️ ${esc(cl.name)}: <b>${esc(cl.state)}</b>${cur ? ` (${cur}${tgt})` : ''}`);
   }
+  if (secSensors.length > 0) {
+    lines.push(
+      activeSec.length > 0
+        ? `🔐 ${isEn ? 'Security active' : 'Seguridad activa'}: <b>${activeSec.length}</b> (${esc(activeSec.slice(0, 3).map((s) => s.name).join(', '))})`
+        : `🔐 ${isEn ? 'Security' : 'Seguridad'}: ${isEn ? 'all closed / calm' : 'todo cerrado / tranquilo'}`,
+    );
+  }
   for (const g of garages) {
     lines.push(`🚗 ${esc(g.name)}: <b>${esc(g.state)}</b>`);
   }
 
   const kb: TgInlineButton[][] = [];
+  // Primary navigation rows: Rooms, Lights, Blinds, Climate, Plugs/Media, Security, Scenes
+  const row1: TgInlineButton[] = [];
+  if (zones.length > 0) row1.push({ text: isEn ? `🚪 Rooms (${zones.length})` : `🚪 Habitaciones (${zones.length})`, callback_data: 'vg:rooms:0' });
+  if (lights.length > 0) row1.push({ text: isEn ? `💡 Lights (${lit.length}/${lights.length})` : `💡 Luces (${lit.length}/${lights.length})`, callback_data: 'vg:lights:0' });
+  if (row1.length) kb.push(row1);
+
+  const row2: TgInlineButton[] = [];
+  if (blinds.length > 0) row2.push({ text: isEn ? `🪟 Blinds (${openBlinds.length}/${blinds.length})` : `🪟 Persianas (${openBlinds.length}/${blinds.length})`, callback_data: 'vg:blinds:0' });
+  if (climates.length > 0) {
+    const cb = climates.length === 1 ? `vg:cl:${shortKey(climates[0].id)}` : 'vg:climates';
+    row2.push({ text: isEn ? `❄️ Climate (${climates.length})` : `❄️ Clima (${climates.length})`, callback_data: cb });
+  }
+  if (row2.length) kb.push(row2);
+
+  const row3: TgInlineButton[] = [];
+  if (appliances.length > 0) row3.push({ text: isEn ? `🔌 Plugs (${activeApps.length}/${appliances.length})` : `🔌 Enchufes (${activeApps.length}/${appliances.length})`, callback_data: 'vg:appliances:0' });
+  if (scenes.length > 0) row3.push({ text: isEn ? `🎬 Scenes (${scenes.length})` : `🎬 Escenas (${scenes.length})`, callback_data: 'vg:scenes' });
+  if (row3.length) kb.push(row3);
+
+  const row4: TgInlineButton[] = [];
+  if (secSensors.length > 0 || listOnvifCameras(deps.db).some((c) => c.enabled)) {
+    row4.push({
+      text: activeSec.length > 0
+        ? (isEn ? `🔐 Security (${activeSec.length}!)` : `🔐 Seguridad (${activeSec.length}!)`)
+        : (isEn ? '🔐 Security' : '🔐 Seguridad'),
+      callback_data: 'vg:security',
+    });
+  }
+  for (const g of garages.slice(0, 1)) {
+    row4.push({ text: `🚗 ${trunc(g.name, 16)}`, callback_data: `vg:garage_ask:${shortKey(g.id)}` });
+  }
+  if (row4.length) kb.push(row4);
+  for (const g of garages.slice(1, 3)) {
+    kb.push([{ text: `🚗 ${trunc(g.name, 22)}`, callback_data: `vg:garage_ask:${shortKey(g.id)}` }]);
+  }
+
   if (lit.length > 0) {
     kb.push([{ text: isEn ? `💡 Turn off all lights (${lit.length})` : `💡 Apagar todas las luces (${lit.length})`, callback_data: 'vg:lights_off' }]);
-  }
-  if (blinds.length > 0) {
-    kb.push([
-      { text: isEn ? '⬆️ Open blinds' : '⬆️ Subir persianas', callback_data: 'vg:blinds:open' },
-      { text: isEn ? '⬇️ Close blinds' : '⬇️ Bajar persianas', callback_data: 'vg:blinds:close' },
-    ]);
-  }
-  if (climates.length > 0) {
-    const clRow: TgInlineButton[] = [];
-    for (const cl of climates.slice(0, 2)) {
-      const cb = `vg:climate:${cl.id}`;
-      if (cbFits(cb)) {
-        const icon = cl.state === 'off' ? '❄️' : '⏻';
-        clRow.push({ text: `${icon} ${trunc(cl.name, 16)}`, callback_data: cb });
-      }
-    }
-    if (clRow.length) kb.push(clRow);
-  }
-  if (scenes.length > 0) {
-    kb.push([{ text: isEn ? `🎬 Scenes (${scenes.length})` : `🎬 Escenas (${scenes.length})`, callback_data: 'vg:scenes' }]);
-  }
-  for (const g of garages.slice(0, 2)) {
-    const cb = `vg:garage_ask:${g.id}`;
-    if (cbFits(cb)) kb.push([{ text: `🚗 ${g.name}`, callback_data: cb }]);
   }
   kb.push([
     { text: isEn ? '🔄 Refresh' : '🔄 Actualizar', callback_data: 'vg:casa' },
     { text: isEn ? '↩️ Menu' : '↩️ Menú', callback_data: 'vg:menu' },
+  ]);
+  return { html: lines.join('\n'), keyboard: kb };
+}
+
+function roomsView(deps: AppDeps, page: number, isEn: boolean): { html: string; keyboard: TgInlineButton[][] } {
+  const state = casaState(deps);
+  const zones = state.floors.flatMap((f) => f.zones).filter((z) => z.devices.length > 0);
+  if (zones.length === 0) {
+    return {
+      html: isEn ? '🚪 <b>Rooms</b>\nNo rooms with devices.' : '🚪 <b>Habitaciones</b>\nNo hay habitaciones con dispositivos.',
+      keyboard: [[{ text: isEn ? '↩️ Home' : '↩️ Casa', callback_data: 'vg:casa' }]],
+    };
+  }
+  const perPage = 8;
+  const maxPage = Math.max(0, Math.ceil(zones.length / perPage) - 1);
+  const p = Math.max(0, Math.min(page, maxPage));
+  const slice = zones.slice(p * perPage, (p + 1) * perPage);
+
+  const lines = [`🚪 <b>${isEn ? 'Rooms' : 'Habitaciones'}</b> (${zones.length})`];
+  const kb: TgInlineButton[][] = [];
+  for (let i = 0; i < slice.length; i += 2) {
+    const row: TgInlineButton[] = [];
+    for (const z of slice.slice(i, i + 2)) {
+      const zDevs = z.devices.map((id) => state.devices[id]).filter(Boolean);
+      const litCount = zDevs.filter((d) => d.kind === 'light' && d.state === 'on').length;
+      const tempTxt = z.temp != null ? ` ${Math.round(z.temp)}°` : '';
+      const litTxt = litCount > 0 ? ` 💡${litCount}` : '';
+      row.push({ text: `${trunc(z.name, 14)}${tempTxt}${litTxt}`, callback_data: `vg:room:${shortKey(z.id)}` });
+    }
+    kb.push(row);
+  }
+  if (maxPage > 0) {
+    const nav: TgInlineButton[] = [];
+    if (p > 0) nav.push({ text: '◀️', callback_data: `vg:rooms:${p - 1}` });
+    nav.push({ text: `${p + 1}/${maxPage + 1}`, callback_data: `vg:rooms:${p}` });
+    if (p < maxPage) nav.push({ text: '▶️', callback_data: `vg:rooms:${p + 1}` });
+    kb.push(nav);
+  }
+  kb.push([
+    { text: isEn ? '↩️ Home' : '↩️ Casa', callback_data: 'vg:casa' },
+    { text: isEn ? '🏠 Menu' : '🏠 Menú', callback_data: 'vg:menu' },
+  ]);
+  return { html: lines.join('\n'), keyboard: kb };
+}
+
+function roomDetailView(deps: AppDeps, zoneKey: string, isEn: boolean): { html: string; keyboard: TgInlineButton[][] } {
+  const state = casaState(deps);
+  const zone = findZoneByKey(state, zoneKey);
+  if (!zone) return roomsView(deps, 0, isEn);
+  const zKey = shortKey(zone.id);
+  const zDevs = zone.devices.map((id) => state.devices[id]).filter(Boolean);
+  const lights = zDevs.filter((d) => d.kind === 'light');
+  const lit = lights.filter((d) => d.state === 'on');
+  const appliances = zDevs.filter((d) => d.kind === 'appliance' || d.kind === 'media');
+  const blinds = zDevs.filter((d) => d.kind === 'blind');
+  const climates = zDevs.filter((d) => d.kind === 'climate');
+  const sensors = zDevs.filter(isSecuritySensor);
+
+  const lines = [`🚪 <b>${esc(zone.name)}</b>${zone.temp != null ? ` · 🌡️ ${zone.temp}°C` : ''}`];
+  if (lights.length > 0) lines.push(`💡 ${isEn ? 'Lights' : 'Luces'}: <b>${lit.length}/${lights.length}</b>`);
+  for (const cl of climates) {
+    const tgt = cl.attrs.target != null && cl.state !== 'off' ? ` → ${cl.attrs.target}°C` : '';
+    lines.push(`❄️ ${esc(cl.name)}: <b>${esc(cl.state)}</b>${tgt}`);
+  }
+  const activeSens = sensors.filter(isSensorAlerted);
+  if (activeSens.length > 0) {
+    lines.push(`🔐 ${esc(activeSens.map((s) => s.name).join(', '))}`);
+  }
+
+  const kb: TgInlineButton[][] = [];
+  const toggles = [...lights, ...appliances].slice(0, 10);
+  for (let i = 0; i < toggles.length; i += 2) {
+    const row: TgInlineButton[] = [];
+    for (const d of toggles.slice(i, i + 2)) {
+      const isOn = d.state === 'on' || d.state === 'playing';
+      const icon = d.kind === 'light' ? (isOn ? '💡' : '⚪') : d.kind === 'media' ? (isOn ? '📺' : '⚪') : isOn ? '🔌' : '⚪';
+      row.push({ text: `${icon} ${trunc(d.name, 16)}`, callback_data: `vg:dt:${shortKey(d.id)}:r:${zKey}` });
+    }
+    kb.push(row);
+  }
+  for (const bl of blinds.slice(0, 3)) {
+    const bKey = shortKey(bl.id);
+    const pos = bl.attrs.position != null ? ` ${bl.attrs.position}%` : '';
+    kb.push([
+      { text: `⬆️ ${trunc(bl.name, 12)}${pos}`, callback_data: `vg:bl:${bKey}:o:r:${zKey}` },
+      { text: '⏹️', callback_data: `vg:bl:${bKey}:s:r:${zKey}` },
+      { text: '⬇️', callback_data: `vg:bl:${bKey}:c:r:${zKey}` },
+    ]);
+  }
+  for (const cl of climates.slice(0, 2)) {
+    kb.push([{ text: `❄️ ${trunc(cl.name, 20)} (${cl.state})`, callback_data: `vg:cl:${shortKey(cl.id)}` }]);
+  }
+  if (lit.length > 0) {
+    kb.push([{ text: isEn ? `💡 Turn off room lights (${lit.length})` : `💡 Apagar luces de ${trunc(zone.name, 14)} (${lit.length})`, callback_data: `vg:zoff:${zKey}` }]);
+  }
+  kb.push([
+    { text: '🔄', callback_data: `vg:room:${zKey}` },
+    { text: isEn ? '↩️ Rooms' : '↩️ Habitaciones', callback_data: 'vg:rooms:0' },
+    { text: isEn ? '🏠 Home' : '🏠 Casa', callback_data: 'vg:casa' },
+  ]);
+  return { html: lines.join('\n'), keyboard: kb };
+}
+
+function lightsView(deps: AppDeps, page: number, isEn: boolean): { html: string; keyboard: TgInlineButton[][] } {
+  const state = casaState(deps);
+  const lights = Object.values(state.devices)
+    .filter((d) => d.kind === 'light')
+    .sort((a, b) => Number(b.state === 'on') - Number(a.state === 'on') || a.name.localeCompare(b.name));
+  if (lights.length === 0) {
+    return {
+      html: isEn ? '💡 <b>Lights</b>\nNo lights configured.' : '💡 <b>Luces</b>\nNo hay luces configuradas.',
+      keyboard: [[{ text: isEn ? '↩️ Home' : '↩️ Casa', callback_data: 'vg:casa' }]],
+    };
+  }
+  const lit = lights.filter((l) => l.state === 'on');
+  const perPage = 10;
+  const maxPage = Math.max(0, Math.ceil(lights.length / perPage) - 1);
+  const p = Math.max(0, Math.min(page, maxPage));
+  const slice = lights.slice(p * perPage, (p + 1) * perPage);
+
+  const lines = [
+    `💡 <b>${isEn ? 'Lights' : 'Luces'}</b> · <b>${lit.length}</b> / ${lights.length} ${isEn ? 'on' : 'encendidas'}`,
+    isEn ? 'Tap any light to toggle it:' : 'Pulsa una luz para encenderla o apagarla:',
+  ];
+  const kb: TgInlineButton[][] = [];
+  for (let i = 0; i < slice.length; i += 2) {
+    const row: TgInlineButton[] = [];
+    for (const l of slice.slice(i, i + 2)) {
+      const icon = l.state === 'on' ? '💡' : '⚪';
+      const br = l.state === 'on' && l.attrs.brightnessPct != null ? ` ${l.attrs.brightnessPct}%` : '';
+      row.push({ text: `${icon} ${trunc(l.name, 14)}${br}`, callback_data: `vg:dt:${shortKey(l.id)}:l:${p}` });
+    }
+    kb.push(row);
+  }
+  if (lit.length > 0) {
+    kb.push([{ text: isEn ? `💡 Turn off all (${lit.length})` : `💡 Apagar todas (${lit.length})`, callback_data: 'vg:lights_off:l' }]);
+  }
+  if (maxPage > 0) {
+    const nav: TgInlineButton[] = [];
+    if (p > 0) nav.push({ text: '◀️', callback_data: `vg:lights:${p - 1}` });
+    nav.push({ text: `${p + 1}/${maxPage + 1}`, callback_data: `vg:lights:${p}` });
+    if (p < maxPage) nav.push({ text: '▶️', callback_data: `vg:lights:${p + 1}` });
+    kb.push(nav);
+  }
+  kb.push([
+    { text: isEn ? '🔄 Refresh' : '🔄 Actualizar', callback_data: `vg:lights:${p}` },
+    { text: isEn ? '↩️ Home' : '↩️ Casa', callback_data: 'vg:casa' },
+  ]);
+  return { html: lines.join('\n'), keyboard: kb };
+}
+
+function blindsView(deps: AppDeps, page: number, isEn: boolean): { html: string; keyboard: TgInlineButton[][] } {
+  const state = casaState(deps);
+  const blinds = Object.values(state.devices)
+    .filter((d) => d.kind === 'blind')
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (blinds.length === 0) {
+    return {
+      html: isEn ? '🪟 <b>Blinds</b>\nNo blinds configured.' : '🪟 <b>Persianas</b>\nNo hay persianas configuradas.',
+      keyboard: [[{ text: isEn ? '↩️ Home' : '↩️ Casa', callback_data: 'vg:casa' }]],
+    };
+  }
+  const perPage = 6;
+  const maxPage = Math.max(0, Math.ceil(blinds.length / perPage) - 1);
+  const p = Math.max(0, Math.min(page, maxPage));
+  const slice = blinds.slice(p * perPage, (p + 1) * perPage);
+
+  const lines = [`🪟 <b>${isEn ? 'Blinds' : 'Persianas'}</b> (${blinds.length})`];
+  for (const bl of slice) {
+    const pos = bl.attrs.position != null ? ` (${bl.attrs.position}%)` : '';
+    lines.push(`• ${esc(bl.name)}: <b>${esc(bl.state)}</b>${pos}`);
+  }
+  const kb: TgInlineButton[][] = [];
+  for (const bl of slice) {
+    const bKey = shortKey(bl.id);
+    kb.push([
+      { text: `⬆️ ${trunc(bl.name, 14)}`, callback_data: `vg:bl:${bKey}:o:b:${p}` },
+      { text: '⏹️', callback_data: `vg:bl:${bKey}:s:b:${p}` },
+      { text: '⬇️', callback_data: `vg:bl:${bKey}:c:b:${p}` },
+    ]);
+  }
+  kb.push([
+    { text: isEn ? '⬆️ Open all' : '⬆️ Subir todas', callback_data: 'vg:blinds:open' },
+    { text: isEn ? '⬇️ Close all' : '⬇️ Bajar todas', callback_data: 'vg:blinds:close' },
+  ]);
+  if (maxPage > 0) {
+    const nav: TgInlineButton[] = [];
+    if (p > 0) nav.push({ text: '◀️', callback_data: `vg:blinds:${p - 1}` });
+    nav.push({ text: `${p + 1}/${maxPage + 1}`, callback_data: `vg:blinds:${p}` });
+    if (p < maxPage) nav.push({ text: '▶️', callback_data: `vg:blinds:${p + 1}` });
+    kb.push(nav);
+  }
+  kb.push([
+    { text: isEn ? '🔄 Refresh' : '🔄 Actualizar', callback_data: `vg:blinds:${p}` },
+    { text: isEn ? '↩️ Home' : '↩️ Casa', callback_data: 'vg:casa' },
+  ]);
+  return { html: lines.join('\n'), keyboard: kb };
+}
+
+function climatesView(deps: AppDeps, isEn: boolean): { html: string; keyboard: TgInlineButton[][] } {
+  const climates = Object.values(casaState(deps).devices).filter((d) => d.kind === 'climate');
+  if (climates.length === 0) {
+    return {
+      html: isEn ? '❄️ <b>Climate</b>\nNo thermostats or A/C configured.' : '❄️ <b>Clima</b>\nNo hay termostatos ni aire acondicionado.',
+      keyboard: [[{ text: isEn ? '↩️ Home' : '↩️ Casa', callback_data: 'vg:casa' }]],
+    };
+  }
+  if (climates.length === 1) return climateDetailView(deps, shortKey(climates[0].id), isEn);
+  const lines = [`❄️ <b>${isEn ? 'Climate' : 'Climatización'}</b>`];
+  const kb: TgInlineButton[][] = [];
+  for (const cl of climates.slice(0, 10)) {
+    const cur = cl.attrs.current != null ? `${cl.attrs.current}°C` : '';
+    const tgt = cl.attrs.target != null && cl.state !== 'off' ? ` → ${cl.attrs.target}°C` : '';
+    lines.push(`• <b>${esc(cl.name)}</b>: ${esc(hvacModeLabel(cl.state, isEn))}${cur ? ` (${cur}${tgt})` : ''}`);
+    kb.push([{ text: `${cl.state === 'off' ? '⚪' : '❄️'} ${trunc(cl.name, 22)}${tgt}`, callback_data: `vg:cl:${shortKey(cl.id)}` }]);
+  }
+  kb.push([
+    { text: isEn ? '🔄 Refresh' : '🔄 Actualizar', callback_data: 'vg:climates' },
+    { text: isEn ? '↩️ Home' : '↩️ Casa', callback_data: 'vg:casa' },
+  ]);
+  return { html: lines.join('\n'), keyboard: kb };
+}
+
+function climateDetailView(deps: AppDeps, devKey: string, isEn: boolean): { html: string; keyboard: TgInlineButton[][] } {
+  const state = casaState(deps);
+  const dev = findDeviceByKey(state, devKey);
+  if (!dev || dev.kind !== 'climate') return climatesView(deps, isEn);
+  const dKey = shortKey(dev.id);
+  const totalClimates = Object.values(state.devices).filter((d) => d.kind === 'climate').length;
+
+  const lines = [`❄️ <b>${esc(dev.name)}</b>`];
+  lines.push(`${isEn ? 'Mode' : 'Modo'}: <b>${esc(hvacModeLabel(dev.state, isEn))}</b>`);
+  if (dev.attrs.current != null) lines.push(`🌡️ ${isEn ? 'Current' : 'Actual'}: <b>${dev.attrs.current}°C</b>`);
+  if (dev.attrs.target != null) lines.push(`🎯 ${isEn ? 'Target' : 'Objetivo'}: <b>${dev.attrs.target}°C</b>`);
+
+  const kb: TgInlineButton[][] = [];
+  const targetVal = dev.attrs.target ?? dev.attrs.current ?? 22;
+  kb.push([
+    { text: '➖ −1°C', callback_data: `vg:clt:${dKey}:-` },
+    { text: `🎯 ${targetVal}°C`, callback_data: `vg:cl:${dKey}` },
+    { text: '➕ +1°C', callback_data: `vg:clt:${dKey}:+` },
+  ]);
+
+  const modes = dev.caps.hvacModes?.length ? dev.caps.hvacModes : ['cool', 'heat', 'auto', 'off'];
+  for (let i = 0; i < modes.length; i += 3) {
+    kb.push(
+      modes.slice(i, i + 3).map((m) => ({
+        text: `${dev.state === m ? '✓ ' : ''}${hvacModeLabel(m, isEn)}`,
+        callback_data: `vg:clm:${dKey}:${m}`,
+      })),
+    );
+  }
+
+  const footer: TgInlineButton[] = [{ text: '🔄', callback_data: `vg:cl:${dKey}` }];
+  if (totalClimates > 1) footer.push({ text: isEn ? '↩️ Climate' : '↩️ Clima', callback_data: 'vg:climates' });
+  footer.push({ text: isEn ? '🏠 Home' : '🏠 Casa', callback_data: 'vg:casa' });
+  kb.push(footer);
+  return { html: lines.join('\n'), keyboard: kb };
+}
+
+function appliancesView(deps: AppDeps, page: number, isEn: boolean): { html: string; keyboard: TgInlineButton[][] } {
+  const state = casaState(deps);
+  const items = Object.values(state.devices)
+    .filter((d) => d.kind === 'appliance' || d.kind === 'media')
+    .sort((a, b) => Number(b.state === 'on' || b.state === 'playing') - Number(a.state === 'on' || a.state === 'playing') || a.name.localeCompare(b.name));
+  if (items.length === 0) {
+    return {
+      html: isEn ? '🔌 <b>Plugs & Media</b>\nNo plugs or media players configured.' : '🔌 <b>Enchufes y Media</b>\nNo hay enchufes ni reproductores configurados.',
+      keyboard: [[{ text: isEn ? '↩️ Home' : '↩️ Casa', callback_data: 'vg:casa' }]],
+    };
+  }
+  const active = items.filter((d) => d.state === 'on' || d.state === 'playing');
+  const perPage = 10;
+  const maxPage = Math.max(0, Math.ceil(items.length / perPage) - 1);
+  const p = Math.max(0, Math.min(page, maxPage));
+  const slice = items.slice(p * perPage, (p + 1) * perPage);
+
+  const lines = [
+    `🔌 <b>${isEn ? 'Plugs & Media' : 'Enchufes y Media'}</b> · <b>${active.length}</b> / ${items.length} ${isEn ? 'on' : 'activos'}`,
+    isEn ? 'Tap a device to toggle it:' : 'Pulsa un dispositivo para encenderlo o apagarlo:',
+  ];
+  const kb: TgInlineButton[][] = [];
+  for (let i = 0; i < slice.length; i += 2) {
+    const row: TgInlineButton[] = [];
+    for (const d of slice.slice(i, i + 2)) {
+      const isOn = d.state === 'on' || d.state === 'playing';
+      const icon = d.kind === 'media' ? (isOn ? '📺' : '⚪') : isOn ? '🔌' : '⚪';
+      row.push({ text: `${icon} ${trunc(d.name, 16)}`, callback_data: `vg:dt:${shortKey(d.id)}:a:${p}` });
+    }
+    kb.push(row);
+  }
+  if (maxPage > 0) {
+    const nav: TgInlineButton[] = [];
+    if (p > 0) nav.push({ text: '◀️', callback_data: `vg:appliances:${p - 1}` });
+    nav.push({ text: `${p + 1}/${maxPage + 1}`, callback_data: `vg:appliances:${p}` });
+    if (p < maxPage) nav.push({ text: '▶️', callback_data: `vg:appliances:${p + 1}` });
+    kb.push(nav);
+  }
+  kb.push([
+    { text: isEn ? '🔄 Refresh' : '🔄 Actualizar', callback_data: `vg:appliances:${p}` },
+    { text: isEn ? '↩️ Home' : '↩️ Casa', callback_data: 'vg:casa' },
+  ]);
+  return { html: lines.join('\n'), keyboard: kb };
+}
+
+function securityView(deps: AppDeps, isEn: boolean, isAdmin: boolean): { html: string; keyboard: TgInlineButton[][] } {
+  const state = casaState(deps);
+  const devs = Object.values(state.devices);
+  const sensors = devs.filter(isSecuritySensor);
+  const active = sensors.filter(isSensorAlerted);
+  const lowBat = devs.filter((d) => d.attrs.battery != null && d.attrs.battery <= 20);
+  const onvif = listOnvifCameras(deps.db).filter((c) => c.enabled);
+  const indoorOnvif = onvif.filter((c) => !c.outdoor);
+  const indoorArmed = indoorOnvif.length > 0 && indoorOnvif.some((c) => c.motionAlerts);
+
+  const lines = [`🔐 <b>${isEn ? 'Home Security' : 'Seguridad de Casa'}</b>`];
+  if (indoorOnvif.length > 0) {
+    lines.push(
+      indoorArmed
+        ? (isEn ? `🛡️ Indoor cameras: <b>Armed</b> (${indoorOnvif.filter((c) => c.motionAlerts).length}/${indoorOnvif.length})` : `🛡️ Cámaras interior: <b>Armadas</b> (${indoorOnvif.filter((c) => c.motionAlerts).length}/${indoorOnvif.length})`)
+        : (isEn ? '🔓 Indoor cameras: <b>Disarmed</b>' : '🔓 Cámaras interior: <b>Desarmadas</b>'),
+    );
+  }
+  if (active.length > 0) {
+    lines.push('', `<b>⚠️ ${isEn ? 'Active / Open' : 'Activos / Abiertos'} (${active.length}):</b>`);
+    for (const s of active.slice(0, 10)) {
+      const dc = (s.attrs.deviceClass ?? '').toLowerCase();
+      const ico = dc === 'moisture' ? '💧' : dc === 'smoke' || dc === 'gas' ? '🔥' : dc === 'motion' || dc === 'occupancy' ? '🏃' : '🚪';
+      lines.push(`${ico} ${esc(s.name)} — <b>${esc(s.state)}</b>`);
+    }
+  } else if (sensors.length > 0) {
+    lines.push(`✅ ${isEn ? `All ${sensors.length} security sensors normal.` : `Todos los sensores (${sensors.length}) cerrados / en reposo.`}`);
+  }
+  if (lowBat.length > 0) {
+    lines.push('', `<b>🪫 ${isEn ? 'Low battery' : 'Batería baja'}:</b>`);
+    for (const b of lowBat.slice(0, 6)) {
+      lines.push(`• ${esc(b.name)}: <b>${Math.round(b.attrs.battery!)}%</b>`);
+    }
+  }
+
+  const kb: TgInlineButton[][] = [];
+  if (isAdmin && indoorOnvif.length > 0) {
+    kb.push([
+      indoorArmed
+        ? { text: isEn ? '🔓 Disarm indoor cameras' : '🔓 Desarmar cámaras interior', callback_data: 'vg:disarm_indoor' }
+        : { text: isEn ? '🛡️ Arm indoor cameras' : '🛡️ Armar cámaras interior', callback_data: 'vg:arm_indoor' },
+    ]);
+  }
+  if (onvif.length > 0 || devs.some((d) => d.kind === 'camera')) {
+    kb.push([{ text: isEn ? '📹 Live cameras' : '📹 Ver cámaras', callback_data: 'vg:cams' }]);
+  }
+  kb.push([
+    { text: isEn ? '🔄 Refresh' : '🔄 Actualizar', callback_data: 'vg:security' },
+    { text: isEn ? '↩️ Home' : '↩️ Casa', callback_data: 'vg:casa' },
   ]);
   return { html: lines.join('\n'), keyboard: kb };
 }
@@ -267,7 +695,7 @@ function scenesView(deps: AppDeps, isEn: boolean): { html: string; keyboard: TgI
   for (let i = 0; i < Math.min(scenes.length, 12); i += 2) {
     const row: TgInlineButton[] = [];
     for (const sc of scenes.slice(i, i + 2)) {
-      const cb = `vg:scene:${sc.id}`;
+      const cb = `vg:scene:${shortKey(sc.id)}`;
       if (cbFits(cb)) row.push({ text: `🎬 ${trunc(sc.name, 20)}`, callback_data: cb });
     }
     if (row.length) kb.push(row);
@@ -786,6 +1214,9 @@ export async function handleMenuMessage(deps: AppDeps, token: string, msg: TgMes
   else if ((cmd === '/estado' || cmd === '/status') && isAdmin) view = serverView(deps, isEn);
   else if ((cmd === '/red' || cmd === '/network') && isAdmin) view = await networkView(deps, isEn);
   else if (cmd === '/casa' || cmd === '/home') view = casaView(deps, isEn);
+  else if (cmd === '/habitaciones' || cmd === '/rooms') view = roomsView(deps, 0, isEn);
+  else if (cmd === '/luces' || cmd === '/lights') view = lightsView(deps, 0, isEn);
+  else if (cmd === '/clima' || cmd === '/climate') view = climatesView(deps, isEn);
   else if (cmd === '/media' || cmd === '/multimedia') view = await mediaView(deps, isEn, isAdmin);
   else if (cmd === '/buscar' || cmd === '/search') {
     if (!arg) {
@@ -887,16 +1318,181 @@ export async function handleMenuCallback(deps: AppDeps, token: string, cb: TgCal
     await renderView(casaView(deps, isEn));
     return;
   }
-  if (data === 'vg:lights_off') {
+  if (data.startsWith('vg:rooms:')) {
+    const p = Number(data.slice('vg:rooms:'.length)) || 0;
+    await answer();
+    await renderView(roomsView(deps, p, isEn));
+    return;
+  }
+  if (data.startsWith('vg:room:')) {
+    const zKey = data.slice('vg:room:'.length);
+    await answer();
+    await renderView(roomDetailView(deps, zKey, isEn));
+    return;
+  }
+  if (data.startsWith('vg:zoff:')) {
+    const zKey = data.slice('vg:zoff:'.length);
+    const state = casaState(deps);
+    const zone = findZoneByKey(state, zKey);
+    if (!deps.ha || !zone) {
+      await answer('No disponible', true);
+      return;
+    }
+    const lit = zone.devices.map((id) => state.devices[id]).filter((d) => d && d.kind === 'light' && d.state === 'on');
+    await Promise.all(lit.map((d) => deps.ha!.callService(d.id.split('.')[0], 'turn_off', {}, d.id).catch(() => undefined)));
+    logAudit(deps.db, { userId: null, action: 'telegram.zone_lights_off', target: zone.id, details: { count: lit.length, by } }, deps.clock);
+    await answer(isEn ? `Turned off ${lit.length} lights in ${zone.name}` : `Apagadas ${lit.length} luces en ${zone.name}`);
+    await renderView(roomDetailView(deps, zKey, isEn));
+    return;
+  }
+  if (data.startsWith('vg:lights:')) {
+    const p = Number(data.slice('vg:lights:'.length)) || 0;
+    await answer();
+    await renderView(lightsView(deps, p, isEn));
+    return;
+  }
+  if (data.startsWith('vg:blinds:') && data !== 'vg:blinds:open' && data !== 'vg:blinds:close') {
+    const p = Number(data.slice('vg:blinds:'.length)) || 0;
+    await answer();
+    await renderView(blindsView(deps, p, isEn));
+    return;
+  }
+  if (data === 'vg:climates') {
+    await answer();
+    await renderView(climatesView(deps, isEn));
+    return;
+  }
+  if (data.startsWith('vg:cl:')) {
+    const dKey = data.slice('vg:cl:'.length);
+    await answer();
+    await renderView(climateDetailView(deps, dKey, isEn));
+    return;
+  }
+  if (data.startsWith('vg:clt:')) {
+    const rest = data.slice('vg:clt:'.length);
+    const sep = rest.lastIndexOf(':');
+    const dKey = rest.slice(0, sep);
+    const dir = rest.slice(sep + 1);
+    const dev = findDeviceByKey(casaState(deps), dKey);
+    if (!dev || dev.kind !== 'climate' || !deps.ha) {
+      await answer('No disponible', true);
+      return;
+    }
+    const step = Math.max(1, dev.caps.step ?? 1);
+    const cur = dev.attrs.target ?? dev.attrs.current ?? 22;
+    const min = dev.caps.minTemp ?? 10;
+    const max = dev.caps.maxTemp ?? 32;
+    const next = Math.max(min, Math.min(max, Math.round((cur + (dir === '+' ? step : -step)) * 10) / 10));
+    const resolved = resolveAction(dev, { action: 'temperature', value: next });
+    if (!resolved.ok) {
+      await answer('No disponible', true);
+      return;
+    }
+    await deps.ha.callService(resolved.domain, resolved.service, resolved.data, dev.id).catch(() => undefined);
+    logAudit(deps.db, { userId: null, action: 'telegram.climate_temp', target: dev.id, details: { temperature: next, by } }, deps.clock);
+    await answer(`🌡️ ${dev.name}: ${next}°C`);
+    await renderView(climateDetailView(deps, dKey, isEn));
+    return;
+  }
+  if (data.startsWith('vg:clm:')) {
+    const rest = data.slice('vg:clm:'.length);
+    const sep = rest.indexOf(':');
+    const dKey = rest.slice(0, sep);
+    const mode = rest.slice(sep + 1);
+    const dev = findDeviceByKey(casaState(deps), dKey);
+    if (!dev || dev.kind !== 'climate' || !deps.ha) {
+      await answer('No disponible', true);
+      return;
+    }
+    const resolved = mode === 'off' ? resolveAction(dev, { action: 'off' }) : resolveAction(dev, { action: 'mode', value: mode });
+    if (!resolved.ok) {
+      await answer('No disponible', true);
+      return;
+    }
+    await deps.ha.callService(resolved.domain, resolved.service, resolved.data, dev.id).catch(() => undefined);
+    logAudit(deps.db, { userId: null, action: 'telegram.climate_mode', target: dev.id, details: { mode, by } }, deps.clock);
+    await answer(`${dev.name}: ${hvacModeLabel(mode, isEn)}`);
+    await renderView(climateDetailView(deps, dKey, isEn));
+    return;
+  }
+  if (data.startsWith('vg:appliances:')) {
+    const p = Number(data.slice('vg:appliances:'.length)) || 0;
+    await answer();
+    await renderView(appliancesView(deps, p, isEn));
+    return;
+  }
+  if (data === 'vg:security') {
+    await answer();
+    await renderView(securityView(deps, isEn, isAdmin));
+    return;
+  }
+  if (data.startsWith('vg:dt:')) {
+    // Format: vg:dt:<dKey>:<ctxType>:<ctxArg>  (ctxType: r=room, l=lights, a=appliances)
+    const parts = data.split(':');
+    const dKey = parts[2] ?? '';
+    const ctxType = parts[3] ?? '';
+    const ctxArg = parts[4] ?? '0';
+    const dev = findDeviceByKey(casaState(deps), dKey);
+    if (!dev || !deps.ha) {
+      await answer('No disponible', true);
+      return;
+    }
+    const isOn = dev.state === 'on' || dev.state === 'playing';
+    const resolved = resolveAction(dev, { action: isOn ? 'off' : 'on' });
+    if (!resolved.ok) {
+      await answer('No disponible', true);
+      return;
+    }
+    await deps.ha.callService(resolved.domain, resolved.service, resolved.data, dev.id).catch(() => undefined);
+    logAudit(deps.db, { userId: null, action: 'telegram.device_toggle', target: dev.id, details: { to: isOn ? 'off' : 'on', by } }, deps.clock);
+    await answer(`${dev.name}: ${isOn ? (isEn ? 'Off' : 'Apagado') : (isEn ? 'On' : 'Encendido')}`);
+    if (ctxType === 'r') await renderView(roomDetailView(deps, ctxArg, isEn));
+    else if (ctxType === 'l') await renderView(lightsView(deps, Number(ctxArg) || 0, isEn));
+    else if (ctxType === 'a') await renderView(appliancesView(deps, Number(ctxArg) || 0, isEn));
+    else await renderView(casaView(deps, isEn));
+    return;
+  }
+  if (data.startsWith('vg:bl:')) {
+    // Format: vg:bl:<bKey>:<o|s|c>:<ctxType>:<ctxArg>
+    const parts = data.split(':');
+    const bKey = parts[2] ?? '';
+    const verb = parts[3] ?? '';
+    const ctxType = parts[4] ?? 'b';
+    const ctxArg = parts[5] ?? '0';
+    const dev = findDeviceByKey(casaState(deps), bKey);
+    if (!dev || dev.kind !== 'blind' || !deps.ha) {
+      await answer('No disponible', true);
+      return;
+    }
+    const action = verb === 'o' ? 'open' : verb === 'c' ? 'close' : verb === 's' ? 'stop' : null;
+    if (!action) {
+      await answer('No disponible', true);
+      return;
+    }
+    const resolved = resolveAction(dev, { action });
+    if (!resolved.ok) {
+      await answer('No disponible', true);
+      return;
+    }
+    await deps.ha.callService(resolved.domain, resolved.service, resolved.data, dev.id).catch(() => undefined);
+    logAudit(deps.db, { userId: null, action: `telegram.blind_${action}`, target: dev.id, details: { by } }, deps.clock);
+    const label =
+      action === 'open' ? (isEn ? 'Opening' : 'Subiendo') : action === 'close' ? (isEn ? 'Closing' : 'Bajando') : (isEn ? 'Stopped' : 'Parada');
+    await answer(`${dev.name}: ${label}`);
+    if (ctxType === 'r') await renderView(roomDetailView(deps, ctxArg, isEn));
+    else await renderView(blindsView(deps, Number(ctxArg) || 0, isEn));
+    return;
+  }
+  if (data === 'vg:lights_off' || data === 'vg:lights_off:l') {
     if (!deps.ha) {
       await answer('Home Assistant no disponible', true);
       return;
     }
     const lit = Object.values(casaState(deps).devices).filter((d) => d.kind === 'light' && d.state === 'on');
-    await Promise.all(lit.map((d) => deps.ha!.callService('light', 'turn_off', {}, d.id).catch(() => undefined)));
+    await Promise.all(lit.map((d) => deps.ha!.callService(d.id.split('.')[0], 'turn_off', {}, d.id).catch(() => undefined)));
     logAudit(deps.db, { userId: null, action: 'telegram.lights_off', target: 'casa', details: { count: lit.length, by } }, deps.clock);
     await answer(isEn ? `Turned off ${lit.length} lights` : `Apagadas ${lit.length} luces`);
-    await renderView(casaView(deps, isEn));
+    await renderView(data === 'vg:lights_off:l' ? lightsView(deps, 0, isEn) : casaView(deps, isEn));
     return;
   }
   if (data === 'vg:blinds:open' || data === 'vg:blinds:close') {
@@ -934,20 +1530,20 @@ export async function handleMenuCallback(deps: AppDeps, token: string, cb: TgCal
     return;
   }
   if (data.startsWith('vg:scene:')) {
-    const entityId = data.slice('vg:scene:'.length);
-    const dev = casaState(deps).devices[entityId];
+    const key = data.slice('vg:scene:'.length);
+    const dev = findDeviceByKey(casaState(deps), key);
     if (!dev || dev.kind !== 'scene' || !deps.ha) {
       await answer('No disponible', true);
       return;
     }
-    await deps.ha.callService('scene', 'turn_on', {}, entityId).catch(() => undefined);
-    logAudit(deps.db, { userId: null, action: 'telegram.scene', target: entityId, details: { by } }, deps.clock);
+    await deps.ha.callService('scene', 'turn_on', {}, dev.id).catch(() => undefined);
+    logAudit(deps.db, { userId: null, action: 'telegram.scene', target: dev.id, details: { by } }, deps.clock);
     await answer(isEn ? `Scene "${dev.name}" activated` : `Escena «${dev.name}» activada`);
     return;
   }
   if (data.startsWith('vg:garage_ask:')) {
-    const entityId = data.slice('vg:garage_ask:'.length);
-    const dev = casaState(deps).devices[entityId];
+    const key = data.slice('vg:garage_ask:'.length);
+    const dev = findDeviceByKey(casaState(deps), key);
     if (!dev || dev.kind !== 'garage') {
       await answer('Dispositivo no encontrado', true);
       return;
@@ -957,7 +1553,7 @@ export async function handleMenuCallback(deps: AppDeps, token: string, cb: TgCal
       html: `🚗 <b>${esc(dev.name)}</b>\n${isEn ? 'Confirm action on garage?' : '¿Confirmas accionar el garaje?'}`,
       keyboard: [
         [
-          { text: isEn ? '✅ Confirm' : '✅ Confirmar', callback_data: `vg:garage_go:${entityId}` },
+          { text: isEn ? '✅ Confirm' : '✅ Confirmar', callback_data: `vg:garage_go:${shortKey(dev.id)}` },
           { text: isEn ? '↩️ Cancel' : '↩️ Cancelar', callback_data: 'vg:casa' },
         ],
       ],
@@ -965,15 +1561,15 @@ export async function handleMenuCallback(deps: AppDeps, token: string, cb: TgCal
     return;
   }
   if (data.startsWith('vg:garage_go:')) {
-    const entityId = data.slice('vg:garage_go:'.length);
-    const dev = casaState(deps).devices[entityId];
+    const key = data.slice('vg:garage_go:'.length);
+    const dev = findDeviceByKey(casaState(deps), key);
     if (!dev || dev.kind !== 'garage' || !deps.ha) {
       await answer('No disponible', true);
       return;
     }
     const svc = dev.state === 'closed' || dev.state === 'closing' ? 'open_cover' : 'close_cover';
-    await deps.ha.callService(entityId.split('.')[0], svc, {}, entityId).catch(() => undefined);
-    logAudit(deps.db, { userId: null, action: 'telegram.garage', target: entityId, details: { service: svc, by } }, deps.clock);
+    await deps.ha.callService(dev.id.split('.')[0], svc, {}, dev.id).catch(() => undefined);
+    logAudit(deps.db, { userId: null, action: 'telegram.garage', target: dev.id, details: { service: svc, by } }, deps.clock);
     await answer(isEn ? 'Garage command sent' : 'Orden enviada al garaje');
     await renderView(casaView(deps, isEn));
     return;
