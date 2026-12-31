@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { makeApp } from './helpers.js';
 import { getNotificationSettings, saveNotificationSettings } from '../src/notifications/store.js';
+import { saveSettings } from '../src/settings/store.js';
 import { ensureBotCommandsRegistered, handleMenuCallback, handleMenuMessage, isCameraAlertMuted } from '../src/botones/menu.js';
 import { createUptimeMonitor } from '../src/server/uptime/monitor.js';
 import { getDismissedAlerts } from '../src/alerts/store.js';
@@ -110,15 +111,18 @@ describe('Telegram interactive menu & alert callbacks', () => {
     });
     expect(listOnvifCameras(deps.db).find((c) => c.id === camIn.id)?.motionAlerts).toBe(false);
 
-    // Register native Telegram slash commands once per token
+    // Register native Telegram slash commands once per token, and re-sync on language toggle en -> es -> en
+    await ensureBotCommandsRegistered(deps, '123:tok-new');
+    await ensureBotCommandsRegistered(deps, '123:tok-new'); // deduped
+    saveSettings(deps.db, { language: 'es' });
+    await ensureBotCommandsRegistered(deps, '123:tok-new');
+    saveSettings(deps.db, { language: 'en' });
     await ensureBotCommandsRegistered(deps, '123:tok-new');
     const cmdCalls = calls.filter((c) => c.url.includes('/setMyCommands'));
-    expect(cmdCalls).toHaveLength(1);
-    const cmdNames = cmdCalls[0].body.commands.map((x: any) => x.command);
-    expect(cmdNames).toContain('search');
-    expect(cmdNames).toContain('rooms');
-    expect(cmdNames).toContain('lights');
-    expect(cmdNames).toContain('climate');
+    expect(cmdCalls).toHaveLength(3);
+    expect(cmdCalls[0].body.commands.map((x: any) => x.command)).toContain('rooms');
+    expect(cmdCalls[1].body.commands.map((x: any) => x.command)).toContain('habitaciones');
+    expect(cmdCalls[2].body.commands.map((x: any) => x.command)).toContain('rooms');
   });
 
   it('controls Casa rooms, individual lights, blinds, climate temperature/modes, plugs and security via Telegram', async () => {

@@ -12,6 +12,7 @@ import { logAudit } from '../audit/log.js';
 import { getSettings, saveSettings } from '../settings/store.js';
 import { setLanguage } from '../i18n/index.js';
 import { publishActivity } from '../server/activity/store.js';
+import { syncTelegramBotCommands } from '../botones/menu.js';
 import { deleteWolDevice, getWolDevice, listWolDevices, sendWakeOnLan, upsertWolDevice } from '../server/network/wol.js';
 
 const Svc = z.object({ service: z.enum(SERVICES) });
@@ -242,8 +243,11 @@ export async function adminConnectionRoutes(app: FastifyInstance, deps: AppDeps)
       patch.aiModelFor = patch.aiProvider;
     }
     const next = saveSettings(db, patch);
-    // The server language (notifications, alerts…) changes on save, without restarting.
-    if (patch.language !== undefined) setLanguage(next.language);
+    // The server language (notifications, alerts, Telegram / commands…) changes on save, without restarting.
+    if (patch.language !== undefined) {
+      setLanguage(next.language);
+      void syncTelegramBotCommands(deps).catch(() => undefined);
+    }
     // What the family sees has changed: the already filtered feed is resent to them.
     if (patch.activityFamily !== undefined) publishActivity(deps);
     logAudit(db, { userId: req.user!.id, action: 'setting.save', target: 'settings', details: b.data }, clock);

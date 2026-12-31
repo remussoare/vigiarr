@@ -40,8 +40,8 @@ const findDeviceByKey = (state: CasaState, key: string): Device | undefined =>
 /** Temporary per-camera mute timestamps (cameraId -> muteUntilMs). */
 const mutedCameras = new Map<string, number>();
 
-/** Tracks `token:lang` pairs already registered with Telegram `setMyCommands`. */
-const registeredCommandKeys = new Set<string>();
+/** Tracks the last language registered with Telegram `setMyCommands` per bot token. */
+const registeredCommandLang = new Map<string, 'es' | 'en'>();
 
 export function muteCameraAlerts(cameraId: string, durationMs = 30 * 60_000, now = Date.now()): number {
   const until = now + durationMs;
@@ -101,12 +101,13 @@ async function tgCall(
   }
 }
 
-/** Registers native `/` autocomplete commands with Telegram once per token & language. */
+/** Registers native `/` autocomplete commands with Telegram whenever the token or Vigiarr language changes. */
 export async function ensureBotCommandsRegistered(deps: AppDeps, token: string): Promise<void> {
   const isEn = getSettings(deps.db).language === 'en';
-  const key = `${token}:${isEn ? 'en' : 'es'}`;
-  if (registeredCommandKeys.has(key)) return;
-  registeredCommandKeys.add(key);
+  const lang: 'es' | 'en' = isEn ? 'en' : 'es';
+  if (registeredCommandLang.get(token) === lang) return;
+  const prev = registeredCommandLang.get(token);
+  registeredCommandLang.set(token, lang);
   const commands = isEn
     ? [
         { command: 'menu', description: 'Open Vigiarr control panel' },
@@ -139,7 +140,18 @@ export async function ensureBotCommandsRegistered(deps: AppDeps, token: string):
         { command: 'resumen', description: 'Resumen diario de estado' },
       ];
   const r = await tgCall(deps, token, 'setMyCommands', { commands });
-  if (!r.ok) registeredCommandKeys.delete(key);
+  if (!r.ok) {
+    if (prev) registeredCommandLang.set(token, prev);
+    else registeredCommandLang.delete(token);
+  }
+}
+
+/** Immediately syncs Telegram `/` commands when Vigiarr language or Telegram settings change. */
+export async function syncTelegramBotCommands(deps: AppDeps): Promise<void> {
+  const tg = getNotificationSettings(deps.db, deps.config.secretKey).telegram;
+  const token = tg?.botToken?.trim();
+  if (!tg?.enabled || !token) return;
+  await ensureBotCommandsRegistered(deps, token);
 }
 
 export function chatRole(deps: AppDeps, chatId: string): 'admin' | 'casa' | null {
