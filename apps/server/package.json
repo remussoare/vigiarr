@@ -1,6 +1,6 @@
 {
   "name": "@vigiarr/server",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
@@ -14,7 +14,7 @@
     "@fastify/static": "^10.1.6",
     "@fastify/websocket": "^11.3.4",
     "@node-rs/argon2": "^2.2.2",
-    "@vigiarr/shared": "0.3.0",
+    "@vigiarr/shared": "0.4.0",
     "better-sqlite3": "^13.0.3",
     "dockerode": "^5.0.1",
     "drizzle-orm": "^0.45.4",

@@ -12,7 +12,7 @@
 [English](README.md) · **Español**
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.3.0-0ea5e9?style=flat-square" alt="Versión 0.3.0" />
+  <img src="https://img.shields.io/badge/version-0.4.0-0ea5e9?style=flat-square" alt="Versión 0.4.0" />
   <img src="https://img.shields.io/badge/docker-amd64%20%7C%20arm64-2496ed?style=flat-square&logo=docker&logoColor=white" alt="Docker amd64 y arm64" />
   <img src="https://img.shields.io/badge/license-AGPL--3.0-10b981?style=flat-square" alt="Licencia AGPL-3.0" />
   <img src="https://img.shields.io/badge/languages-EN%20%7C%20ES-6366f1?style=flat-square" alt="Inglés y Español" />
@@ -67,19 +67,20 @@ Gestionar un servidor doméstico y la domótica suele obligar a saltar entre med
 
 | Módulo | Qué puedes hacer | Conecta con |
 |---|---|---|
-| **Casa y Cámaras** | Habitaciones, luces, persianas, clima, flujo solar/batería/red, **cámaras ONVIF nativas** (directo `go2rtc`, pantalla completa, PTZ, clips dinámicos por movimiento) y **clima gratuito** | Home Assistant, ONVIF (`go2rtc`), Open-Meteo |
-| **Multimedia** | Recién añadidos, descubrimiento, solicitudes en 1 toque, tráilers, cola de descargas en vivo y calendario | Jellyfin, Plex, Seerr, Radarr, Sonarr, Transmission, Cleanuparr |
-| **Docker y CI/CD** | Contenedores (mosaico/tarjetas/filas, logs en vivo + descarga `.log`, terminal, editor de archivos en volúmenes, actualizar con rollback), proyectos Compose y **despliegues Git/Webhooks** | Docker Engine, Git, Forgejo, GitHub, GitLab |
-| **Servidor y Uptime** | CPU/RAM/GPU/red directos del host Linux, discos, RAID, tests SMART y **monitores externos HTTP/HTTPS + caducidad SSL** | Host Linux directo (`/proc`, `/sys`), Glances (opcional), `smartmontools` |
-| **Automatizaciones y Bot** | Reglas visuales y YAML (con asistente IA opcional), avisos unificados, **bot interactivo `/menu` en Telegram** y resúmenes diarios | Telegram, ntfy, Ollama, OpenAI, Claude, Gemini, OpenRouter |
+| **Casa y Cámaras** | Habitaciones, luces, persianas, clima, flujo solar/batería/red con tarifas dinámicas, **cámaras ONVIF nativas** (directo `go2rtc`, pantalla completa, PTZ, clips favoritos, grabación dinámica por movimiento) y **clima gratuito** | Home Assistant, ONVIF (`go2rtc`), Open-Meteo |
+| **Multimedia** | Recién añadidos, descubrimiento, solicitudes multi-usuario y aprobaciones, tráilers, cola de descargas en vivo (MB/velocidad/ETA) y calendario | Jellyfin, Plex, Seerr, Radarr, Sonarr, Prowlarr, Transmission, qBittorrent, SABnzbd, Cleanuparr |
+| **Docker y CI/CD** | Contenedores (progreso MB al descargar imágenes, logs + `.log`, terminal, editor de volúmenes online/offline, detección de puertos ocupados, plantillas 1-clic y rollback), proyectos Compose y **auto-despliegues Git/Webhooks/OCI con cola en vivo** | Docker Engine, Git, Forgejo, GitHub, GitLab, Traefik / Caddy |
+| **Servidor, Vault y Red** | CPU/RAM/GPU/procesos/red directos del host Linux, discos, RAID, tests SMART, **Uptime 2.0 (HTTP/TCP/SSL/SLA)**, **copias cifradas Vigiarr Vault**, **Tailscale automático (Docker)** y **Wake-on-LAN** | Host Linux directo (`/proc`, `/sys`), Tailscale (Docker), Local/NAS, WebDAV, S3/R2/MinIO, Glances (opcional), `smartmontools` |
+| **Automatizaciones y Bot** | Reglas visuales y YAML (con asistente IA y diagnóstico de logs), avisos unificados, **Web Push nativo PWA**, **bot interactivo `/menu` en Telegram** y resúmenes diarios | Telegram, Web Push (VAPID), ntfy, Ollama, OpenAI, Claude, Gemini, OpenRouter |
 
 <details>
 <summary><strong>✨ Puntos fuertes al detalle (pulsa para desplegar)</strong></summary>
 
-- **Docker sin carencias:** agrupación por stacks con consumo total CPU/RAM, terminal web, explorador/editor de volúmenes, auto-actualización con rollback automático, limpieza de espacio huérfano y CI/CD con Git/webhooks.
-- **Cámaras rápidas y NVR:** descubrimiento ONVIF, directo `go2rtc` con audio, pantalla completa, cambio HD/SD, PTZ, grabación dinámica mientras dure el movimiento (+5 s) y automatizaciones para armar/desarmar cámaras de interior.
-- **Pensado para móvil y teclado:** barra móvil que se oculta al hacer scroll, portada personalizable, buscador global `⌘K` / `Ctrl+K`, 7 temas (cada usuario elige el suyo) e interfaz en Español / Inglés.
-- **Seguridad de serie:** roles Admin (2FA TOTP obligatorio y setup restringido a red local) y Familia, secretos cifrados, protección SSRF/CSRF/CSP y registro de auditoría.
+- **Docker y CI/CD sin carencias:** plantillas en 1 clic, detección del contenedor que ocupa un puerto, explorador/editor de volúmenes online y offline, progreso en MB/velocidad al descargar imágenes, rollback en 1 clic con healthcheck, panel en vivo de cola de despliegues e importación desde Traefik/Caddy.
+- **Copias cifradas Vigiarr Vault:** copias programadas en `.vgbk` (AES-256-GCM) de SQLite, `/opt/stacks` y volúmenes Docker hacia Local/NAS, WebDAV o S3/R2/MinIO con verificación y rotación.
+- **Cámaras rápidas y NVR:** descubrimiento ONVIF, directo `go2rtc` con audio, pantalla completa, cambio HD/SD, PTZ, grabación dinámica mientras dure el movimiento (+5 s), clips favoritos y automatizaciones para armar/desarmar cámaras de interior.
+- **PWA instalable y móvil:** app instalable con notificaciones Web Push nativas (VAPID), Passkeys (WebAuthn), invitaciones QR para familia, permisos granulares (RBAC), buscador `⌘K` / `Ctrl+K`, 7 temas e interfaz en Español / Inglés.
+- **Seguridad de serie:** roles Admin (2FA TOTP obligatorio y setup restringido a red local), SSO opcional tras proxy de confianza (`VIGIARR_SSO_HEADER`), secretos cifrados, protección SSRF/CSRF/CSP y registro de auditoría.
 
 </details>
 
@@ -129,6 +130,7 @@ Gestionar un servidor doméstico y la domótica suele obligar a saltar entre med
 | `VIGIARR_SESSION_IDLE_DAYS` | `30` | Caducidad de sesiones inactivas en días. |
 | `VIGIARR_STACKS_DIR` | `/opt/stacks` | Carpeta de proyectos Compose. |
 | `VIGIARR_LAN_CIDRS` | — | Redes extra consideradas locales. |
+| `VIGIARR_SSO_HEADER` | — | Cabecera SSO opcional tras proxy de confianza (ej. `Remote-User`). |
 | `TZ` | `Europe/Madrid` | Zona horaria. |
 
 </details>

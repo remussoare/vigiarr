@@ -5,6 +5,42 @@ All notable changes to Vigiarr will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-31
+
+### Added
+- **Vigiarr Vault — Scheduled Encrypted Backups (`/servidor/copias`):** AES-256-GCM encrypted `.vgbk` archives backing up SQLite (hot backup), `/opt/stacks` and Docker volumes to **Local/NAS**, **WebDAV**, or **S3 / Cloudflare R2 / MinIO** (native SigV4) with retention rotation, one-click verification, download, and failure alerts.
+- **Installable PWA, Native Web Push, Passkeys, QR Invites & SSO:**
+  - Installable PWA (`manifest.webmanifest` + Service Worker) with native RFC 8291 VAPID Web Push notifications (zero external push server required).
+  - **WebAuthn / Passkeys** (ES256 / Face ID / Touch ID / hardware keys) for passwordless login.
+  - One-use **QR family invitations** with automatic expiry.
+  - Optional trusted-proxy SSO header (`VIGIARR_SSO_HEADER`) for Authelia, Authentik or Cloudflare Access.
+- **Media & *arr Expansion:**
+  - Native **qBittorrent**, **SABnzbd**, and **Prowlarr** integrations (including indexer failure alerts).
+  - **Seerr multi-user requests (`X-Api-User`)** with admin approve/decline modal and SQLite-persisted per-user media state (`user_media_state`).
+  - Live download progress in MB/speed and ETA across Media queues.
+- **Docker & CI/CD 2.0:**
+  - **1-Click Stack Templates** with live host port conflict detection and occupying container identification.
+  - **CI/CD Rollback & Live Deploy Queue:** async `202` deploys with a live **Running & Queued** panel (step-by-step progress + cancel queued deploys), 1-click commit rollback, healthcheck auto-revert gate, OCI `registry_image` polling, initial `.env` editor when cloning from Git, and automatic manual-deploy status sync.
+  - **Offline Volume File Explorer:** browse, edit, upload and download files even on stopped containers via Docker Archive (`tar-mini`), permanent stack+data deletion, complete volume listing with container ownership chips, and technical folder rename.
+  - **Live Docker Pull Progress:** real-time downloaded MB, speed and layer extraction progress during image pulls and updates, plus private registry / Forgejo token update detection.
+  - **Traefik & Caddy Reverse-Proxy Sync:** auto-detect public HTTPS labels and import them into Uptime monitors in 1 click.
+- **Server, Network & Uptime 2.0:**
+  - **Direct Host Top Processes:** read live per-process CPU% and RAM% directly from `/host/root/proc/<pid>/stat` without Glances.
+  - **Tailscale (Auto-Detected from Docker) & Wake-on-LAN:** automatically reads Tailscale peers directly from a running Tailscale Docker container (zero API key required), paired with Wake-on-LAN devices (UI, automation `wol_wake` action, and Telegram `/red`).
+  - **Uptime 2.0:** TCP port checks, HTTP keyword assertions, anti-flapping retries, optional LAN checks, 30d/90d SLA rollups, and automation triggers on outages.
+- **Smart Home, Automations & RBAC:**
+  - Granular **Family RBAC** permissions (per-module, per-zone, per-camera and Docker control).
+  - ONVIF cameras in rules/snapshots, starred clips, live `● REC` badge, multi-module automation buttons, `delay` & `webhook` actions, `rule_runs` history, and AI log diagnostics.
+  - Dynamic PVPC/grid electricity buy/sell tariff entities for Energy analytics.
+
+### Changed
+- **Server Summary & Containers UX:** moved External Services and a compact Network/Tailscale/WoL card to the top of Server Summary; fixed stack column width and truncation in Containers row view so long stack names never overlap ports.
+- **Homelab Mode & Contrast Polish:** improved Home and mobile navigation when Home Assistant is not configured, fixed modal accessibility (`Escape`/`role="dialog"`), mobile `360px` layouts, WebSocket reconnecting indicator, and `nordic`/`soft-ui` theme contrast.
+- **Performance:** further Vite lazy route splitting (`index.js` reduced from 587 kB to ~341 kB; `SettingsLayout` reduced from 334 kB to 5.6 kB) and shared `DockerService` with 15 s inspect cache and bounded `dockerLocks`.
+
+### Security
+- Removed `?apikey=` query exposure from Radarr/Sonarr posters (proxied safely), hardened Telegram callback role checks and HTML escaping, added IP login rate limiting, `0700` temp backup dirs, `.env` symlink checks, ONVIF POST host verification, stricter `Permissions-Policy`, and updated CSP `img-src` (`'self' data: blob: https:`) so external HTTPS artwork (TMDB, TheTVDB, etc.) loads reliably while keeping `script-src`/`frame-ancestors`/`form-action` strict.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added

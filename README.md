@@ -12,7 +12,7 @@
 **English** · [Español](README.es.md)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.3.0-0ea5e9?style=flat-square" alt="Version 0.3.0" />
+  <img src="https://img.shields.io/badge/version-0.4.0-0ea5e9?style=flat-square" alt="Version 0.4.0" />
   <img src="https://img.shields.io/badge/docker-amd64%20%7C%20arm64-2496ed?style=flat-square&logo=docker&logoColor=white" alt="Docker amd64 & arm64" />
   <img src="https://img.shields.io/badge/license-AGPL--3.0-10b981?style=flat-square" alt="License AGPL-3.0" />
   <img src="https://img.shields.io/badge/languages-EN%20%7C%20ES-6366f1?style=flat-square" alt="English and Spanish" />
@@ -67,19 +67,20 @@ Running a home server and a smart home usually means juggling half a dozen heavy
 
 | Module | What you can do | Integrates with |
 |---|---|---|
-| **Home & Cameras** | Rooms, lights, blinds, climate, solar/battery/grid energy flow, **native ONVIF cameras** (`go2rtc` low-latency live stream, fullscreen, PTZ, dynamic motion clips) & **free weather** | Home Assistant, ONVIF (`go2rtc`), Open-Meteo |
-| **Media** | Recently added, discovery, 1-tap requests, trailers, live download queue & release calendar | Jellyfin, Plex, Seerr, Radarr, Sonarr, Transmission, Cleanuparr |
-| **Docker & CI/CD** | Containers (tiles/cards/rows, live logs + `.log` download, terminal, volume file editor, 1-click update & rollback), Compose projects & **Git/Webhook auto-deploys** | Docker Engine, Git, Forgejo, GitHub, GitLab |
-| **Server & Uptime** | Direct Linux host CPU/RAM/GPU/network, disks, RAID, SMART tests & **external HTTP/HTTPS + SSL expiry monitors** | Direct Linux host (`/proc`, `/sys`), Glances (optional), `smartmontools` |
-| **Automations & Bot** | Visual + YAML rules (with optional AI assistant), unified alerts, **interactive Telegram `/menu` bot** & daily summaries | Telegram, ntfy, Ollama, OpenAI, Claude, Gemini, OpenRouter |
+| **Home & Cameras** | Rooms, lights, blinds, climate, solar/battery/grid energy flow with dynamic tariffs, **native ONVIF cameras** (`go2rtc` low-latency live stream, fullscreen, PTZ, starred clips, dynamic motion clips) & **free weather** | Home Assistant, ONVIF (`go2rtc`), Open-Meteo |
+| **Media** | Recently added, discovery, multi-user 1-tap requests & approvals, trailers, live download queue (MB/speed/ETA) & release calendar | Jellyfin, Plex, Seerr, Radarr, Sonarr, Prowlarr, Transmission, qBittorrent, SABnzbd, Cleanuparr |
+| **Docker & CI/CD** | Containers (live MB pull progress, logs + `.log` download, terminal, online/offline volume editor, port-conflict detection, 1-click templates & rollback), Compose projects & **Git/Webhook/OCI auto-deploys with live queue** | Docker Engine, Git, Forgejo, GitHub, GitLab, Traefik / Caddy |
+| **Server, Vault & Network** | Direct Linux host CPU/RAM/GPU/processes/network, disks, RAID, SMART tests, **Uptime 2.0 (HTTP/TCP/SSL/SLA)**, **Vigiarr Vault encrypted backups**, **Tailscale (auto Docker)** & **Wake-on-LAN** | Direct Linux host (`/proc`, `/sys`), Tailscale (Docker), Local/NAS, WebDAV, S3/R2/MinIO, Glances (optional), `smartmontools` |
+| **Automations & Bot** | Visual + YAML rules (with AI assistant & log diagnostics), unified alerts, **PWA native Web Push**, **interactive Telegram `/menu` bot** & daily summaries | Telegram, Web Push (VAPID), ntfy, Ollama, OpenAI, Claude, Gemini, OpenRouter |
 
 <details>
 <summary><strong>✨ Full feature highlights (click to expand)</strong></summary>
 
-- **Docker without gaps:** stack grouping with total CPU/RAM, browser terminal, volume file explorer & editor, 1-click self-update with automatic rollback, orphaned space cleanup, and Git/webhook CI/CD deploys.
-- **Fast cameras & NVR:** native ONVIF discovery, instant `go2rtc` live video with audio, fullscreen mode, HD/SD switch, PTZ, dynamic motion-length clips (+5 s post-roll) and indoor arm/disarm automations.
-- **Mobile-first UX:** auto-hiding mobile navigation bar, customizable Home layout, global `⌘K` / `Ctrl+K` Command Palette, 7 themes (per-user selection) and English / Spanish UI.
-- **Security first:** Admin (mandatory 2FA/TOTP, LAN-restricted initial setup) and Family roles, encrypted secrets, SSRF/CSRF/CSP hardening and audit logs.
+- **Docker & CI/CD without gaps:** 1-click stack templates, live port-conflict owner detection, online & offline volume file explorer/editor, live pull MB/speed/extraction progress, 1-click rollback with healthcheck gate, live deploy queue panel, and Traefik/Caddy proxy import.
+- **Vigiarr Vault Backups:** scheduled AES-256-GCM encrypted `.vgbk` backups of SQLite, `/opt/stacks` and Docker volumes to Local/NAS, WebDAV, or S3/R2/MinIO with verification and rotation.
+- **Fast cameras & NVR:** native ONVIF discovery, instant `go2rtc` live video with audio, fullscreen mode, HD/SD switch, PTZ, dynamic motion-length clips (+5 s post-roll), starred clips and indoor arm/disarm automations.
+- **Installable PWA & Mobile-first UX:** installable app with native VAPID Web Push, Passkeys (WebAuthn), QR family invites, granular Family RBAC, global `⌘K` / `Ctrl+K` Command Palette, 7 themes and English / Spanish UI.
+- **Security first:** Admin (mandatory 2FA/TOTP, LAN-restricted initial setup), optional trusted-proxy SSO (`VIGIARR_SSO_HEADER`), encrypted secrets, SSRF/CSRF/CSP hardening and audit logs.
 
 </details>
 
@@ -129,6 +130,7 @@ Running a home server and a smart home usually means juggling half a dozen heavy
 | `VIGIARR_SESSION_IDLE_DAYS` | `30` | Session inactivity expiration in days. |
 | `VIGIARR_STACKS_DIR` | `/opt/stacks` | Compose projects folder. |
 | `VIGIARR_LAN_CIDRS` | — | Extra networks treated as local LAN. |
+| `VIGIARR_SSO_HEADER` | — | Optional trusted-proxy SSO username header (e.g. `Remote-User`). |
 | `TZ` | `Europe/Madrid` | Time zone. |
 
 </details>
