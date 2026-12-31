@@ -19,7 +19,7 @@ export function Field({ label, type, className = '', ...props }: { label: string
         <input
           {...props}
           type={inputType}
-          className={`h-11 w-full rounded-xl bg-surface-2 border border-border px-3 ${isPassword ? 'pr-10' : ''} text-ink outline-none focus:ring-2 focus:ring-[var(--selected-bg)] ${className}`}
+          className={`h-11 w-full rounded-xl bg-surface-2 border border-border px-3 ${isPassword ? 'pr-11' : ''} text-ink outline-none focus:ring-2 focus:ring-[var(--selected-bg)] ${className}`}
         />
         {isPassword && (
           <button
@@ -27,7 +27,7 @@ export function Field({ label, type, className = '', ...props }: { label: string
             tabIndex={-1}
             onClick={() => setReveal((v) => !v)}
             aria-label={reveal ? t('password.hide') : t('password.show')}
-            className="ms absolute right-2.5 w-7 h-7 rounded-lg grid place-items-center text-[19px] text-muted hover:text-ink transition-colors"
+            className="ms absolute right-1 w-9 h-9 rounded-lg grid place-items-center text-[19px] text-muted hover:text-ink transition-colors"
           >
             {reveal ? 'visibility_off' : 'visibility'}
           </button>
@@ -141,7 +141,7 @@ export function useConfirm(): { ask: (a: ConfirmAsk) => void; dlg: ReactNode } {
 
 export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="dots min-h-screen grid place-items-center p-4">
+    <div className="dots min-h-dvh grid place-items-center p-4">
       <Card className="w-full max-w-sm flex flex-col gap-4">
         <div className="flex items-center gap-2.5">
           <img src="/vigiarr.png" alt="Vigiarr" className="w-9 h-9 object-contain drop-shadow-[0_0_12px_rgba(0,242,254,0.35)]" />

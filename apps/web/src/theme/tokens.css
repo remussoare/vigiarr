@@ -806,7 +806,7 @@ body {
 .c-mi { font-size: 14px; color: var(--ink-2); }
 .c-title { font-size: 20px; font-weight: 700; }
 @media (max-width: 767px) {
-  .c-btn.c-qa { flex-direction: column; padding: 8px 0 6px; border-radius: 14px; font-size: 10.5px; gap: 4px; white-space: nowrap; }
+  .c-btn.c-qa { flex-direction: column; min-width: 0; padding: 8px 4px 6px; border-radius: 14px; font-size: 10.5px; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .c-btn.c-qa .ms { font-size: 20px; }
 }
 /* ===== Page & section submenu tabs (underline bar, distinct from action buttons/pills) ===== */
@@ -858,14 +858,26 @@ body {
   background: var(--selected-bg);
 }
 @media (max-width: 767px) {
+  .page-tabs,
+  .sub-tabs {
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+    padding-right: 18px;
+  }
   .page-tab { padding: 7px 9px 9px; font-size: 12.5px; gap: 5px; }
+  /* Prevent iOS Safari auto-zoom on form controls (<16px triggers viewport zoom) */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='hidden']),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
 }
 @media (min-width: 768px) {
   [data-menu='abierto'] .page-tabs { display: none; }
 }
 
 /* ===== Server · Overview, copied from the sketch (docs/design/2026-10-12-cristal-servidor.html) ===== */
-.s-pill { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 11px; background: var(--c-chip-bg); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+.s-pill { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 11px; background: var(--c-chip-bg); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .s-pill-warn { background: var(--c-warn-bg); color: var(--c-warn-ink); }
 .s-pill-bad { background: var(--bad-bg); color: var(--bad-ink); }
 .kpi-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }

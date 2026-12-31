@@ -133,15 +133,15 @@ export function MediaCard({ item, onClick, onRequest }: MediaCardProps) {
         <span className="text-xs font-bold text-[var(--ink)] truncate group-hover:text-cyan-400 transition-colors" title={item.title}>
           {item.title}
         </span>
-        <div className="flex items-center justify-between text-[11px] text-[var(--muted)] font-medium">
-          <span>{item.year || ''}</span>
+        <div className="flex items-center justify-between gap-1.5 min-w-0 text-[11px] text-[var(--muted)] font-medium">
+          <span className="shrink-0">{item.year || ''}</span>
           {addedLabel ? (
-            <span className="text-emerald-500 font-semibold text-[10px] truncate max-w-[130px]" title={addedLabel}>
+            <span className="text-emerald-500 font-semibold text-[10px] min-w-0 truncate text-right" title={addedLabel}>
               {addedLabel}
             </span>
           ) : releaseLabel ? (
             <span
-              className={`text-[10px] truncate max-w-[130px] font-medium ${
+              className={`text-[10px] min-w-0 truncate text-right font-medium ${
                 released ? 'text-[var(--muted)]' : 'text-amber-500 font-semibold'
               }`}
               title={releaseLabel}

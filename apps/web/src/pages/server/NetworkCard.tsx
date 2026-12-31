@@ -188,16 +188,16 @@ export function NetworkCard({ isAdmin }: { isAdmin: boolean }) {
         {wolModal}
         <section
           aria-label={t('summary.network.title')}
-          className="flex items-center justify-between gap-2.5 rounded-card border border-border bg-surface px-3.5 py-2.5 min-w-0"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-card border border-border bg-surface px-3.5 py-2.5 min-w-0"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span aria-hidden className="ms text-[19px] text-[var(--accent)] shrink-0">router</span>
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <span aria-hidden className="ms text-[19px] text-[var(--accent)] shrink-0 mt-0.5 sm:mt-0">router</span>
             <div className="min-w-0">
-              <b className="text-[13.5px] block truncate">{t('summary.network.title')}</b>
-              <span className="c-sub !text-[11.5px] block truncate">{t('summary.network.emptyAdminHint')}</span>
+              <b className="text-[13.5px] block sm:truncate">{t('summary.network.title')}</b>
+              <span className="c-sub !text-[11.5px] block sm:truncate leading-snug">{t('summary.network.emptyAdminHint')}</span>
             </div>
           </div>
-          <Button type="button" size="sm" variant="ghost" className="shrink-0" onClick={openModal}>
+          <Button type="button" size="sm" variant="ghost" className="shrink-0 self-start sm:self-auto" onClick={openModal}>
             <span aria-hidden className="ms text-[16px]">power_settings_new</span>
             {t('summary.network.addWol')}
           </Button>

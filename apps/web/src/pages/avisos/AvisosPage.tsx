@@ -103,30 +103,34 @@ export function AvisosPage({ user }: { user?: { role: string } } = {}) {
   return (
     <div className="flex flex-col gap-4 w-full min-w-0 pb-10">
       {dlg}
-      <header className="flex items-center gap-3 flex-wrap">
-        <h1 className="page-title font-title text-2xl font-bold tracking-tight flex-1 min-w-0">{t('title')}</h1>
-        <button type="button" onClick={() => refetch()} disabled={isFetching} aria-label={t('refresh')} title={t('refresh')} className="c-act w-9 h-9 rounded-[11px] grid place-items-center bg-surface border border-border hover:bg-surface-2">
-          <span aria-hidden className={`ms text-[19px] ${isFetching ? 'animate-spin' : ''}`}>refresh</span>
-        </button>
-        {canAct && (
-          <Link
-            to="/ajustes/alertas"
-            className="h-9 px-3 rounded-[11px] bg-surface border border-border hover:bg-surface-2 text-sm font-semibold inline-flex items-center gap-1.5 text-ink no-underline"
-          >
-            <span aria-hidden className="ms text-[18px]">tune</span>
-            <span className="hidden sm:inline">{t('configure')}</span>
-          </Link>
-        )}
-        {canAct && (
-          <button
-            type="button"
-            onClick={() => ask({ title: t('restore.confirmTitle'), message: t('restore.confirmMessage'), confirmLabel: t('restore.confirm'), run: () => reset.mutate() })}
-            disabled={reset.isPending}
-            className="h-9 px-3 rounded-[11px] bg-surface border border-border hover:bg-surface-2 text-sm font-semibold inline-flex items-center gap-1.5"
-          >
-            <span aria-hidden className="ms text-[18px]">restore</span>{t('restore.button')}
+      <header className="flex items-center justify-between gap-x-3 gap-y-2 flex-wrap">
+        <h1 className="page-title font-title text-2xl font-bold tracking-tight shrink-0">{t('title')}</h1>
+        <div className="flex items-center gap-1.5 flex-wrap ml-auto">
+          <button type="button" onClick={() => refetch()} disabled={isFetching} aria-label={t('refresh')} title={t('refresh')} className="c-act w-9 h-9 rounded-[11px] grid place-items-center bg-surface border border-border hover:bg-surface-2 shrink-0">
+            <span aria-hidden className={`ms text-[19px] ${isFetching ? 'animate-spin' : ''}`}>refresh</span>
           </button>
-        )}
+          {canAct && (
+            <Link
+              to="/ajustes/alertas"
+              aria-label={t('configure')}
+              title={t('configure')}
+              className="h-9 px-2.5 sm:px-3 rounded-[11px] bg-surface border border-border hover:bg-surface-2 text-sm font-semibold inline-flex items-center gap-1.5 text-ink no-underline shrink-0"
+            >
+              <span aria-hidden className="ms text-[18px]">tune</span>
+              <span className="hidden sm:inline">{t('configure')}</span>
+            </Link>
+          )}
+          {canAct && (
+            <button
+              type="button"
+              onClick={() => ask({ title: t('restore.confirmTitle'), message: t('restore.confirmMessage'), confirmLabel: t('restore.confirm'), run: () => reset.mutate() })}
+              disabled={reset.isPending}
+              className="h-9 px-2.5 sm:px-3 rounded-[11px] bg-surface border border-border hover:bg-surface-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <span aria-hidden className="ms text-[18px]">restore</span>{t('restore.button')}
+            </button>
+          )}
+        </div>
       </header>
 
       <div className="flex flex-col gap-2 min-w-0">
@@ -254,7 +258,7 @@ function AlertExtras({ alert }: { alert: AlertItem }) {
   }
 
   return (
-    <div className="col-start-2 sm:col-span-2 grid gap-2 min-w-0">
+    <div className="col-start-2 col-span-2 sm:col-span-3 grid gap-2 min-w-0">
       {alert.photoUrl && <img src={alert.photoUrl} alt={t('extras.cameraPhoto')} loading="lazy" className="rounded-xl w-full max-w-sm max-h-56 object-cover bg-surface-2 border border-[var(--border)]" />}
       {note.map((line, i) => (
         <div key={i} className="text-[12.5px] flex items-center gap-1.5" style={{ color: expired && i === note.length - 1 ? 'var(--muted)' : 'var(--ok)' }}>
@@ -327,42 +331,50 @@ function AlertRow({ alert, canAct, onDismiss, onAsk, nested }: { alert: AlertIte
   }
 
   return (
-    <li className={`grid grid-cols-[36px_minmax(0,1fr)] sm:grid-cols-[36px_minmax(0,1fr)_auto] gap-x-3 gap-y-2 items-center px-2.5 py-2.5 ${nested ? 'rounded-xl' : 'border-b border-[var(--border)] last:border-b-0'}`}>
+    <li className={`grid grid-cols-[36px_minmax(0,1fr)_auto] sm:grid-cols-[36px_minmax(0,1fr)_auto_auto] gap-x-2.5 sm:gap-x-3 gap-y-2 items-start sm:items-center px-2.5 py-2.5 ${nested ? 'rounded-xl' : 'border-b border-[var(--border)] last:border-b-0'}`}>
       <LevelMark level={alert.level} icon={alert.icon} />
       <div className="min-w-0">
         <div className="text-[14px] font-semibold leading-snug break-words">{alert.title}</div>
         <div className="text-[12.5px] text-[var(--ink-2,var(--muted))] line-clamp-2 break-words">{alert.detail}</div>
         <Meta alert={alert} />
       </div>
-      <div className="col-start-2 sm:col-start-auto flex items-center gap-1.5 flex-wrap justify-start sm:justify-end">
-        {err && <span className="text-xs" style={{ color: 'var(--bad-ink, var(--error))' }}>{err}</span>}
-        {canAct && qa && (
-          <button
-            type="button"
-            disabled={running}
-            onClick={() => (qa.confirmTitle ? onAsk({ title: qa.confirmTitle, confirmLabel: qa.label, run: () => void run() }) : void run())}
-            className="h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 bg-selected-bg text-selected-ink disabled:opacity-60 flex-1 sm:flex-initial"
-          >
-            <span aria-hidden className={`ms text-[16px] ${running ? 'animate-spin' : ''}`}>{running ? 'progress_activity' : done ? 'check' : (qa.icon ?? 'bolt')}</span>
-            {done ?? qa.label}
-          </button>
-        )}
-        {alert.href &&
-          (external ? (
-            <a href={alert.href} target="_blank" rel="noreferrer" className="h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 bg-surface-2 hover:bg-surface-3">
-              {alert.actionLabel || t('row.view')}<span aria-hidden className="ms text-[15px]">open_in_new</span>
-            </a>
-          ) : (
-            <Link to={alert.href} className="h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 bg-surface-2 hover:bg-surface-3">
-              {alert.actionLabel || t('row.view')}<span aria-hidden className="ms text-[15px]">arrow_forward</span>
-            </Link>
-          ))}
-        {canAct && (
-          <button type="button" onClick={() => onDismiss(alert.id)} aria-label={t('row.dismissAria', { title: alert.title })} title={t('row.dismissTitle')} className="c-act w-8 h-8 rounded-[10px] grid place-items-center hover:bg-surface-2">
-            <span aria-hidden className="ms text-[18px]">close</span>
-          </button>
-        )}
-      </div>
+      {canAct && (
+        <button
+          type="button"
+          onClick={() => onDismiss(alert.id)}
+          aria-label={t('row.dismissAria', { title: alert.title })}
+          title={t('row.dismissTitle')}
+          className="c-act w-9 h-9 sm:w-8 sm:h-8 rounded-[10px] grid place-items-center hover:bg-surface-2 shrink-0 sm:col-start-4 sm:row-start-1"
+        >
+          <span aria-hidden className="ms text-[18px]">close</span>
+        </button>
+      )}
+      {(err || (canAct && qa) || alert.href) && (
+        <div className="col-start-2 col-span-2 sm:col-start-3 sm:col-span-1 sm:row-start-1 flex items-center gap-1.5 flex-wrap justify-start sm:justify-end">
+          {err && <span className="text-xs" style={{ color: 'var(--bad-ink, var(--error))' }}>{err}</span>}
+          {canAct && qa && (
+            <button
+              type="button"
+              disabled={running}
+              onClick={() => (qa.confirmTitle ? onAsk({ title: qa.confirmTitle, confirmLabel: qa.label, run: () => void run() }) : void run())}
+              className="h-9 sm:h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 bg-selected-bg text-selected-ink disabled:opacity-60"
+            >
+              <span aria-hidden className={`ms text-[16px] ${running ? 'animate-spin' : ''}`}>{running ? 'progress_activity' : done ? 'check' : (qa.icon ?? 'bolt')}</span>
+              {done ?? qa.label}
+            </button>
+          )}
+          {alert.href &&
+            (external ? (
+              <a href={alert.href} target="_blank" rel="noreferrer" className="h-9 sm:h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 bg-surface-2 hover:bg-surface-3">
+                {alert.actionLabel || t('row.view')}<span aria-hidden className="ms text-[15px]">open_in_new</span>
+              </a>
+            ) : (
+              <Link to={alert.href} className="h-9 sm:h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 bg-surface-2 hover:bg-surface-3">
+                {alert.actionLabel || t('row.view')}<span aria-hidden className="ms text-[15px]">arrow_forward</span>
+              </Link>
+            ))}
+        </div>
+      )}
       {(alert.photoUrl || alert.buttons?.length || alert.buttonsNote || alert.links?.length) && <AlertExtras alert={alert} />}
     </li>
   );

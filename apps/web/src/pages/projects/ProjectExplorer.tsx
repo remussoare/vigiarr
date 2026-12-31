@@ -199,7 +199,7 @@ export function ProjectExplorer({
                 onDelete(node.path, isDir);
               }}
               title={isDir ? t('explorer.deleteFolder') : t('explorer.deleteFile')}
-              className="opacity-0 group-hover:opacity-100 hover:text-error p-0.5 rounded transition-opacity"
+              className="opacity-70 md:opacity-0 md:group-hover:opacity-100 hover:text-error p-1.5 md:p-0.5 rounded transition-opacity"
             >
               <span className="ms text-[15px]">delete</span>
             </button>

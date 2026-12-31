@@ -58,7 +58,7 @@ export function Shell({ user }: { user: PublicUser }) {
   }, []);
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-dvh overflow-hidden">
       <Rail user={user} onOpenActivity={() => setActivityOpen(true)} />
       <main ref={mainRef} className="dots flex-1 min-w-0 px-4 md:px-6 pt-6 pb-28 md:pb-8 flex flex-col overflow-y-auto">
         <div className="w-full max-w-[1440px] 2xl:max-w-[1536px] mx-auto flex-1 flex flex-col min-w-0">

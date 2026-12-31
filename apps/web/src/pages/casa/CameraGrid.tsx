@@ -1098,7 +1098,6 @@ export function CameraGrid({ state, limit, order }: { state: CasaState; limit?: 
               onClick={() => scrollToPage(pageIdx - 1)}
               disabled={pageIdx === 0}
               aria-label={t('cameras.previous')}
-              style={{ width: 28, height: 28 }}
             >
               <span className="ms" style={{ fontSize: 18 }}>chevron_left</span>
             </button>
@@ -1111,7 +1110,6 @@ export function CameraGrid({ state, limit, order }: { state: CasaState; limit?: 
               onClick={() => scrollToPage(pageIdx + 1)}
               disabled={pageIdx >= pages.length - 1}
               aria-label={t('cameras.next')}
-              style={{ width: 28, height: 28 }}
             >
               <span className="ms" style={{ fontSize: 18 }}>chevron_right</span>
             </button>

@@ -1751,11 +1751,19 @@ dialog.casa-dlg .cam .img video { position: absolute; inset: 0; width: 100%; hei
 .casa .hd .ttl .t { height: 30px; padding: 0 10px; border-radius: 10px; font-size: 13px; }
 
 @media (max-width: 767px) {
-  /* Energy (Home pill): everything in a single row. */
-  .casa .flow { flex-wrap: nowrap; justify-content: space-between; padding: 6px 8px; }
-  .casa .fs { padding: 4px 2px; gap: 3px; font-size: 12.5px; white-space: nowrap; }
-  .casa .fl { width: 6px; flex: none; }
+  /* Energy (Home pill): compact single row fitting cleanly at 360px without clipping. */
+  .casa .flow { flex-wrap: nowrap; justify-content: space-between; padding: 5px 7px; gap: 2px; }
+  .casa .fs { padding: 3px 2px; gap: 2px; font-size: 11.5px; white-space: nowrap; }
+  .casa .fs .ms { font-size: 14px; }
+  .casa .fs small { display: none; }
+  .casa .fl { display: none; }
   .casa .fsep { margin: 0 2px; flex: none; }
+  /* Comfortable touch targets on mobile */
+  .casa .bb { gap: 6px; }
+  .casa .bb button { width: 36px; height: 36px; border-radius: 10px; }
+  .casa .bb .ms { font-size: 18px; }
+  .casa .lnk.lnk-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .casa .ib.sm { width: 36px; height: 36px; }
   /* Downloads: compact pill, not full width. */
   .casa .dl-pill { align-self: flex-start; height: 32px; padding: 0 10px; gap: 5px; border-radius: 10px; font-size: 12px; }
   .casa .dl-pill .ms { font-size: 16px; }
@@ -1787,9 +1795,24 @@ dialog.casa-dlg .cam .img video { position: absolute; inset: 0; width: 100%; hei
 .casa .hw .hl.inv { display: none; }
 @media (max-width: 767px) {
   .casa .hs .ph .inv { display: none; }
-  .casa .hw .hl.inv { display: block; grid-area: svg; justify-self: start; align-self: start; margin-left: 38.8%; margin-top: 29%; transform: translate(-50%, -100%); text-align: center; z-index: 1; }
-  .casa .hw .hl.inv .k { font-size: 10px; }
-  .casa .hw .hl.inv b { font-size: 14px; }
+  .casa .hw .hl.inv {
+    display: block;
+    grid-area: svg;
+    justify-self: start;
+    align-self: start;
+    margin-left: 38.8%;
+    margin-top: 29%;
+    transform: translate(-50%, -100%);
+    text-align: center;
+    z-index: 1;
+    padding: 2px 7px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--s1) 88%, transparent);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(4px);
+  }
+  .casa .hw .hl.inv .k { font-size: 10px; line-height: 1.1; }
+  .casa .hw .hl.inv b { font-size: 13px; color: var(--ink); line-height: 1.15; }
   /* Home level with Solar, over the drawing. */
   .casa .hw { grid-template-areas: "svg svg svg" "red bat ev"; }
   .casa .hw .hl.home { grid-area: svg; align-self: start; justify-self: start; margin-top: 4px; text-align: left; z-index: 1; }

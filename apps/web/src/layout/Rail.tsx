@@ -83,7 +83,7 @@ export function Rail({ user, onOpenActivity }: { user: PublicUser; onOpenActivit
     const settings = items.find((i) => i.id === 'ajustes');
     const onHome = isSection('/');
     return (
-      <nav data-nav="rail" aria-label={t('mainMenu')} className="hidden md:flex sticky top-0 h-screen shrink-0 p-3">
+      <nav data-nav="rail" aria-label={t('mainMenu')} className="hidden md:flex sticky top-0 h-dvh shrink-0 p-3">
         <div className="nav-glass flex flex-col items-center gap-2 py-3 w-[68px] rounded-[26px] overflow-y-auto">
           <NavLink
             to="/"
@@ -190,7 +190,7 @@ export function Rail({ user, onOpenActivity }: { user: PublicUser; onOpenActivit
   const avisosItem = items.find((i) => i.id === 'avisos');
   const onHome = isSection('/');
   return (
-    <nav data-nav="rail" aria-label={t('mainMenu')} className="hidden md:flex sticky top-0 h-screen shrink-0 p-3">
+    <nav data-nav="rail" aria-label={t('mainMenu')} className="hidden md:flex sticky top-0 h-dvh shrink-0 p-3">
       <div className="nav-glass flex flex-col gap-0.5 w-[240px] rounded-[26px] px-3 py-4 overflow-y-auto">
         <div className="rail-brand flex items-center gap-2 px-1 py-1 mb-2 border-b border-border">
           <NavLink

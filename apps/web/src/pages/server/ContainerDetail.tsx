@@ -958,8 +958,8 @@ export function ContainerDetail({ isAdmin = false }: { isAdmin?: boolean }) {
             {isAdmin && !c.isSelf && (running || paused) && <button type="button" className={btn('kill', 'max-md:!hidden')} onClick={kill}>{icon('power_settings_new', 'kill')}{t('menu.forceStop')}</button>}
             {isAdmin && !c.isSelf && <button type="button" className={btn('', 'c-btn-dan max-md:!hidden')} onClick={() => setDel(true)}>{icon('delete')}{t('delete.confirm')}</button>}
             {isAdmin && !c.isSelf && (
-              <span className="relative md:!hidden">
-                <button type="button" aria-label={t('detail.more')} className={btn('w-full')} onClick={() => setMore(true)}>{icon('more_horiz')}{t('detail.more')}</button>
+              <span className="relative block min-w-0 md:!hidden">
+                <button type="button" aria-label={t('detail.more')} className={btn('', 'w-full')} onClick={() => setMore(true)}>{icon('more_horiz')}{t('detail.more')}</button>
                 {more && <ContainerMenu c={c} isAdmin={isAdmin} run={act.run} onClose={() => setMore(false)} onDelete={() => setDel(true)} onAsk={ask} />}
               </span>
             )}
