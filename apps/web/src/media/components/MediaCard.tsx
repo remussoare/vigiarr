@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MediaItem, SeerrDiscoverItem } from '@vigiarr/shared';
 import { useFormat } from '../../i18n/useFormat';

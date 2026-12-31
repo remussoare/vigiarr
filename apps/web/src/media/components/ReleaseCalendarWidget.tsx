@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CalendarItem } from '@vigiarr/shared';
 import { FullCalendarModal } from './FullCalendarModal.js';

@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../api';
-import { Button, Card, useConfirm } from '../../ui/kit';
-import { useFormat } from '../../i18n/useFormat';
+import { Button, useConfirm } from '../../ui/kit';
 
 export interface MaintenanceRun {
   id: number;
@@ -20,14 +19,6 @@ export interface MaintenanceSchedule {
   hour: number;
   weekday: number;
 }
-const STATUS_COLOR: Record<MaintenanceRun['status'], string> = {
-  running: 'var(--warn)',
-  passed: 'var(--ok)',
-  failed: 'var(--error)',
-  aborted: 'var(--muted)',
-  not_started: 'var(--warn)',
-  unknown: 'var(--muted)',
-};
 
 export function useMaintenance() {
   return useQuery({ queryKey: ['server', 'maintenance'], queryFn: () => api<{ schedule: MaintenanceSchedule; runs: MaintenanceRun[]; toolsAvailable: boolean }>('/server/maintenance') });
@@ -63,31 +54,5 @@ export function MaintenanceButtons({ kind, target }: { kind: 'disk' | 'raid'; ta
       {msg && <span className="text-xs text-muted">{msg}</span>}
       {dlg}
     </div>
-  );
-}
-
-export function MaintenanceRuns() {
-  const { t } = useTranslation('disks');
-  const f = useFormat();
-  const m = useMaintenance();
-  if (!m.data) return null;
-  return (
-    <Card>
-      <div className="mono-label mb-2">{t('runs.title')}</div>
-      {!m.data.toolsAvailable && <p className="text-sm text-muted mb-2">{t('history.dockerUnavailable')}</p>}
-      {m.data.runs.length === 0 ? (
-        <p className="text-sm text-muted">{t('history.empty')}</p>
-      ) : (
-        <ul className="text-sm divide-y divide-[var(--border)]">
-          {m.data.runs.map((r) => (
-            <li key={r.id} className="flex justify-between gap-3 py-1.5">
-              <span>{t(`runs.task.${r.task}`)} · {r.target}</span>
-              <span className="text-muted">{f.dateTime(r.startedAt)}</span>
-              <span style={{ color: STATUS_COLOR[r.status] }}>{t(`runs.status.${r.status}`)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
   );
 }

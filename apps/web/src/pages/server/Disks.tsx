@@ -18,16 +18,6 @@ const RUN_TONE: Record<MaintenanceRun['status'], 'ok' | 'run' | 'skip' | 'bad'> 
 type Fmt = ReturnType<typeof useFormat>;
 const thousands = (f: Fmt, n: number) => f.number(Math.round(n), { useGrouping: 'always' as unknown as boolean });
 
-/** Compatibility with the rest of the pages. */
-export function StatusDot({ color, label }: { color: string; label: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-sm font-medium" style={{ color }}>
-      <span className="w-2 h-2 rounded-full" style={{ background: color }} />
-      {label}
-    </span>
-  );
-}
-
 function when(ts: number, t: TFunction<'disks'>, f: Fmt) {
   const d = new Date(ts);
   const today = new Date();

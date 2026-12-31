@@ -1,13 +1,15 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { PublicUser } from '@vigiarr/shared';
 import { Containers } from '../server/Containers';
-import { ContainerDetail } from '../server/ContainerDetail';
-import { DockerSpace } from '../server/DockerSpace';
-import { DockerDeploys } from './DockerDeploys';
-import { ProjectsRoutes } from '../projects/ProjectsLayout';
 import { Placeholder } from '../Placeholder';
 import { NavIcon } from '../../ui/DockerIcon';
+
+const ContainerDetail = lazy(() => import('../server/ContainerDetail').then((m) => ({ default: m.ContainerDetail })));
+const DockerSpace = lazy(() => import('../server/DockerSpace').then((m) => ({ default: m.DockerSpace })));
+const DockerDeploys = lazy(() => import('./DockerDeploys').then((m) => ({ default: m.DockerDeploys })));
+const ProjectsRoutes = lazy(() => import('../projects/ProjectsLayout').then((m) => ({ default: m.ProjectsRoutes })));
 
 const TABS: { to: string; labelKey: string; icon: string; admin?: boolean }[] = [
   { to: 'contenedores', labelKey: 'tabs.containers', icon: 'deployed_code' },
@@ -31,16 +33,18 @@ export function DockerRoutes({ user }: { user: PublicUser }) {
           </NavLink>
         ))}
       </nav>
-      <Routes>
-        <Route index element={<Navigate to="contenedores" replace />} />
-        <Route path="contenedores" element={<Containers isAdmin={isAdmin} userKey={user.username} />} />
-        <Route path="contenedores/:name" element={<ContainerDetail isAdmin={isAdmin} />} />
-        {isAdmin && <Route path="proyectos/*" element={<ProjectsRoutes user={user} />} />}
-        {isAdmin && <Route path="despliegues" element={<DockerDeploys />} />}
-        {isAdmin && <Route path="espacio" element={<DockerSpace section="espacio" />} />}
-        {isAdmin && <Route path="redes" element={<DockerSpace section="redes" />} />}
-        <Route path="*" element={<Placeholder title={t('notFound.title')} note={t('notFound.note')} />} />
-      </Routes>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route index element={<Navigate to="contenedores" replace />} />
+          <Route path="contenedores" element={<Containers isAdmin={isAdmin} userKey={user.username} />} />
+          <Route path="contenedores/:name" element={<ContainerDetail isAdmin={isAdmin} />} />
+          {isAdmin && <Route path="proyectos/*" element={<ProjectsRoutes user={user} />} />}
+          {isAdmin && <Route path="despliegues" element={<DockerDeploys />} />}
+          {isAdmin && <Route path="espacio" element={<DockerSpace section="espacio" />} />}
+          {isAdmin && <Route path="redes" element={<DockerSpace section="redes" />} />}
+          <Route path="*" element={<Placeholder title={t('notFound.title')} note={t('notFound.note')} />} />
+        </Routes>
+      </Suspense>
     </section>
   );
 }

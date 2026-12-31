@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import type { PublicUser, MediaItem } from '@vigiarr/shared';
 import { CasaScope } from './CasaScope';
 import { EmptyCasa } from './Empty';
@@ -206,7 +206,6 @@ function RecentMediaStrip({
   onSelectItem: (item: MediaItem) => void;
 }) {
   const { t } = useTranslation('home');
-  const navigate = useNavigate();
   const [filter, setFilter] = useState<'all' | 'movie' | 'tv'>('all');
   const scrollRef = useRef<HTMLDivElement>(null);
 

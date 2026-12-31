@@ -24,7 +24,6 @@ export interface OnvifEventPublic {
   createdAt: number;
 }
 
-const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_EVENTS = 200;
 const RECORD_COOLDOWN_MS = 10_000;
 const CLIP_POST_ROLL_MS = 5_000;

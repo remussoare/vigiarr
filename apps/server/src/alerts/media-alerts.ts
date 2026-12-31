@@ -122,8 +122,3 @@ export function mediaAlerts(deps: AppDeps, overview: any, now: number, cfg: Medi
 
   return [...out, ...[...st.events.values()].map((e) => e.alert)];
 }
-
-/** Tests only: forgets what it remembered (as after a restart). */
-export function resetMediaAlerts(deps: AppDeps): void {
-  states.delete(deps);
-}

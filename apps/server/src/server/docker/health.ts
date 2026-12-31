@@ -1,11 +1,11 @@
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
-import { and, asc, count, desc, eq, gte, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, lt } from 'drizzle-orm';
 import type { DockerPort } from './port.js';
 import { readLines } from './logs.js';
 import { getLanguage, t } from '../../i18n/index.js';
 import type { Db } from '../../db/index.js';
-import { containerSamples, systemEvents } from '../../db/schema.js';
+import { containerSamples } from '../../db/schema.js';
 
 const MIN = 60_000;
 const H = 60 * MIN;

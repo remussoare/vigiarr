@@ -329,7 +329,7 @@ async function writeBytesViaArchive(
   docker: DockerPort,
   containerId: string,
   mountTarget: string,
-  absPath: string,
+  _absPath: string,
   normRel: string,
   buf: Buffer,
 ): Promise<void> {

@@ -6,7 +6,6 @@ import type { PublicUser } from '@vigiarr/shared';
 import { Gate } from './auth/Gate';
 import { Shell } from './layout/Shell';
 import { Placeholder } from './pages/Placeholder';
-import { Inicio } from './pages/casa/Inicio';
 import { LanguageProvider } from './i18n/LanguageProvider';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import {
@@ -20,6 +19,7 @@ import {
   prefetchAllRoutes,
 } from './routes-preload';
 
+const Inicio = lazy(() => import('./pages/casa/Inicio').then((m) => ({ default: m.Inicio })));
 const MediaPage = lazy(() => loadMediaPage().then((m) => ({ default: m.MediaPage })));
 const CasaLayout = lazy(() => import('./pages/casa/CasaLayout').then((m) => ({ default: m.CasaLayout })));
 const Account = lazy(() => loadAccount().then((m) => ({ default: m.Account })));

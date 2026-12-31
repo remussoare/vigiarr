@@ -6,7 +6,7 @@ import { makeGuards } from '../auth/guards.js';
 import { t } from '../i18n/index.js';
 import { logAudit } from '../audit/log.js';
 import { resolveAction } from '../casa/actions.js';
-import { casaState, emptyState } from '../casa/service.js';
+import { casaState } from '../casa/service.js';
 import { DEFAULT_QUICK, normalizeQuick, QUICK_KINDS, type Device } from '../casa/catalog.js';
 import { getSettings } from '../settings/store.js';
 import { startActivityRun } from '../server/activity/store.js';

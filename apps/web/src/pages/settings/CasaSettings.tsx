@@ -758,9 +758,6 @@ function CasaHomeLayout() {
   const [cameraOrder, setCameraOrder] = useState<string[]>([]);
   const [cameraLiveHome, setCameraLiveHome] = useState<boolean>(false);
   const [cameraMobileLayout, setCameraMobileLayout] = useState<'grid' | 'row'>('grid');
-  const [retentionDays, setRetentionDays] = useState<number>(7);
-  const [maxEvents, setMaxEvents] = useState<number>(200);
-  const [recordClip, setRecordClip] = useState<boolean>(true);
   const [homeTitle, setHomeTitle] = useState<string>('');
   const [titleSaved, setTitleSaved] = useState<boolean>(false);
 
@@ -779,9 +776,6 @@ function CasaHomeLayout() {
       if (settings.data.casaCameraOrder) setCameraOrder(settings.data.casaCameraOrder);
       if (settings.data.casaCameraLiveHome != null) setCameraLiveHome(settings.data.casaCameraLiveHome);
       if (settings.data.casaCameraMobileLayout) setCameraMobileLayout(settings.data.casaCameraMobileLayout);
-      if (settings.data.onvifEventsRetentionDays != null) setRetentionDays(settings.data.onvifEventsRetentionDays);
-      if (settings.data.onvifEventsMaxCount != null) setMaxEvents(settings.data.onvifEventsMaxCount);
-      if (settings.data.onvifEventsRecordClip != null) setRecordClip(settings.data.onvifEventsRecordClip);
     }
   }, [settings.data]);
 

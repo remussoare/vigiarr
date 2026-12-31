@@ -129,11 +129,6 @@ export function resolveRegistryAuthCandidates(
   return [...prioritized, ...secondary];
 }
 
-/** Resolves the first `Basic ...` Authorization header for a private registry (kept for backwards compatibility). */
-export function resolveRegistryBasicAuth(deps: Pick<AppDeps, 'db' | 'config'>, registry: string): string | undefined {
-  return resolveRegistryAuthCandidates(deps, registry)[0];
-}
-
 const DOCKER_HUB_HOSTS = new Set(['registry-1.docker.io', 'index.docker.io', 'docker.io']);
 const DOCKER_HUB_AUTH_HOSTS = new Set(['auth.docker.io', 'login.docker.com']);
 
@@ -453,7 +448,7 @@ export async function checkImageNow(
  * After updating a container, refreshes its state without going to the network: if the local image is already the one published
  * the last time, the update is real and it stops being marked as available.
  */
-export async function refreshImageAfterUpdate(deps: AppDeps & { docker: DockerPort }, image: string, now: number): Promise<void> {
+export async function refreshImageAfterUpdate(deps: AppDeps & { docker: DockerPort }, image: string, _now?: number): Promise<void> {
   const prev = getUpdateFor(deps.db, image);
   const info = await deps.docker.inspectImage(image).catch(() => null);
   const local = asDigest(info?.Id);

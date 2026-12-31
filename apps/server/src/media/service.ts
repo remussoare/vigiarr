@@ -1,6 +1,5 @@
 import { and, eq } from 'drizzle-orm';
 import type {
-  CalendarItem,
   CleanuparrNotice,
   DownloadItem,
   DownloadPriority,
@@ -59,7 +58,6 @@ import {
   fetchSeerrDiscover,
   fetchSeerrRequests,
   fetchSeerrSection,
-  fetchSeerrTrailer,
   fetchSeerrTrailers,
   fetchSeerrTvDetails,
   fetchSonarrCalendar,
@@ -83,7 +81,6 @@ import {
   resumeQbittorrentTorrent,
   resumeSabnzbdItem,
   resumeTransmissionTorrent,
-  safeFetchJson,
   searchSeerr,
   type ConnectionConfig,
 } from './adapters/index.js';

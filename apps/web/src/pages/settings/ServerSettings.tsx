@@ -17,7 +17,6 @@ function ScheduleForm() {
   const [msg, setMsg] = useState<string>();
   useEffect(() => setS((cur) => cur ?? m.data?.schedule), [m.data]);
   if (!s) return null;
-  const sel = 'h-10 rounded-xl bg-surface-2 border border-border px-3 text-sm';
   async function save(e: FormEvent) {
     e.preventDefault();
     try {

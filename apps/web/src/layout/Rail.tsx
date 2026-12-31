@@ -21,12 +21,6 @@ const readOpen = (): boolean | null => {
   }
 };
 
-/** Key (inside `nav:greeting`) according to the time of day. */
-function greetingKey(d = new Date()) {
-  const h = d.getHours();
-  return h < 6 ? 'night' : h < 14 ? 'morning' : h < 21 ? 'afternoon' : 'evening';
-}
-
 /**
  * Side menu (web). Collapsed: icon column. Expanded: names, greeting and the sub-sections of the current section.
  */

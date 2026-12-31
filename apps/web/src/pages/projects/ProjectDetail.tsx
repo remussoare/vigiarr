@@ -4,7 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../../api';
-import { Button, Card, ErrorText, Field, errorText, useConfirm } from '../../ui/kit';
+import { Button, Card, ErrorText, errorText, useConfirm } from '../../ui/kit';
 import { subscribe } from '../../live/useLive';
 import { useActivityFeed, type ActivityItem } from '../../activity/useActivity';
 import type { FileContent, ProjectDetail as Detail } from './types';
@@ -633,7 +633,7 @@ function DetailInner() {
   const [pullAndRecreate, setPullAndRecreate] = useState(false);
   const [error, setError] = useState<string>();
   const [newPath, setNewPath] = useState('');
-  const [newType, setNewType] = useState<'file' | 'dir'>('file');
+  const [newType] = useState<'file' | 'dir'>('file');
   const [logs, setLogs] = useState<string>();
   const logsPreRef = useRef<HTMLPreElement | null>(null);
 

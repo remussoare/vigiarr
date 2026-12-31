@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
-import { eq, or } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { Db } from '../../db/index.js';
 import { projects, projectDeploys, projectDeployRuns } from '../../db/schema.js';
 
@@ -20,10 +20,6 @@ export function findProjectByIdOrName(db: Db, idOrName: string): ProjectRecord |
   if (byId) return byId as ProjectRecord;
   const byName = db.select().from(projects).where(eq(projects.name, idOrName)).get();
   return (byName as ProjectRecord) ?? null;
-}
-
-export function listProjects(db: Db): ProjectRecord[] {
-  return db.select().from(projects).all() as ProjectRecord[];
 }
 
 export function syncDiscoveredProject(

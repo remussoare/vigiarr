@@ -44,7 +44,7 @@ export function ProjectsList() {
   const [showTemplates, setShowTemplates] = useState(false);
   const [newName, setNewName] = useState('');
   const [error, setError] = useState<string>();
-  const [info, setInfo] = useState<string>();
+  const [info] = useState<string>();
 
   const query = useQuery({
     queryKey: ['admin', 'projects'],

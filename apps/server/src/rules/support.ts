@@ -1,4 +1,4 @@
-import type { YamlRuleError, AutomationRule, ButtonDo, CasaAction, NotificationButton, RuleAction, RuleTrigger, RuleTriggerDomain } from '@vigiarr/shared';
+import type { YamlRuleError, AutomationRule, ButtonDo, CasaAction, NotificationButton, RuleTrigger, RuleTriggerDomain } from '@vigiarr/shared';
 import { resolveAction, type ActionInput } from '../casa/actions.js';
 import type { CasaState, Device } from '../casa/catalog.js';
 import { t } from '../i18n/index.js';

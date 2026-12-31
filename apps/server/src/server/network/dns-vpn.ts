@@ -34,10 +34,6 @@ export interface NetworkOverview {
 const CACHE_TTL_MS = 15_000;
 const overviewCache = new WeakMap<Db, { at: number; value: NetworkOverview }>();
 
-export function invalidateNetworkCache(db: Db): void {
-  overviewCache.delete(db);
-}
-
 interface TailscaleLocalNode {
   ID?: string;
   HostName?: string;

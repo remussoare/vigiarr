@@ -627,7 +627,6 @@ function Edit({ c }: { c: ContainerView }) {
   const { t } = useTranslation('containers');
   const act = useContainerAction();
   const { ask, dlg } = useConfirm();
-  const navigate = useNavigate();
   const [links, setLinks] = useState<string[]>(linksOf(c).length ? linksOf(c) : ['']);
   const [icon, setIcon] = useState(c.icon);
   const [picker, setPicker] = useState(false);

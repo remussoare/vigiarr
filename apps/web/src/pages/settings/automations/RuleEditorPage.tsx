@@ -12,10 +12,10 @@ import { ActionBody } from './ActionCard';
 import { Card } from './Card';
 import { ConditionBody } from './ConditionCard';
 import { EditorDataProvider, useEditorDataLoader } from './editor-data';
-import { OFFERED_ACTIONS, actionInfo, actionKey, actionLabel, CONDITION_TYPES, categoryOf, conditionInfo, conditionLabel, newAction, offeredTriggers, ruleVars, TRIGGER_TYPES, triggerGroupLabel, triggerHint, triggerInfo, triggerLabel, type ActionKey, type TriggerKey } from './model';
+import { OFFERED_ACTIONS, actionInfo, actionLabel, CONDITION_TYPES, categoryOf, conditionInfo, conditionLabel, newAction, offeredTriggers, ruleVars, TRIGGER_TYPES, triggerGroupLabel, triggerHint, triggerInfo, triggerLabel, type ActionKey, type TriggerKey } from './model';
 import { describeAction, describeRule } from './rule-text';
 import { TriggerBody } from './TriggerCard';
-import { IconBtn, Menu, type MenuItem } from './ui';
+import { Menu, type MenuItem } from './ui';
 
 type Which = 't' | 'c' | 'a';
 interface Draft {
@@ -200,7 +200,7 @@ function Editor({ initial, isNew, listPath }: { initial: AutomationRule; isNew: 
     { label: t('editor.menu.duplicate'), icon: 'content_copy', onClick: duplicate },
     ...(isNew ? [] : [{ label: t('editor.menu.delete'), icon: 'delete', danger: true, onClick: () => ask({ title: t('editor.delete.title'), message: t('editor.delete.message', { name: rule.name }), confirmLabel: t('editor.delete.confirm'), danger: true, run: () => remove.mutate() }) }]),
   ];
-  const cardMenu = (w: Which, i: number, len: number, extra?: MenuItem[]): MenuItem[] => [
+  const cardMenu = (w: Which, i: number, _len: number, extra?: MenuItem[]): MenuItem[] => [
     { label: t('editor.menu.duplicate'), icon: 'content_copy', onClick: () => dupItem(w, i) },
     ...(extra ?? []),
     { label: t('editor.menu.delete'), icon: 'delete', danger: true, onClick: () => removeItem(w, i) },

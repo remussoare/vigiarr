@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DownloadItem, DownloadPriority, CleanuparrNotice } from '@vigiarr/shared';
 import { FullDownloadsModal } from './FullDownloadsModal.js';

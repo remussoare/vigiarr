@@ -47,7 +47,7 @@ function usePref<T extends string>(key: string, allowed: readonly T[], fallback:
 }
 
 /** What the three views have in common: actions, update from the icon and the "new"/"hidden" state. */
-function useItem(c: ContainerView, isAdmin: boolean) {
+function useItem(c: ContainerView, _isAdmin: boolean) {
   const { t } = useTranslation('containers');
   const act = useContainerAction();
   const { ask, dlg } = useConfirm();

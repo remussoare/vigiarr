@@ -26,7 +26,7 @@ import {
 import { listEnvVars, parseEnvVars } from '../server/projects/env.js';
 import { composeLogs, effectiveConfig, validateBuffer, validateCompose, type ComposeRunner } from '../server/projects/compose.js';
 import { buildProject, deleteProject, deployProject, executeTechnicalRename, previewTechnicalRename, renameProjectVisual, runProjectOperation } from '../server/projects/operations.js';
-import { linkage, type LinkCandidate, type LinkedContainer, type LinkedInfo } from '../server/projects/linkage.js';
+import { linkage, type LinkedInfo } from '../server/projects/linkage.js';
 import { deleteProjectRecord, findProjectByIdOrName, syncDiscoveredProject } from '../server/projects/store.js';
 import {
   deleteDeployConfig,

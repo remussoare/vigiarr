@@ -1,4 +1,4 @@
-import { Dirent, existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { Dirent, existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node:fs';
 
 import { join } from 'node:path';
 
@@ -192,17 +192,6 @@ export function discoverProjects(stacksDir: string): ProjectSummary[] {
   }
   out.sort((a, b) => a.name.localeCompare(b.name));
   return out;
-}
-
-/** Checks that a real directory is contained in stacksDir (after resolving symlinks). */
-export function isInsideStacks(stacksDir: string, dir: string): boolean {
-  try {
-    const root = realpathSync(stacksDir);
-    const real = realpathSync(dir);
-    return real === root || real.startsWith(`${root}/`);
-  } catch {
-    return false;
-  }
 }
 
 export function stacksDirExists(stacksDir: string): boolean {
