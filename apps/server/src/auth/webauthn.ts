@@ -2,6 +2,7 @@ import { createHash, createPublicKey, randomBytes, timingSafeEqual, verify } fro
 import type { FastifyRequest } from 'fastify';
 
 export const WEBAUTHN_CHALLENGE_TTL_MS = 5 * 60 * 1000;
+export const WEBAUTHN_MAX_CHALLENGES = 2048;
 const RP_NAME = 'Vigiarr';
 
 /** ASN.1 DER SubjectPublicKeyInfo prefix for uncompressed EC P-256 (prime256v1) keys (26 bytes). */
@@ -19,9 +20,13 @@ interface StoredChallenge {
 const challenges = new Map<string, StoredChallenge>();
 
 function sweepChallenges(now: number): void {
-  if (challenges.size < 64) return;
   for (const [k, v] of challenges) {
     if (v.expiresAt <= now) challenges.delete(k);
+  }
+  while (challenges.size >= WEBAUTHN_MAX_CHALLENGES) {
+    const oldest = challenges.keys().next().value;
+    if (oldest === undefined) break;
+    challenges.delete(oldest);
   }
 }
 
@@ -34,19 +39,19 @@ export function resolveRpInfo(req: FastifyRequest, publicUrl?: string): { rpId: 
   const hostHeader = typeof req.headers.host === 'string' ? req.headers.host : undefined;
 
   let origin: string | undefined;
-  if (originHeader) {
+  if (publicUrl) {
+    try {
+      origin = new URL(publicUrl).origin;
+    } catch {
+      // Ignore malformed publicUrl.
+    }
+  }
+  if (!origin && originHeader) {
     try {
       const u = new URL(originHeader);
       origin = u.origin;
     } catch {
       // Ignore malformed Origin header.
-    }
-  }
-  if (!origin && publicUrl) {
-    try {
-      origin = new URL(publicUrl).origin;
-    } catch {
-      // Ignore malformed publicUrl.
     }
   }
   if (!origin && hostHeader) {
@@ -177,15 +182,16 @@ export function extractAuthDataFromAttestationObject(attestationObjBytes: Buffer
   return authData;
 }
 
-/** Extracts a P-256 SPKI PEM from the attestedCredentialData section of `authenticatorData`. */
-export function extractP256SpkiFromAuthData(authData: Buffer): string {
+/** Extracts credentialId and P-256 SPKI PEM from the attestedCredentialData section of `authenticatorData`. */
+export function extractAttestedCredentialFromAuthData(authData: Buffer): { credentialId: string; publicKeyPem: string } {
   if (authData.length < 55) throw new Error('invalid_auth_data');
   const flags = authData[32];
   if ((flags & 0x40) === 0) throw new Error('missing_attested_cred_data');
   // 32 (rpIdHash) + 1 (flags) + 4 (signCount) + 16 (aaguid) = 53
   const credIdLen = authData.readUInt16BE(53);
   const coseOffset = 55 + credIdLen;
-  if (coseOffset >= authData.length) throw new Error('invalid_auth_data');
+  if (credIdLen === 0 || coseOffset >= authData.length) throw new Error('invalid_auth_data');
+  const credentialId = authData.subarray(55, coseOffset).toString('base64url');
   const { value } = decodeCborValue(authData, coseOffset);
   if (!(value instanceof Map)) throw new Error('invalid_cose_key');
   const kty = value.get(1);
@@ -196,7 +202,12 @@ export function extractP256SpkiFromAuthData(authData: Buffer): string {
   if (kty !== 2 || alg !== -7 || crv !== 1 || !Buffer.isBuffer(x) || !Buffer.isBuffer(y)) {
     throw new Error('unsupported_cose_key');
   }
-  return coseP256CoordsToSpkiPem(x, y);
+  return { credentialId, publicKeyPem: coseP256CoordsToSpkiPem(x, y) };
+}
+
+/** Extracts a P-256 SPKI PEM from the attestedCredentialData section of `authenticatorData`. */
+export function extractP256SpkiFromAuthData(authData: Buffer): string {
+  return extractAttestedCredentialFromAuthData(authData).publicKeyPem;
 }
 
 function safeEqualStr(a: string, b: string): boolean {
@@ -251,10 +262,10 @@ export function verifyRegistrationResponse(
 
   let authData: Buffer;
   try {
-    if (input.authenticatorData) {
-      authData = Buffer.from(input.authenticatorData, 'base64url');
-    } else if (input.attestationObject) {
+    if (input.attestationObject) {
       authData = extractAuthDataFromAttestationObject(Buffer.from(input.attestationObject, 'base64url'));
+    } else if (input.authenticatorData) {
+      authData = Buffer.from(input.authenticatorData, 'base64url');
     } else {
       return { ok: false, error: 'missing_auth_data' };
     }
@@ -265,20 +276,30 @@ export function verifyRegistrationResponse(
   if (!verifyRpIdHash(authData, expected.rpId)) return { ok: false, error: 'invalid_rp_id' };
   const flags = authData[32];
   if ((flags & 0x01) === 0) return { ok: false, error: 'user_not_present' };
+  if ((flags & 0x04) === 0) return { ok: false, error: 'user_not_verified' };
+  if ((flags & 0x40) === 0) return { ok: false, error: 'missing_attested_cred_data' };
   const counter = authData.readUInt32BE(33);
 
+  let credentialId: string;
   let publicKeyPem: string;
   try {
+    const attested = extractAttestedCredentialFromAuthData(authData);
+    if (!safeEqualStr(attested.credentialId, input.id)) {
+      return { ok: false, error: 'credential_id_mismatch' };
+    }
+    credentialId = attested.credentialId;
+    publicKeyPem = attested.publicKeyPem;
     if (input.publicKeySpki) {
-      publicKeyPem = spkiDerToPem(Buffer.from(input.publicKeySpki, 'base64url'));
-    } else {
-      publicKeyPem = extractP256SpkiFromAuthData(authData);
+      const providedPem = spkiDerToPem(Buffer.from(input.publicKeySpki, 'base64url'));
+      if (!safeEqualStr(providedPem, publicKeyPem)) {
+        return { ok: false, error: 'public_key_mismatch' };
+      }
     }
   } catch {
     return { ok: false, error: 'invalid_public_key' };
   }
 
-  return { ok: true, credentialId: input.id, publicKeyPem, counter };
+  return { ok: true, credentialId, publicKeyPem, counter };
 }
 
 export interface AuthenticationVerifyInput {

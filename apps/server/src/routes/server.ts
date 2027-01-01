@@ -71,13 +71,15 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
   });
 
   // Health of each container: restarts in 24 h / 7 days and warnings (abnormal usage, logs).
-  app.get('/containers/health', async (req) => {
+  app.get('/containers/health', async (req, reply) => {
+    if (!canAccessModule(req.user, 'docker')) return reply.code(403).send({ error: 'forbidden' });
     const r = await docker.list({ lanHost: req.hostname });
     if (!r.available) return {};
     return containerAlerts(deps.db, r.containers, deps.containerLogs ?? {}, clock());
   });
 
   app.get('/containers/:name/history', async (req, reply) => {
+    if (!canAccessModule(req.user, 'docker')) return reply.code(403).send({ error: 'forbidden' });
     const range = (req.query as { range?: string }).range ?? '24h';
     if (range !== '24h' && range !== '7d') return reply.code(400).send({ error: 'invalid_query' });
     return containerHistory(deps.db, (req.params as { name: string }).name, range, clock());
@@ -138,7 +140,10 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
     }
   });
 
-  app.get('/updates', async () => [...getUpdates(deps.db).values()].map((u) => ({ image: u.image, status: u.status, checkedAt: u.checkedAt })));
+  app.get('/updates', async (req, reply) => {
+    if (!canAccessModule(req.user, 'docker')) return reply.code(403).send({ error: 'forbidden' });
+    return [...getUpdates(deps.db).values()].map((u) => ({ image: u.image, status: u.status, checkedAt: u.checkedAt }));
+  });
 
   // Activity center: running actions, scheduled tasks and history (panel actions + scheduled runs).
   app.get('/activity', async (req) => {
@@ -150,14 +155,16 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
     return activityFeed(deps, req.user!.role, { historyLimit: limit, filter, ...(Number.isFinite(before) && before > 0 ? { before, beforeId: q.beforeId } : {}) });
   });
 
-  app.get('/maintenance', async () => {
+  app.get('/maintenance', async (req, reply) => {
+    if (!canAccessModule(req.user, 'servidor')) return reply.code(403).send({ error: 'forbidden' });
     const m = createMaintenance(deps);
     return { schedule: m.schedule(), runs: recentRuns(deps.db), toolsAvailable: await deps.docker.ping().catch(() => false) };
   });
 
   // Growth rate of each filesystem and days until full (with the 30-day history).
   let growthCache: { at: number; value: unknown } | undefined;
-  app.get('/growth', async () => {
+  app.get('/growth', async (req, reply) => {
+    if (!canAccessModule(req.user, 'servidor')) return reply.code(403).send({ error: 'forbidden' });
     const g = (deps.monitor.latest() ?? (await deps.monitor.tick())).glances;
     if (!g.available) return {};
     if (growthCache && clock() - growthCache.at < 10 * 60_000) return growthCache.value;
@@ -167,6 +174,7 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
   });
 
   app.get('/history', async (req, reply) => {
+    if (!canAccessModule(req.user, 'servidor')) return reply.code(403).send({ error: 'forbidden' });
     const q = HistoryQ.safeParse(req.query);
     if (!q.success) return reply.code(400).send({ error: 'invalid_query' });
     return queryHistory(deps.db, q.data.metric as never, q.data.range as never, clock());

@@ -246,31 +246,23 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps) {
 
   // ---- Passkeys Login (WebAuthn FIDO2 ES256) ----
   app.post('/auth/passkey/options', async (req, reply) => {
+    const now = clock();
+    const rateId = reserveAttempt(db, `passkey_opt|${req.ip}`, now, IP_MAX_FAILURES * 2, WINDOW_MS);
+    if (rateId === null) return reply.code(429).send({ error: 'locked' });
+
     const parsed = PasskeyOptionsBody.safeParse(req.body ?? {});
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_body' });
     const { rpId, origin } = resolveRpInfo(req, deps.config.publicUrl);
     const { challengeId, challenge } = issueChallenge({ kind: 'login', rpId, origin }, clock);
 
-    let allowCredentials: Array<{ id: string; type: 'public-key' }> = [];
-    if (parsed.data?.username) {
-      const user = findUserByUsername(db, parsed.data.username);
-      if (user) {
-        const creds = db
-          .select({ id: passkeyCredentials.id })
-          .from(passkeyCredentials)
-          .where(eq(passkeyCredentials.userId, user.id))
-          .all();
-        allowCredentials = creds.map((c) => ({ id: c.id, type: 'public-key' as const }));
-      }
-    }
-
+    // Use discoverable credentials (empty allowCredentials) to avoid enumerating usernames/credential IDs.
     return {
       challengeId,
       challenge,
       rpId,
       timeout: 60_000,
       userVerification: 'required',
-      allowCredentials,
+      allowCredentials: [] as Array<{ id: string; type: 'public-key' }>,
     };
   });
 

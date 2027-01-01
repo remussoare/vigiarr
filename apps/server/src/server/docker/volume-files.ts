@@ -549,7 +549,11 @@ export async function writeVolumeFile(
   const script =
     'rp() { realpath "$1" 2>/dev/null || readlink -f "$1" 2>/dev/null || return 1; }; ' +
     'root="$(rp "$2")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
-    'f="$1"; d="$(dirname "$f")"; mkdir -p "$d" || exit 1; ' +
+    'f="$1"; d="$(dirname "$f")"; ' +
+    'anc="$d"; while [ ! -e "$anc" ] && [ ! -L "$anc" ] && [ "$anc" != "/" ]; do anc="$(dirname "$anc")"; done; ' +
+    'ranc="$(rp "$anc")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
+    'case "$ranc" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac; ' +
+    'mkdir -p "$d" || exit 1; ' +
     'rd="$(rp "$d")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
     'case "$rd" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac; ' +
     'if [ -L "$f" ]; then echo "__SYMLINK_ESCAPE__" >&2; exit 3; fi; ' +
@@ -634,7 +638,11 @@ export async function uploadVolumeFile(
   const script =
     'rp() { realpath "$1" 2>/dev/null || readlink -f "$1" 2>/dev/null || return 1; }; ' +
     'root="$(rp "$2")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
-    'f="$1"; d="$(dirname "$f")"; mkdir -p "$d" || exit 1; ' +
+    'f="$1"; d="$(dirname "$f")"; ' +
+    'anc="$d"; while [ ! -e "$anc" ] && [ ! -L "$anc" ] && [ "$anc" != "/" ]; do anc="$(dirname "$anc")"; done; ' +
+    'ranc="$(rp "$anc")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
+    'case "$ranc" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac; ' +
+    'mkdir -p "$d" || exit 1; ' +
     'rd="$(rp "$d")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
     'case "$rd" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac; ' +
     'if [ -L "$f" ]; then echo "__SYMLINK_ESCAPE__" >&2; exit 3; fi; ' +
@@ -670,6 +678,9 @@ export async function mkdirVolumeDir(
   const script =
     'rp() { realpath "$1" 2>/dev/null || readlink -f "$1" 2>/dev/null || return 1; }; ' +
     'root="$(rp "$2")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
+    'anc="$1"; while [ ! -e "$anc" ] && [ ! -L "$anc" ] && [ "$anc" != "/" ]; do anc="$(dirname "$anc")"; done; ' +
+    'ranc="$(rp "$anc")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
+    'case "$ranc" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac; ' +
     'mkdir -p "$1" || exit 1; ' +
     'rt="$(rp "$1")" || { echo "__SYMLINK_ESCAPE__" >&2; exit 3; }; ' +
     'case "$rt" in "$root"|"$root"/*) ;; *) echo "__SYMLINK_ESCAPE__" >&2; exit 3 ;; esac';

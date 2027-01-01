@@ -9,7 +9,7 @@ import { Card, useConfirm } from '../../ui/kit';
 import { fmtBytes } from '../../ui/format';
 import { useContainers } from './useServer';
 import type { ContainerView } from './types';
-import { useContainerHealth, linksOf, AppIcon, CpuRing, DeleteDialog, HostContext, Net, Ports, RamRing, StateDot, UpdateSummary, liveStats, ContainerMenu, adminPath, ago, isRunning, lifeOf, useContainerAction, userPath } from './ContainerBits';
+import { useContainerHealth, linksOf, safeHttpUrl, AppIcon, CpuRing, DeleteDialog, HostContext, Net, Ports, RamRing, StateDot, UpdateSummary, liveStats, ContainerMenu, adminPath, ago, isRunning, lifeOf, useContainerAction, userPath } from './ContainerBits';
 import { IconPicker } from './IconPicker';
 
 import { ContainerFilesTab } from './ContainerFilesTab';
@@ -604,8 +604,8 @@ function Overview({ c, isAdmin, status, checking, onCheck, onUpdate }: { c: Cont
       <ContainerHistory name={c.name} />
       <Card className="!p-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label={t('detail.overview.links')}>
-          {linksOf(c).length ? (
-            <ul className="flex flex-col gap-1">{linksOf(c).map((l) => <li key={l}><a className="underline break-all" href={l} target="_blank" rel="noreferrer">{l}</a></li>)}</ul>
+          {linksOf(c).map((l) => safeHttpUrl(l)).filter((l): l is string => Boolean(l)).length ? (
+            <ul className="flex flex-col gap-1">{linksOf(c).map((l) => safeHttpUrl(l)).filter((l): l is string => Boolean(l)).map((l) => <li key={l}><a className="underline break-all" href={l} target="_blank" rel="noreferrer">{l}</a></li>)}</ul>
           ) : (
             <span className="c-sub">{t('detail.overview.noLink')}</span>
           )}
@@ -943,7 +943,7 @@ export function ContainerDetail({ isAdmin = false }: { isAdmin?: boolean }) {
         {c && (
           <div className="grid grid-cols-4 md:flex md:flex-wrap gap-1.5 2xl:ml-auto 2xl:justify-end">
             {hasUpdate && <button type="button" className={btn('update', 'c-btn-pri col-span-4 md:col-span-1 !flex-row !py-2.5 !text-[13px] md:!py-2')} onClick={update}>{icon('upgrade', 'update')}{u?.remoteVersion ? t('detail.updates.updateTo', { version: u.remoteVersion }) : t('detail.updates.update')}</button>}
-            {c.url && <a className={btn()} href={c.url} target="_blank" rel="noreferrer">{icon('open_in_new')}{t('detail.openWeb')}</a>}
+            {safeHttpUrl(c.url) && <a className={btn()} href={safeHttpUrl(c.url)!} target="_blank" rel="noreferrer">{icon('open_in_new')}{t('detail.openWeb')}</a>}
             {!c.isSelf && (paused ? (
               isAdmin && <button type="button" className={btn('unpause')} onClick={() => act.runAction('unpause', { url: `${adminPath(c)}/unpause` })}>{icon('play_circle', 'unpause')}{t('quick.resume')}</button>
             ) : running ? (

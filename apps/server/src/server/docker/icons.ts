@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import dns from 'node:dns/promises';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
 import { join } from 'node:path';
 import { iconSlug } from './model.js';
 
@@ -83,7 +85,12 @@ function scoreEntry(e: Entry, nq: string, cq: string, tq: string[]): number {
 
 const hash = (s: string) => createHash('sha1').update(s).digest('hex').slice(0, 12);
 
-export function createIconStore(opts: { dataDir: string; fetchImpl?: typeof fetch; offline?: boolean }): IconStore {
+export function createIconStore(opts: {
+  dataDir: string;
+  fetchImpl?: typeof fetch;
+  dnsLookup?: (host: string) => Promise<Array<{ address: string }>>;
+  offline?: boolean;
+}): IconStore {
   const dir = join(opts.dataDir, 'icons');
   const catalogFile = join(dir, 'catalog.json');
   const doFetch = opts.fetchImpl ?? fetch;
@@ -177,23 +184,46 @@ export function createIconStore(opts: { dataDir: string; fetchImpl?: typeof fetc
 
   const EXT_BY = (name: string) => name.split('.').pop()?.toLowerCase() ?? '';
 
-  function isBlockedIconHost(urlStr: string): boolean {
+  function isBlockedIconIp(ip: string): boolean {
+    const h = ip.toLowerCase().replace(/^\[|\]$/g, '');
+    if (h.startsWith('::ffff:')) {
+      const rest = h.slice(7);
+      if (net.isIPv4(rest)) return isBlockedIconIp(rest);
+      const parts = rest.split(':');
+      if (parts.length === 2) {
+        const hi = parseInt(parts[0], 16);
+        const lo = parseInt(parts[1], 16);
+        if (!Number.isNaN(hi) && !Number.isNaN(lo)) {
+          return isBlockedIconIp(`${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`);
+        }
+      }
+      return true;
+    }
+    return (
+      h === '::1' ||
+      h === '::' ||
+      h === '0.0.0.0' ||
+      /^0\./.test(h) ||
+      /^127\./.test(h) ||
+      /^169\.254\./.test(h) ||
+      /^fe80:/i.test(h)
+    );
+  }
+
+  async function isBlockedIconHost(urlStr: string): Promise<boolean> {
     try {
       const u = new URL(urlStr);
       if (!/^https?:$/.test(u.protocol) || u.username || u.password) return true;
       const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-      return (
-        h === 'localhost' ||
-        h === '::1' ||
-        h === '::' ||
-        h === '0.0.0.0' ||
-        h.endsWith('.localhost') ||
-        /^127\./.test(h) ||
-        /^169\.254\./.test(h) ||
-        /^fe80:/i.test(h) ||
-        h.startsWith('::ffff:127.') ||
-        h.startsWith('::ffff:7f')
-      );
+      if (!h || h === 'localhost' || h.endsWith('.localhost')) return true;
+      if (net.isIP(h)) return isBlockedIconIp(h);
+      if (isBlockedIconIp(h)) return true;
+      if (!opts.fetchImpl || opts.dnsLookup) {
+        const lookup = opts.dnsLookup ?? ((host: string) => dns.lookup(host, { all: true }));
+        const records = await lookup(h);
+        if (!records.length || records.some((r) => isBlockedIconIp(r.address))) return true;
+      }
+      return false;
     } catch {
       return true;
     }
@@ -204,7 +234,7 @@ export function createIconStore(opts: { dataDir: string; fetchImpl?: typeof fetc
     let cur = url;
     let res: Response | null = null;
     for (let hop = 0; hop < 4; hop++) {
-      if (checkHost && isBlockedIconHost(cur)) throw new Error('icon_url');
+      if (checkHost && (await isBlockedIconHost(cur))) throw new Error('icon_url');
       res = await doFetch(cur, { redirect: checkHost ? 'manual' : 'follow', signal: AbortSignal.timeout(12_000), headers: { Accept: 'image/svg+xml,image/*;q=0.8,*/*;q=0.5', 'User-Agent': 'vigiarr' } });
       if (checkHost && res.status >= 300 && res.status < 400) {
         const loc = res.headers.get('location');
@@ -264,7 +294,7 @@ export function createIconStore(opts: { dataDir: string; fetchImpl?: typeof fetc
   }
 
   async function downloadUrl(url: string): Promise<string> {
-    if (isBlockedIconHost(url)) throw new Error('icon_url');
+    if (await isBlockedIconHost(url)) throw new Error('icon_url');
     const u = new URL(url);
     const { buf, type } = await fetchBuffer(url, true);
     if (!looksLikeImage(type, u.pathname, buf)) throw new Error('icon_type');

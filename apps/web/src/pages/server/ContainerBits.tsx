@@ -121,6 +121,16 @@ export function StateDot({ c, withLabel = true }: { c: ContainerView; withLabel?
  * Service icon: clicking it opens its main link.
  * Blue dot if there is a new version; the admin clicks it to update.
  */
+export function safeHttpUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AppIcon({ c, isAdmin, size = 'md', onUpdate }: { c: ContainerView; isAdmin: boolean; size?: 'sm' | 'md' | 'lg'; onUpdate?: () => void }) {
   const { t } = useTranslation('containers');
   const [broken, setBroken] = useState(false);
@@ -140,10 +150,11 @@ export function AppIcon({ c, isAdmin, size = 'md', onUpdate }: { c: ContainerVie
     />
   );
   const cls = `relative shrink-0 ${box} bg-[var(--icon-bg,#fff)] shadow-sm border border-border`;
+  const safeUrl = safeHttpUrl(c.url);
   return (
     <span className="relative inline-block shrink-0">
-      {c.url ? (
-        <a href={c.url} target="_blank" rel="noreferrer" aria-label={t('icon.open', { name: c.name })} title={t('icon.openTitle', { url: c.url })} className={`${cls} block`}>{img}</a>
+      {safeUrl ? (
+        <a href={safeUrl} target="_blank" rel="noreferrer" aria-label={t('icon.open', { name: c.name })} title={t('icon.openTitle', { url: safeUrl })} className={`${cls} block`}>{img}</a>
       ) : (
         <span className={`${cls} block`}>{img}</span>
       )}
@@ -383,7 +394,7 @@ export function ContainerMenu({ c, isAdmin, run, onClose, onDelete, onAsk, ancho
         <div className="md:hidden w-10 h-1.5 rounded-full bg-[var(--track)] mx-auto my-2" />
         <div className="md:hidden px-3 pb-1 font-semibold">{c.name}</div>
         <Link role="menuitem" to={detailHref(c)} className={item} onClick={onClose}>{ic('info')}{t('menu.viewPage')}</Link>
-        {c.url && <a role="menuitem" href={c.url} target="_blank" rel="noreferrer" className={item} onClick={onClose}>{ic('open_in_new')}{t('menu.openWeb')}</a>}
+        {safeHttpUrl(c.url) && <a role="menuitem" href={safeHttpUrl(c.url)!} target="_blank" rel="noreferrer" className={item} onClick={onClose}>{ic('open_in_new')}{t('menu.openWeb')}</a>}
         <hr className="my-1 border-border" />
         <Link role="menuitem" to={detailHref(c, 'logs')} className={item} onClick={onClose}>{ic('article')}{t('menu.logs')}</Link>
         {isAdmin && <Link role="menuitem" to={detailHref(c, 'terminal')} className={item} onClick={onClose}>{ic('terminal')}{t('menu.terminal')}</Link>}

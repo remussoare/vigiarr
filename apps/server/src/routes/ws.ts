@@ -13,6 +13,19 @@ import { logAudit } from '../audit/log.js';
 import WebSocket from 'ws';
 import { getOnvifCamera } from '../casa/onvif-store.js';
 import { go2rtcStreamName } from '../casa/go2rtc.js';
+import { canAccessModule, isCameraAllowed, type PermissionSubject } from '../auth/permissions.js';
+
+function canSubscribeTopic(user: PermissionSubject | undefined, topic: string): boolean {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (topic === 'casa' || topic.startsWith('casa.')) return canAccessModule(user, 'casa');
+  if (topic === 'docker' || topic.startsWith('docker.')) return canAccessModule(user, 'docker');
+  if (topic === 'glances' || topic.startsWith('glances.') || topic === 'server' || topic.startsWith('server.')) {
+    return canAccessModule(user, 'servidor');
+  }
+  if (topic === 'media' || topic.startsWith('media.')) return canAccessModule(user, 'multimedia');
+  return true;
+}
 
 const Msg = z.object({ type: z.enum(['subscribe', 'unsubscribe']), topics: z.array(z.string().max(64)).max(32) });
 const PING_MS = 30_000;
@@ -116,8 +129,25 @@ export async function wsRoutes(app: FastifyInstance, deps: AppDeps & { hub: Hub;
     return true;
   };
 
-  // Live logs of a container (family and admin).
-  app.get('/ws/logs/:name', { websocket: true, preValidation: guard }, async (socket, req) => {
+  /** Docker logs WebSocket: valid session + docker module permission. */
+  async function guardDockerLogs(req: FastifyRequest, reply: FastifyReply) {
+    await guard(req, reply);
+    if (reply.sent) return;
+    if (!canAccessModule(req.user, 'docker')) return reply.code(403).send({ error: 'forbidden' });
+  }
+
+  /** Camera stream WebSocket: valid session + casa module + allowed camera. */
+  async function guardCamera(req: FastifyRequest, reply: FastifyReply) {
+    await guard(req, reply);
+    if (reply.sent) return;
+    const { id } = req.params as { id: string };
+    if (!canAccessModule(req.user, 'casa') || !isCameraAllowed(req.user, id)) {
+      return reply.code(403).send({ error: 'forbidden' });
+    }
+  }
+
+  // Live logs of a container (family with docker access and admin).
+  app.get('/ws/logs/:name', { websocket: true, preValidation: guardDockerLogs }, async (socket, req) => {
     if (!acquireWsSlot(socket, req.user!.id)) return;
     const token = req.cookies[SESSION_COOKIE];
     const { name } = req.params as { name: string };
@@ -161,7 +191,7 @@ export async function wsRoutes(app: FastifyInstance, deps: AppDeps & { hub: Hub;
     (socket, req) => {
       if (!acquireWsSlot(socket, req.user!.id)) return;
       const token = req.cookies[SESSION_COOKIE];
-      const client = deps.hub.add(socket, req.user!.role);
+      const client = deps.hub.add(socket, req.user!.role, req.user);
       socket.on('message', (raw) => {
         let data: unknown;
         try {
@@ -174,12 +204,12 @@ export async function wsRoutes(app: FastifyInstance, deps: AppDeps & { hub: Hub;
         for (const t of m.data.topics) {
           if (!TOPIC_RE.test(t)) continue;
           if (m.data.type === 'subscribe') {
-            if (client.topics.size < WS_MAX_TOPICS) client.topics.add(t);
+            if (canSubscribeTopic(req.user, t) && client.topics.size < WS_MAX_TOPICS) client.topics.add(t);
           } else {
             client.topics.delete(t);
           }
         }
-        if (m.data.type === 'subscribe' && m.data.topics.includes('media.queue')) {
+        if (m.data.type === 'subscribe' && m.data.topics.includes('media.queue') && canAccessModule(req.user, 'multimedia')) {
           const now = clock();
           if (now - lastMediaBroadcastAt >= 2000) {
             lastMediaBroadcastAt = now;
@@ -204,7 +234,7 @@ export async function wsRoutes(app: FastifyInstance, deps: AppDeps & { hub: Hub;
     '/ws/camera/:id',
     {
       websocket: true,
-      preValidation: guard,
+      preValidation: guardCamera,
     },
     (socket, req) => {
       if (!acquireWsSlot(socket, req.user!.id)) return;

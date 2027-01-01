@@ -282,6 +282,30 @@ export function extractProxyUrls(labels: Record<string, string> | undefined): st
   return out;
 }
 
+function safeLabelHttpUrl(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const u = new URL(trimmed);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    if (u.username || u.password) return null;
+    return trimmed;
+  } catch {
+    return null;
+  }
+}
+
+function safeLabelIconUrl(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/api/server/icons/') && !trimmed.includes('..') && !/[\r\n]/.test(trimmed)) {
+    return trimmed;
+  }
+  return safeLabelHttpUrl(trimmed);
+}
+
 export function toContainerView(raw: RawContainer, ins: ContainerInspect | null, meta: ContainerMetaView | undefined, opts: { lanHost: string; selfId: string | null; icon?: (image: string) => string }): ContainerView {
   const labels = raw.Labels ?? {};
   const name = (raw.Names[0] ?? raw.Id).replace(/^\//, '');
@@ -306,7 +330,7 @@ export function toContainerView(raw: RawContainer, ins: ContainerInspect | null,
         autoList.push(u);
       }
     };
-    addLink(labels['vigiarr.url']);
+    addLink(safeLabelHttpUrl(labels['vigiarr.url']));
     for (const proxyUrl of extractProxyUrls(labels)) addLink(proxyUrl);
     addLink(lanUrl);
     links = autoList;
@@ -331,7 +355,7 @@ export function toContainerView(raw: RawContainer, ins: ContainerInspect | null,
     ip: containerIp(ins),
     url,
     links,
-    icon: meta?.icon ?? labels['vigiarr.icon'] ?? (opts.icon ?? iconFor)(raw.Image),
+    icon: meta?.icon ?? safeLabelIconUrl(labels['vigiarr.icon']) ?? (opts.icon ?? iconFor)(raw.Image),
     isSelf,
     status: labels['vigiarr.hide'] === 'true' ? 'hidden' : (meta?.status ?? 'visible'),
     important: meta?.important ?? false,

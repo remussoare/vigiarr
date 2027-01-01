@@ -39,9 +39,11 @@ export function verifyBackupArchive(
     throw new Error('unsupported_archive_format');
   }
 
+const MAX_BACKUP_UNCOMPRESSED_BYTES = 256 * 1024 * 1024;
+
   let tarBuf: Buffer;
   try {
-    tarBuf = gunzipSync(gzBuf);
+    tarBuf = gunzipSync(gzBuf, { maxOutputLength: MAX_BACKUP_UNCOMPRESSED_BYTES });
   } catch {
     throw new Error('corrupt_gzip');
   }

@@ -142,7 +142,12 @@ export async function prepareAlertExtras(deps: AppDeps, a: NonNullable<RuleActio
   const photo = await imageOf(deps, a, ctx);
   if (photo) {
     try {
-      savePhoto(deps, alertId, photo);
+      const meta = a.poster
+        ? ({ kind: 'poster' } as const)
+        : a.camera?.trim()
+          ? ({ kind: 'camera', cameraId: a.camera.trim() } as const)
+          : undefined;
+      savePhoto(deps, alertId, photo, meta);
     } catch (e) {
       console.error('Foto del aviso:', (e as Error).message);
     }

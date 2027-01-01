@@ -241,6 +241,7 @@ export async function sendWebPush(
   try {
     const res = await fetchFn(sub.endpoint, {
       method: 'POST',
+      redirect: 'manual',
       headers: {
         'Content-Type': 'application/octet-stream',
         'Content-Encoding': 'aes128gcm',
@@ -251,6 +252,15 @@ export async function sendWebPush(
       body: new Uint8Array(body),
       signal: AbortSignal.timeout(10_000),
     });
+
+    if (res.status >= 300 && res.status < 400) {
+      try {
+        await res.body?.cancel();
+      } catch {
+        /* ignore */
+      }
+      return { ok: false, status: res.status, error: 'redirect_blocked' };
+    }
 
     if (res.status === 404 || res.status === 410) {
       if (opts.db) {

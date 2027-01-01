@@ -63,6 +63,7 @@ function isPrivateLanIp(ip: string): boolean {
   if (/^10\./.test(h)) return true;
   if (/^192\.168\./.test(h)) return true;
   if (/^172\.(1[6-9]|2\d|3[01])\./.test(h)) return true;
+  if (/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(h)) return true;
   if (/^(fc|fd)[0-9a-f]{2}:/i.test(h)) return true;
   return false;
 }

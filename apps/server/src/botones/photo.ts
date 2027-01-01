@@ -181,11 +181,35 @@ export async function fetchPoster(deps: Pick<AppDeps, 'posterFetch' | 'mediaServ
 /** File name (without extension) of an alert's photo: it is not derived from the alert id. */
 export const photoKey = (alertId: string): string => createHash('sha256').update(`foto:${alertId}`).digest('hex').slice(0, 24);
 export const photoDir = (deps: Pick<AppDeps, 'config'>) => join(deps.config.dataDir, 'alert-photos');
+const photoMetaDir = (deps: Pick<AppDeps, 'config'>) => join(deps.config.dataDir, 'alert-photo-meta');
 
-export function savePhoto(deps: Pick<AppDeps, 'config'>, alertId: string, photo: Photo): void {
+export type PhotoMeta = { kind: 'camera'; cameraId: string } | { kind: 'poster' };
+
+export function savePhoto(deps: Pick<AppDeps, 'config'>, alertId: string, photo: Photo, meta?: PhotoMeta): void {
   const ext = EXT[photo.contentType.split(';')[0].trim().toLowerCase()] ?? 'jpg';
-  mkdirSync(photoDir(deps), { recursive: true });
-  writeFileSync(join(photoDir(deps), `${photoKey(alertId)}.${ext}`), photo.body);
+  const dir = photoDir(deps);
+  const key = photoKey(alertId);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `${key}.${ext}`), photo.body);
+  if (meta) {
+    const mDir = photoMetaDir(deps);
+    mkdirSync(mDir, { recursive: true });
+    writeFileSync(join(mDir, `${key}.json`), JSON.stringify(meta));
+  }
+}
+
+export function readPhotoMeta(deps: Pick<AppDeps, 'config'>, key: string): PhotoMeta | null {
+  if (!/^[a-f0-9]{24}$/.test(key)) return null;
+  const f = join(photoMetaDir(deps), `${key}.json`);
+  if (!existsSync(f)) return null;
+  try {
+    const parsed = JSON.parse(readFileSync(f, 'utf8')) as Partial<PhotoMeta>;
+    if (parsed.kind === 'poster') return { kind: 'poster' };
+    if (parsed.kind === 'camera' && typeof parsed.cameraId === 'string') return { kind: 'camera', cameraId: parsed.cameraId };
+  } catch {
+    /* ignore malformed meta */
+  }
+  return null;
 }
 
 /** The photo stored under that key (the route only accepts 24-character hexadecimal keys). */
@@ -215,6 +239,14 @@ export function sweepPhotos(deps: Pick<AppDeps, 'config' | 'clock'>, maxAgeMs = 
       if (now - statSync(join(dir, f)).mtimeMs > maxAgeMs) {
         unlinkSync(join(dir, f));
         n++;
+        const key = f.split('.')[0];
+        if (key && /^[a-f0-9]{24}$/.test(key)) {
+          try {
+            unlinkSync(join(photoMetaDir(deps), `${key}.json`));
+          } catch {
+            /* no meta */
+          }
+        }
       }
     } catch {
       /* already gone */

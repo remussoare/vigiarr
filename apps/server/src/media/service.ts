@@ -1406,7 +1406,7 @@ export class MediaService implements IMediaService {
         const base = cleanUrl(jellyfinConn.url);
         const token = jellyfinConn.apiKey ?? '';
         const encId = encodeURIComponent(rawId);
-        const targetUrl = `${base}/Videos/${encId}/stream.mp4?static=false&mediaSourceId=${encId}&videoCodec=h264,hevc,vp9,copy&audioCodec=aac&audioChannels=2&api_key=${encodeURIComponent(token)}`;
+        const targetUrl = `${base}/Videos/${encId}/stream.mp4?static=false&mediaSourceId=${encId}&videoCodec=h264,hevc,vp9,copy&audioCodec=aac&audioChannels=2`;
 
         const reqHeaders: Record<string, string> = {
           Authorization: `MediaBrowser Token="${token}"`,

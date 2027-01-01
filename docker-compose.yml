@@ -17,6 +17,13 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETUID
+      - SETGID
     ports:
       - "0.0.0.0:8080:8080"               # IPv4 only (prevents IPv6 from coming in through the Docker gateway); access at home: http://SERVER-IP:8080
     environment:

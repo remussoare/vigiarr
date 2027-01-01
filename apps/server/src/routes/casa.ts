@@ -132,10 +132,11 @@ export async function casaRoutes(app: FastifyInstance, deps: AppDeps) {
     const { id } = req.params as { id: string };
     const allowed = normalizeQuick(getSettings(deps.db).casaQuick ?? DEFAULT_QUICK);
     if (!allowed.includes(id)) return reply.code(403).send({ error: 'not_allowed' });
-    if (id === 'lights-off') return lightsOff(req, () => true, 'quick:lights-off', t('casa.lightsOff.wholeHouse'));
+    if (id === 'lights-off') return lightsOff(req, (d) => isZoneAllowed(req.user, d.zone), 'quick:lights-off', t('casa.lightsOff.wholeHouse'));
     const state = casaState(deps);
     const d = state.devices[id];
     if (!d || !QUICK_KINDS.includes(d.kind)) return reply.code(404).send({ error: 'not_found' });
+    if (!isZoneAllowed(req.user, d.zone)) return reply.code(403).send({ error: 'forbidden' });
     // What the quick access does depends on the device type.
     const action =
       d.kind === 'garage' ? (d.state === 'closed' || d.state === 'closing' ? 'open' : 'close')

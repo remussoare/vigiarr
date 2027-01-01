@@ -85,6 +85,29 @@ function buildAuthData(rpId: string, flags: number, counter: number, extra: Buff
   return Buffer.concat([rpIdHash, flagsBuf, counterBuf, extra]);
 }
 
+function encodeCoseP256Key(x: Buffer, y: Buffer): Buffer {
+  // CBOR map(5): { 1: 2, 3: -7, -1: 1, -2: bstr(32), -3: bstr(32) }
+  return Buffer.concat([
+    Buffer.from([0xa5]),
+    Buffer.from([0x01, 0x02]),
+    Buffer.from([0x03, 0x26]),
+    Buffer.from([0x20, 0x01]),
+    Buffer.from([0x21, 0x58, 0x20]),
+    x,
+    Buffer.from([0x22, 0x58, 0x20]),
+    y,
+  ]);
+}
+
+function buildAttestedAuthData(rpId: string, flags: number, counter: number, credIdBuf: Buffer, pubKey: ReturnType<typeof createPublicKey>): Buffer {
+  const jwk = pubKey.export({ format: 'jwk' });
+  const aaguid = Buffer.alloc(16);
+  const lenBuf = Buffer.alloc(2);
+  lenBuf.writeUInt16BE(credIdBuf.length, 0);
+  const cose = encodeCoseP256Key(Buffer.from(jwk.x!, 'base64url'), Buffer.from(jwk.y!, 'base64url'));
+  return buildAuthData(rpId, flags, counter, Buffer.concat([aaguid, lenBuf, credIdBuf, cose]));
+}
+
 afterEach(() => {
   resetSentHistory();
   clearWebAuthnChallenges();
@@ -448,12 +471,13 @@ describe('Wave 5 · B5 WebAuthn Passkeys (FIDO2 ES256 P-256)', () => {
     // Generate a real ECDSA P-256 authenticator key pair
     const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     const spkiDer = publicKey.export({ format: 'der', type: 'spki' });
-    const credId = randomBytes(32).toString('base64url');
+    const credIdBuf = randomBytes(32);
+    const credId = credIdBuf.toString('base64url');
     const regClientData = Buffer.from(
       JSON.stringify({ type: 'webauthn.create', challenge: regOpts.challenge, origin }),
       'utf8',
     ).toString('base64url');
-    const regAuthData = buildAuthData(rpId, 0x45, 1).toString('base64url');
+    const regAuthData = buildAttestedAuthData(rpId, 0x45, 1, credIdBuf, publicKey).toString('base64url');
 
     // 2. Complete registration
     const regVerify = await app.inject({
@@ -486,7 +510,8 @@ describe('Wave 5 · B5 WebAuthn Passkeys (FIDO2 ES256 P-256)', () => {
     });
     expect(loginOptRes.statusCode).toBe(200);
     const loginOpts = loginOptRes.json();
-    expect(loginOpts.allowCredentials).toEqual([{ id: credId, type: 'public-key' }]);
+    // Discoverable passkeys: allowCredentials stays empty to prevent username/credential enumeration
+    expect(loginOpts.allowCredentials).toEqual([]);
 
     const loginClientDataBytes = Buffer.from(
       JSON.stringify({ type: 'webauthn.get', challenge: loginOpts.challenge, origin }),

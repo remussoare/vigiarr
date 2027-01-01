@@ -1293,6 +1293,8 @@ export async function handleMenuCallback(deps: AppDeps, token: string, cb: TgCal
     data.startsWith('vg:deploy_go:') ||
     data.startsWith('vg:restart:') ||
     data.startsWith('vg:mon:') ||
+    data.startsWith('vg:mute_cam:') ||
+    data.startsWith('vg:mute_cam2:') ||
     data.startsWith('vg:dismiss:');
   if (isAdminOnlyCb && !isAdmin) {
     await answer(isEn ? 'Admin only' : 'Solo administrador', true);
@@ -1760,7 +1762,11 @@ export async function handleMenuCallback(deps: AppDeps, token: string, cb: TgCal
     try {
       const stream = await deps.docker.logs(name, { tail: 25, follow: false });
       const parsed = await readLines(stream);
-      const text = parsed.map((l) => l.text).join('\n').trim();
+      const rawText = parsed.map((l) => l.text).join('\n').trim();
+      const text = rawText
+        .replace(/([A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|AUTH)[A-Z0-9_]*\s*[=:]\s*)(\S+)/gi, '$1***')
+        .replace(/(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi, '$1***')
+        .replace(/(https?:\/\/)([^:@\s/]+:[^@\s/]+)@/gi, '$1***@');
       const snippet = text ? trunc(text, 3400) : (isEn ? '(no logs)' : '(sin logs)');
       await renderView({
         html: `📜 <b>${esc(name)}</b>\n<pre>${esc(snippet)}</pre>`,

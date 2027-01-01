@@ -7,7 +7,17 @@ import { evaluateAlerts } from '../alerts/engine.js';
 import { getDismissedAlerts, saveDismissedAlert, clearDismissedAlerts } from '../alerts/store.js';
 import { withoutDismissed } from '../alerts/realtime.js';
 import { outcomeText, pressButton } from '../botones/press.js';
-import { readPhoto } from '../botones/photo.js';
+import { readPhoto, readPhotoMeta } from '../botones/photo.js';
+import { actionOf, getButton } from '../botones/store.js';
+import { casaState } from '../casa/service.js';
+import {
+  allowedCamerasOf,
+  canAccessModule,
+  canControlDocker,
+  canManageDownloads,
+  isCameraAllowed,
+  isZoneAllowed,
+} from '../auth/permissions.js';
 
 const DismissSchema = z.object({
   id: z.string().min(1),
@@ -43,10 +53,27 @@ export async function avisosRoutes(app: FastifyInstance, deps: AppDeps) {
     return { total, criticos, graves, avisos, info };
   });
 
-  // POST /api/avisos/boton/:id: press an alert button (single use). Anyone with a session can press it,
-  // like the panel's Home actions (family too).
+  // POST /api/avisos/boton/:id: press an alert button (single use), enforcing RBAC for the underlying action.
   app.post('/avisos/boton/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
+    const row = getButton(deps.db, id);
+    if (row && row.channel === 'alert') {
+      const what = actionOf(row);
+      if (what.kind === 'docker' && !canControlDocker(req.user)) {
+        return reply.code(403).send({ error: 'forbidden' });
+      }
+      if (what.kind === 'media_torrents' && !canManageDownloads(req.user)) {
+        return reply.code(403).send({ error: 'forbidden' });
+      }
+      if (what.kind === 'camera_motion' && req.user!.role !== 'admin') {
+        return reply.code(403).send({ error: 'forbidden' });
+      }
+      if (what.kind === 'casa') {
+        if (!canAccessModule(req.user, 'casa')) return reply.code(403).send({ error: 'forbidden' });
+        const dev = casaState(deps).devices[what.entityId];
+        if (dev && !isZoneAllowed(req.user, dev.zone)) return reply.code(403).send({ error: 'forbidden' });
+      }
+    }
     const o = await pressButton(deps, id, { name: req.user!.username, channel: 'alert', userId: req.user!.id });
     deps.alertsRealtime?.trigger(true);
     const text = outcomeText(o);
@@ -57,9 +84,23 @@ export async function avisosRoutes(app: FastifyInstance, deps: AppDeps) {
     return { ok: true, text: o.line };
   });
 
-  // GET /api/avisos/foto/:key: an alert's camera photo (session required).
+  // GET /api/avisos/foto/:key: an alert's camera photo or poster (session + RBAC required).
   app.get('/avisos/foto/:key', async (req, reply) => {
-    const photo = readPhoto(deps, (req.params as { key: string }).key);
+    const key = (req.params as { key: string }).key;
+    const meta = readPhotoMeta(deps, key);
+    if (meta?.kind === 'poster') {
+      if (!canAccessModule(req.user, 'multimedia')) return reply.code(403).send({ error: 'forbidden' });
+    } else if (meta?.kind === 'camera') {
+      if (!canAccessModule(req.user, 'casa') || !isCameraAllowed(req.user, meta.cameraId)) {
+        return reply.code(403).send({ error: 'forbidden' });
+      }
+    } else if (req.user!.role !== 'admin') {
+      // Legacy photo without metadata: fail closed if user lacks both casa/multimedia or has camera restrictions.
+      if ((!canAccessModule(req.user, 'casa') && !canAccessModule(req.user, 'multimedia')) || allowedCamerasOf(req.user) !== null) {
+        return reply.code(403).send({ error: 'forbidden' });
+      }
+    }
+    const photo = readPhoto(deps, key);
     if (!photo) return reply.code(404).send({ error: 'not_found' });
     return reply
       .header('Cache-Control', 'private, max-age=3600')
