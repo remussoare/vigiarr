@@ -4,6 +4,7 @@ import { forgetDismissedAlerts, getDismissedAlerts } from './store.js';
 import { listRules } from '../rules/store.js';
 import type { HaState } from '../casa/ha-types.js';
 import { dispatchAlerts, getNotifiedChannels, RESOLVE_AFTER_MS } from '../notifications/dispatcher.js';
+import { casaState } from '../casa/service.js';
 
 import type { AlertsSummary } from '@vigiarr/shared';
 
@@ -77,21 +78,8 @@ export function startAlertsRealtime(
       const json = JSON.stringify(visible);
       if (json === lastPublished) return;
       lastPublished = json;
-      const hasQuickActions = visible.alerts.some((a) => a.quickAction !== undefined);
-      if (!hasQuickActions) {
-        deps.hub.publish('alerts', visible);
-        return;
-      }
-      if (deps.hub.hasSubscribers('alerts', 'admin')) {
-        deps.hub.publish('alerts', visible, 'admin');
-      }
-      if (deps.hub.hasSubscribers('alerts', 'family')) {
-        const sanitized: AlertsSummary = {
-          ...visible,
-          alerts: visible.alerts.map(({ quickAction: _q, ...a }) => a),
-        };
-        deps.hub.publish('alerts', sanitized, 'family');
-      }
+      const casaDevices = casaState(deps).devices;
+      deps.hub.publish('alerts', visible, 'all', { casaDevices });
     };
 
     const visible = withoutDismissed(full, dismissed);

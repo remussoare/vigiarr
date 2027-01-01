@@ -161,8 +161,15 @@ export async function adminCasaRoutes(app: FastifyInstance, deps: AppDeps) {
   });
 
   // ---- Native ONVIF Cameras ----
+  const SafeOnvifHost = z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .regex(/^(?:\[[0-9a-fA-F:]+\]|[a-zA-Z0-9](?:[a-zA-Z0-9.-]{0,198}[a-zA-Z0-9])?)$/, 'invalid_host');
+
   const OnvifProbeBody = z.object({
-    host: z.string().trim().min(1).max(200),
+    host: SafeOnvifHost,
     port: z.number().int().min(1).max(65535).default(80),
     username: z.string().max(120).default(''),
     password: z.string().max(256).default(''),
@@ -188,7 +195,7 @@ export async function adminCasaRoutes(app: FastifyInstance, deps: AppDeps) {
 
   const OnvifSaveBody = z.object({
     name: z.string().trim().min(1).max(80),
-    host: z.string().trim().min(1).max(200),
+    host: SafeOnvifHost,
     port: z.number().int().min(1).max(65535).default(80),
     username: z.string().max(120).default(''),
     password: z.string().max(256).optional(),

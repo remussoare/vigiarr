@@ -1087,7 +1087,7 @@ export class MediaService implements IMediaService {
       );
     }
 
-    if (mediaType === 'tv') {
+    if (mediaType === 'tv' && (!user || user.role === 'admin') && (!seerrConn || ok)) {
       const sonarrConn = this.getConn('sonarr');
       if (sonarrConn) {
         if (Array.isArray(seasons)) {
@@ -1617,13 +1617,13 @@ export class MediaService implements IMediaService {
       let decoded = idOrPath;
       try { decoded = decodeURIComponent(idOrPath); } catch { return null; }
       if (!/^\/library\/metadata\/[a-zA-Z0-9/_.-]{1,240}$/.test(decoded) || decoded.includes('..') || decoded.includes('//')) return null;
-      url = `${base}${idOrPath}`;
+      url = `${base}${decoded}`;
       if (token) headers['X-Plex-Token'] = token;
     } else {
       let decoded = idOrPath;
       try { decoded = decodeURIComponent(idOrPath); } catch { return null; }
       if (!/^\/MediaCover\/[a-zA-Z0-9/_.-]{1,240}$/.test(decoded) || decoded.includes('..') || decoded.includes('//')) return null;
-      url = `${base}${idOrPath}`;
+      url = `${base}${decoded}`;
       if (token) headers['X-Api-Key'] = token;
     }
 
@@ -1673,10 +1673,12 @@ export class MediaService implements IMediaService {
     tmdbId: number,
     mediaType: 'movie' | 'tv',
     user?: MediaUserContext,
-  ): Promise<{ success: boolean }> {
+  ): Promise<{ success: boolean; forbidden?: boolean }> {
+    await this.syncContainerConns();
     const seerrConn = this.getConn('seerr');
-    if (seerrConn && user && user.role !== 'admin') {
-      // Family users can only cancel their own pending Seerr requests
+    if (user && user.role !== 'admin') {
+      if (!seerrConn) return { success: false, forbidden: true };
+      // Family users can only cancel their own pending Seerr requests (never delete Radarr/Sonarr files)
       const list = await fetchSeerrRequests(seerrConn, this.fetchImpl);
       const mine = list.filter(
         (r) =>
@@ -1687,7 +1689,7 @@ export class MediaService implements IMediaService {
           user.seerrUserId > 0 &&
           r.requestedBy.id === user.seerrUserId,
       );
-      if (mine.length === 0) return { success: false };
+      if (mine.length === 0) return { success: false, forbidden: true };
       let deleted = false;
       for (const m of mine) {
         if (await deleteSeerrRequestById(seerrConn, m.id, this.fetchImpl)) deleted = true;
@@ -1719,15 +1721,17 @@ export class MediaService implements IMediaService {
       await deleteSeerrRequest(seerrConn, tmdbId, mediaType, this.fetchImpl).catch(() => null);
     }
 
-    if (mediaType === 'movie') {
-      const radarrConn = this.getConn('radarr');
-      if (radarrConn) {
-        await deleteRadarrMovieByTmdb(radarrConn, tmdbId, true, this.fetchImpl).catch(() => null);
-      }
-    } else {
-      const sonarrConn = this.getConn('sonarr');
-      if (sonarrConn) {
-        await deleteSonarrSeriesByTitleOrTmdb(sonarrConn, tmdbId, undefined, true, this.fetchImpl).catch(() => null);
+    if (!user || user.role === 'admin') {
+      if (mediaType === 'movie') {
+        const radarrConn = this.getConn('radarr');
+        if (radarrConn) {
+          await deleteRadarrMovieByTmdb(radarrConn, tmdbId, true, this.fetchImpl).catch(() => null);
+        }
+      } else {
+        const sonarrConn = this.getConn('sonarr');
+        if (sonarrConn) {
+          await deleteSonarrSeriesByTitleOrTmdb(sonarrConn, tmdbId, undefined, true, this.fetchImpl).catch(() => null);
+        }
       }
     }
 

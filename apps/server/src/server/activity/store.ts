@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, lt, not, or, type SQL } from 'drizzle-orm';
-import type { ActivityCategory, Role } from '@vigiarr/shared';
+import type { ActivityCategory, Role, UserModule } from '@vigiarr/shared';
 import type { AppDeps } from '../../app.js';
+import { canAccessModule, type PermissionSubject } from '../../auth/permissions.js';
 import type { Db } from '../../db/index.js';
 import { activityRuns, imageUpdates, maintenanceRuns } from '../../db/schema.js';
 import { getSettings } from '../../settings/store.js';
@@ -201,7 +202,13 @@ export function publishActivityNow(deps: Deps): void {
   if (!hub) return;
   try {
     if (hub.hasSubscribers('activity.now', 'admin')) hub.publish('activity.now', activityFeed(deps, 'admin', { historyLimit: 20 }), 'admin');
-    if (hub.hasSubscribers('activity.now', 'family')) hub.publish('activity.now', activityFeed(deps, 'family', { historyLimit: 20 }), 'family');
+    if (hub.hasSubscribers('activity.now', 'family')) {
+      if (hub.publishForClient) {
+        hub.publishForClient('activity.now', (c) => activityFeed(deps, 'family', { historyLimit: 20, user: c.user }), 'family');
+      } else {
+        hub.publish('activity.now', activityFeed(deps, 'family', { historyLimit: 20 }), 'family');
+      }
+    }
   } catch (e) {
     console.error('Actividad:', (e as Error).message);
   }
@@ -498,15 +505,30 @@ export type ActivityFilter = 'passed' | 'failed' | 'scheduled';
  * History is paginated with a cursor (`before` = startedAt + `beforeId` = id) and reads only `limit + 1` rows per table.
  * The family only sees the categories of the `activityFamily` setting and never technical details.
  */
+const ACTIVITY_CAT_MODULE: Record<ActivityCategory, UserModule> = {
+  casa: 'casa',
+  multimedia: 'multimedia',
+  docker: 'docker',
+  proyectos: 'docker',
+  servidor: 'servidor',
+};
+
 export function activityFeed(
   deps: Pick<AppDeps, 'db' | 'clock'>,
   role: Role,
-  opts: { historyLimit?: number; before?: number; beforeId?: string; filter?: ActivityFilter } = {},
+  opts: { historyLimit?: number; before?: number; beforeId?: string; filter?: ActivityFilter; user?: PermissionSubject } = {},
 ): ActivityFeed {
   const { db } = deps;
   const limit = Math.min(Math.max(opts.historyLimit ?? 20, 1), 50);
   const admin = role === 'admin';
-  const cats: ReadonlySet<ActivityCategory> = admin ? ALL_CATEGORIES : new Set(getSettings(db).activityFamily ?? []);
+  const rawFamilyCats = getSettings(db).activityFamily ?? [];
+  const cats: ReadonlySet<ActivityCategory> = admin
+    ? ALL_CATEGORIES
+    : new Set(
+        opts.user
+          ? rawFamilyCats.filter((c) => canAccessModule(opts.user, ACTIVITY_CAT_MODULE[c]))
+          : rawFamilyCats,
+      );
   const panelCond = panelCondition(cats);
   const withMaint = cats.has('servidor');
   const hasBefore = opts.before !== undefined && opts.before > 0;

@@ -1764,9 +1764,11 @@ export async function handleMenuCallback(deps: AppDeps, token: string, cb: TgCal
       const parsed = await readLines(stream);
       const rawText = parsed.map((l) => l.text).join('\n').trim();
       const text = rawText
-        .replace(/([A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|AUTH)[A-Z0-9_]*\s*[=:]\s*)(\S+)/gi, '$1***')
+        .replace(/(Authorization\s*:\s*(?:Bearer|Basic|Token)\s+)\S+/gi, '$1***')
         .replace(/(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi, '$1***')
-        .replace(/(https?:\/\/)([^:@\s/]+:[^@\s/]+)@/gi, '$1***@');
+        .replace(/(https?:\/\/)([^:@\s/]+:[^@\s/]+)@/gi, '$1***@')
+        .replace(/([?&](?:api_?key|token|secret|password|passwd|auth)=)([^&\s]+)/gi, '$1***')
+        .replace(/([A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|AUTH)[A-Z0-9_]*\s*[=:]\s*)(\S+)/gi, '$1***');
       const snippet = text ? trunc(text, 3400) : (isEn ? '(no logs)' : '(sin logs)');
       await renderView({
         html: `📜 <b>${esc(name)}</b>\n<pre>${esc(snippet)}</pre>`,

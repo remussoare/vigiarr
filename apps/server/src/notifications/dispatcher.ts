@@ -8,6 +8,7 @@ import { isCameraAlertMuted } from '../botones/menu.js';
 import { getOnvifCamera } from '../casa/onvif-store.js';
 import { fetchOnvifSnapshot } from '../casa/onvif-client.js';
 import { go2rtcStreamName } from '../casa/go2rtc.js';
+import { casaState } from '../casa/service.js';
 import { t as tr } from '../i18n/index.js';
 
 const LEVEL_RANK: Record<AlertLevel, number> = {
@@ -147,6 +148,7 @@ async function dispatchNow(deps: AppDeps, currentAlerts: AlertItem[], silenced: 
       await dispatchWebPushAlert(deps.db, deps.config.secretKey, prev.alert, {
         fetchImpl: deps.notificationsFetch,
         resolution: true,
+        casaDevices: casaState(deps).devices,
       }).catch(() => undefined);
     }
   }
@@ -316,6 +318,7 @@ async function dispatchNow(deps: AppDeps, currentAlerts: AlertItem[], silenced: 
       if (!camMuted && (LEVEL_RANK[alert.level] >= LEVEL_RANK.aviso || isVital)) {
         webPushSent = await dispatchWebPushAlert(deps.db, deps.config.secretKey, alertToSend, {
           fetchImpl: deps.notificationsFetch,
+          casaDevices: casaState(deps).devices,
         }).catch(() => 0);
       }
     }

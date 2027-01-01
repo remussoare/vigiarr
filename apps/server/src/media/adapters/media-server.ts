@@ -174,8 +174,9 @@ export async function deleteJellyfinItem(
   const base = cleanUrl(conn.url);
   const token = conn.apiKey ?? '';
   const headers = { Authorization: `MediaBrowser Token="${token}"` };
-  const rawId = itemId.replace('jellyfin-', '');
-  const url = `${base}/Items/${rawId}`;
+  const rawId = itemId.replace(/^jellyfin-/, '');
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(rawId)) return false;
+  const url = `${base}/Items/${encodeURIComponent(rawId)}`;
   const res = await safeFetch(url, { method: 'DELETE', headers }, fetchImpl);
   return res !== null && (res.status === 200 || res.status === 204);
 }

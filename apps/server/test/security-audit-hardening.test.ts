@@ -24,6 +24,14 @@ import { registerGroup } from '../src/botones/store.js';
 import { photoKey, savePhoto } from '../src/botones/photo.js';
 import { isBlockedMonitorUrl } from '../src/server/uptime/monitor.js';
 import { saveSettings } from '../src/settings/store.js';
+import { deleteRadarrQueueItem, deleteRadarrMovie } from '../src/media/adapters/radarr.js';
+import { deleteSonarrQueueItem, deleteSonarrSeries } from '../src/media/adapters/sonarr.js';
+import { deleteJellyfinItem } from '../src/media/adapters/media-server.js';
+import { createMediaService } from '../src/media/service.js';
+import { saveConnection } from '../src/connections/store.js';
+import { filterAlertsForUser } from '../src/auth/permissions.js';
+import { redactLogText } from '../src/server/docker/logs.js';
+import { fetchOnvifSnapshot } from '../src/casa/onvif-client.js';
 
 const tmpDirs: string[] = [];
 function makeTmpDir(): string {
@@ -364,5 +372,133 @@ describe('Security audit hardening regressions', () => {
   it('rejects corrupt/oversized gzip backup payloads safely', () => {
     const tiny = gzipSync(Buffer.alloc(1024));
     expect(() => verifyBackupArchive(tiny, randomBytes(32))).toThrow('empty_archive');
+  });
+
+  it('rejects path-traversal / non-numeric IDs in Radarr/Sonarr/Jellyfin delete adapters and /api/media/downloads/:id', async () => {
+    let called = 0;
+    const spyFetch = (async () => {
+      called++;
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+    const conn = { url: 'http://10.0.0.5:7878', apiKey: 'secret-key' };
+
+    expect(await deleteRadarrQueueItem(conn, 'radarr:../system/backup/1', spyFetch)).toBe(false);
+    expect(await deleteRadarrMovie(conn, '../config/host', true, spyFetch)).toBe(false);
+    expect(await deleteSonarrQueueItem(conn, 'sonarr:1/../config', spyFetch)).toBe(false);
+    expect(await deleteSonarrSeries(conn, '1?foo=bar', true, spyFetch)).toBe(false);
+    expect(await deleteJellyfinItem(conn, 'jellyfin-../Users/admin', spyFetch)).toBe(false);
+    expect(called).toBe(0);
+
+    const ctx = await makeApp();
+    await createUser(ctx.deps.db, { username: 'admin', password: ADMIN_PASS, role: 'admin' });
+    const aCookie = await adminCookie(ctx.app);
+    const badDel = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/api/media/downloads/${encodeURIComponent('radarr:../system/1')}`,
+      headers: { cookie: aCookie },
+    });
+    expect(badDel.statusCode).toBe(400);
+    await ctx.app.close();
+  });
+
+  it('blocks family from deleting Radarr/Sonarr files via cancelSeerrRequest when Seerr is absent and skips Sonarr auto-monitor for family', async () => {
+    const requests: Array<{ method: string; url: string }> = [];
+    const spyFetch = (async (url: string | URL, init?: RequestInit) => {
+      requests.push({ method: init?.method ?? 'GET', url: String(url) });
+      return new Response(JSON.stringify([]), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+
+    const ctx = await makeApp();
+    saveConnection(ctx.deps.db, ctx.deps.config.secretKey, 'radarr', { url: 'http://10.0.0.10:7878', apiKey: 'r-key' });
+    saveConnection(ctx.deps.db, ctx.deps.config.secretKey, 'sonarr', { url: 'http://10.0.0.11:8989', apiKey: 's-key' });
+    const svc = createMediaService(ctx.deps, spyFetch);
+
+    // Family user trying to cancel request when Seerr is NOT configured must be forbidden and NEVER hit Radarr/Sonarr
+    const res = await svc.cancelSeerrRequest(550, 'movie', { userId: 2, role: 'family' });
+    expect(res.success).toBe(false);
+    expect(res.forbidden).toBe(true);
+    expect(requests.some((r) => r.url.includes('7878') || r.url.includes('8989'))).toBe(false);
+
+    // Family user requesting a TV series must NOT trigger direct Sonarr season monitoring/search
+    requests.length = 0;
+    await svc.requestSeerr(1399, 'tv', [1, 2], { userId: 2, role: 'family' });
+    expect(requests.some((r) => r.url.includes('8989'))).toBe(false);
+    await ctx.app.close();
+  });
+
+  it('filters alerts by module/zone/camera RBAC and blocks lights_off alert button for zone-restricted family users', async () => {
+    const summary = {
+      total: 4,
+      criticos: 1,
+      graves: 1,
+      avisos: 1,
+      info: 1,
+      alerts: [
+        { id: 's1', level: 'critico' as const, source: 'servidor' as const, title: 'CPU', detail: '99%', timestamp: 1, icon: 'memory' },
+        { id: 'd1', level: 'grave' as const, source: 'docker' as const, title: 'App', detail: 'down', timestamp: 1, icon: 'deployed_code' },
+        { id: 'c1', level: 'aviso' as const, source: 'casa' as const, entityId: 'onvif:cam-secret', title: 'Cam', detail: 'motion', timestamp: 1, icon: 'videocam' },
+        { id: 'c2', level: 'info' as const, source: 'casa' as const, entityId: 'light.salon', title: 'Salon', detail: 'on', timestamp: 1, icon: 'lightbulb' },
+      ],
+    };
+    const devices = {
+      'light.salon': { kind: 'light', zone: 'salon' },
+      'onvif:cam-secret': { kind: 'camera', zone: null },
+    };
+    const filtered = filterAlertsForUser(
+      summary,
+      { role: 'family', permissions: { modules: ['casa'], allowedZones: ['salon'], allowedCameras: ['onvif:cam-ok'] } },
+      devices,
+    );
+    expect(filtered.alerts.map((a) => a.id)).toEqual(['c2']);
+    expect(filtered.total).toBe(1);
+    expect(filtered.criticos).toBe(0);
+
+    // lights_off button in /api/avisos/boton/:id must be rejected for zone-restricted family
+    const ctx = await makeApp();
+    await createUser(ctx.deps.db, { username: 'admin', password: ADMIN_PASS, role: 'admin' });
+    const fam = await createUser(ctx.deps.db, { username: 'zona', password: FAMILY_PASS, role: 'family' });
+    ctx.deps.db
+      .update(users)
+      .set({ permissions: { modules: ['casa'], allowedZones: ['salon'] } })
+      .where(eq(users.id, fam.id))
+      .run();
+    const fCookie = await loginCookie(ctx.app, 'zona', FAMILY_PASS);
+    const [lightsBtn] = registerGroup(
+      ctx.deps.db,
+      Date.now(),
+      { ruleId: 'rl', ruleName: 'RL', channel: 'alert', alertId: 'al', ttlMinutes: 60, meta: { text: '', log: [] } },
+      [{ label: 'All off', do: { kind: 'casa', entityId: '', action: 'lights_off' } }],
+    );
+    const btnRes = await ctx.app.inject({ method: 'POST', url: `/api/avisos/boton/${lightsBtn.id}`, headers: { cookie: fCookie } });
+    expect(btnRes.statusCode).toBe(403);
+    await ctx.app.close();
+  });
+
+  it('redacts secrets from log lines and uses redirect:manual on ONVIF snapshots + validates ONVIF host', async () => {
+    const clean = redactLogText('API_KEY=supersecret123 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9 https://admin:p4ss@host/path?token=xyz999');
+    expect(clean).not.toContain('supersecret123');
+    expect(clean).not.toContain('eyJhbGciOiJIUzI1NiJ9');
+    expect(clean).not.toContain('p4ss');
+    expect(clean).not.toContain('xyz999');
+
+    let seenRedirect: RequestRedirect | undefined;
+    const snapFetch = (async (_u: string | URL, init?: RequestInit) => {
+      seenRedirect = init?.redirect;
+      return new Response(new Uint8Array([0xff, 0xd8]), { status: 200, headers: { 'content-type': 'image/jpeg' } });
+    }) as unknown as typeof fetch;
+    await fetchOnvifSnapshot('http://192.168.1.50/snap.jpg', '', '', snapFetch);
+    expect(seenRedirect).toBe('manual');
+
+    const ctx = await makeApp();
+    await createUser(ctx.deps.db, { username: 'admin', password: ADMIN_PASS, role: 'admin' });
+    const aCookie = await adminCookie(ctx.app);
+    const badHost = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/admin/casa/onvif/probe',
+      headers: { cookie: aCookie },
+      payload: { host: '192.168.1.50/evil@127.0.0.1', port: 80 },
+    });
+    expect(badHost.statusCode).toBe(400);
+    await ctx.app.close();
   });
 });

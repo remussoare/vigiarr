@@ -200,6 +200,7 @@ export async function deleteSonarrQueueItem(
   fetchImpl: typeof fetch = fetch,
 ): Promise<boolean> {
   const rawId = String(id).replace(/^sonarr:/, '');
+  if (!/^\d+$/.test(rawId)) return false;
   const base = cleanUrl(conn.url);
   const url = `${base}/api/v3/queue/${rawId}?removeFromClient=true&blocklist=false`;
   const headers = { 'X-Api-Key': conn.apiKey ?? '' };
@@ -263,6 +264,7 @@ export async function deleteSonarrSeries(
 ): Promise<boolean> {
   const base = cleanUrl(conn.url);
   const cleanId = String(seriesId).replace(/^sonarr-series-/, '').replace(/^sonarr:/, '');
+  if (!/^\d+$/.test(cleanId)) return false;
   const url = `${base}/api/v3/series/${cleanId}?deleteFiles=${deleteFiles ? 'true' : 'false'}&addImportListExclusion=false`;
   const headers = { 'X-Api-Key': conn.apiKey ?? '' };
   const res = await safeFetch(url, { method: 'DELETE', headers }, fetchImpl);

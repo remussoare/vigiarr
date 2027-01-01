@@ -5,8 +5,9 @@ import { resolveAuth } from '../auth/guards.js';
 import { SESSION_COOKIE } from '../auth/sessions.js';
 import type { Hub } from '../realtime/hub.js';
 import type { DockerPort } from '../server/docker/port.js';
-import { findContainer } from '../server/docker/actions.js';
-import { createLogParser } from '../server/docker/logs.js';
+import { findContainer, isInternal, nameOf } from '../server/docker/actions.js';
+import { createLogParser, redactLogLine } from '../server/docker/logs.js';
+import { getMeta } from '../server/docker/meta.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { makeIsHome } from '../net/home.js';
 import { logAudit } from '../audit/log.js';
@@ -165,14 +166,21 @@ export async function wsRoutes(app: FastifyInstance, deps: AppDeps & { hub: Hub;
     });
     try {
       const { raw } = await findContainer(deps.docker!, name);
+      if (
+        req.user?.role !== 'admin' &&
+        (isInternal(raw) || raw.Labels?.['vigiarr.hide'] === 'true' || getMeta(deps.db).get(nameOf(raw))?.status === 'hidden')
+      ) {
+        return socket.close(4403, 'forbidden');
+      }
       stream = (await deps.docker!.logs(raw.Id, { tail: 0, follow: true, since: Math.floor(clock() / 1000) })) as typeof stream;
     } catch {
       return socket.close(4404, 'not_found');
     }
     if (closed || socket.readyState !== socket.OPEN) return stream!.destroy?.();
+    const isAdmin = req.user?.role === 'admin';
     const parser = createLogParser((line) => {
       if (socket.readyState === socket.OPEN && socket.bufferedAmount < WS_MAX_BUFFERED_BYTES) {
-        socket.send(JSON.stringify({ type: 'line', line }));
+        socket.send(JSON.stringify({ type: 'line', line: isAdmin ? line : redactLogLine(line) }));
       }
     });
     stream!.on('data', (c: Buffer) => parser.push(c));

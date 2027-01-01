@@ -1,6 +1,6 @@
 import type { WebSocket } from 'ws';
-import type { Role } from '@vigiarr/shared';
-import { filterCasaStateForUser, type PermissionSubject } from '../auth/permissions.js';
+import type { AlertsSummary, Role } from '@vigiarr/shared';
+import { filterAlertsForUser, filterCasaStateForUser, type PermissionSubject } from '../auth/permissions.js';
 import type { CasaState } from '../casa/catalog.js';
 
 /** 'family' = everyone who is not an admin (to publish a sanitized version). */
@@ -13,8 +13,17 @@ interface Client {
   topics: Set<string>;
 }
 
+export interface PublishContext {
+  casaDevices?: Record<string, { kind: string; zone?: string | null }>;
+}
+
 export interface Hub {
-  publish(topic: string, payload: unknown, audience?: Audience): void;
+  publish(topic: string, payload: unknown, audience?: Audience, ctx?: PublishContext): void;
+  publishForClient?(
+    topic: string,
+    buildPayload: (client: { role: Role; user?: PermissionSubject }) => unknown,
+    audience?: Audience,
+  ): void;
   add(ws: WebSocket, role: Role, user?: PermissionSubject): Client;
   remove(c: Client): void;
   size(): number;
@@ -26,12 +35,17 @@ function isCasaStatePayload(payload: unknown): payload is CasaState {
   return Boolean(payload && typeof payload === 'object' && 'devices' in payload && 'floors' in payload && 'quick' in payload);
 }
 
+function isAlertsSummaryPayload(payload: unknown): payload is AlertsSummary {
+  return Boolean(payload && typeof payload === 'object' && 'alerts' in payload && Array.isArray((payload as AlertsSummary).alerts));
+}
+
 /** Topics that later plans will use: docker.containers, glances.now, media.queue, alerts.new */
 export function createHub(): Hub {
   const clients = new Set<Client>();
   return {
-    publish(topic, payload, audience = 'all') {
+    publish(topic, payload, audience = 'all', ctx) {
       const isCasaState = topic === 'casa.state' && isCasaStatePayload(payload);
+      const isAlerts = topic === 'alerts' && isAlertsSummaryPayload(payload);
       let sharedMsg: string | undefined;
       for (const c of clients) {
         if (!c.topics.has(topic)) continue;
@@ -45,8 +59,23 @@ export function createHub(): Hub {
             continue;
           }
         }
+        if (isAlerts && c.role !== 'admin') {
+          const filtered = filterAlertsForUser(payload, c.user ?? { role: c.role }, ctx?.casaDevices);
+          c.ws.send(JSON.stringify({ type: 'event', topic, payload: filtered }));
+          continue;
+        }
         sharedMsg ??= JSON.stringify({ type: 'event', topic, payload });
         c.ws.send(sharedMsg);
+      }
+    },
+    publishForClient(topic, buildPayload, audience = 'all') {
+      for (const c of clients) {
+        if (!c.topics.has(topic)) continue;
+        if (audience === 'admin' && c.role !== 'admin') continue;
+        if (audience === 'family' && c.role === 'admin') continue;
+        if (c.ws.readyState !== c.ws.OPEN) continue;
+        const payload = buildPayload({ role: c.role, user: c.user });
+        c.ws.send(JSON.stringify({ type: 'event', topic, payload }));
       }
     },
     add(ws, role, user) {

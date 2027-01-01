@@ -863,7 +863,7 @@ export async function fetchOnvifSnapshot(
   if (username) {
     headers.Authorization = `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`;
   }
-  let res = await fetchImpl(snapshotUri, { headers, signal: AbortSignal.timeout(8000) });
+  let res = await fetchImpl(snapshotUri, { headers, redirect: 'manual', signal: AbortSignal.timeout(8000) });
 
   // HTTP Digest auth challenge fallback (common on Hikvision, Dahua, Reolink, Tapo)
   if (res.status === 401 && username) {
@@ -898,6 +898,7 @@ export async function fetchOnvifSnapshot(
       if (opaque) parts.push(`opaque="${opaque}"`);
       res = await fetchImpl(snapshotUri, {
         headers: { Authorization: `Digest ${parts.join(', ')}` },
+        redirect: 'manual',
         signal: AbortSignal.timeout(8000),
       });
     }

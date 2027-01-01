@@ -12,9 +12,11 @@ import { actionOf, getButton } from '../botones/store.js';
 import { casaState } from '../casa/service.js';
 import {
   allowedCamerasOf,
+  allowedZonesOf,
   canAccessModule,
   canControlDocker,
   canManageDownloads,
+  filterAlertsForUser,
   isCameraAllowed,
   isZoneAllowed,
 } from '../auth/permissions.js';
@@ -39,17 +41,15 @@ export async function avisosRoutes(app: FastifyInstance, deps: AppDeps) {
     return withoutDismissed(await evaluateAlerts(deps), dismissed);
   }
 
-  // GET /api/avisos: full summary and list of alerts
-  // Quick actions are admin-only: they are stripped for family users.
+  // GET /api/avisos: full summary and list of alerts (filtered by user RBAC; quick actions are admin-only).
   app.get('/avisos', async (req) => {
     const s = await current();
-    if (req.user?.role === 'admin') return s;
-    return { ...s, alerts: s.alerts.map(({ quickAction: _q, ...a }) => a) };
+    return filterAlertsForUser(s, req.user, casaState(deps).devices);
   });
 
-  // GET /api/avisos/count: quick count for badges / bell
-  app.get('/avisos/count', async () => {
-    const { total, criticos, graves, avisos, info } = await current();
+  // GET /api/avisos/count: quick count for badges / bell (filtered by user RBAC).
+  app.get('/avisos/count', async (req) => {
+    const { total, criticos, graves, avisos, info } = filterAlertsForUser(await current(), req.user, casaState(deps).devices);
     return { total, criticos, graves, avisos, info };
   });
 
@@ -70,8 +70,11 @@ export async function avisosRoutes(app: FastifyInstance, deps: AppDeps) {
       }
       if (what.kind === 'casa') {
         if (!canAccessModule(req.user, 'casa')) return reply.code(403).send({ error: 'forbidden' });
-        const dev = casaState(deps).devices[what.entityId];
-        if (dev && !isZoneAllowed(req.user, dev.zone)) return reply.code(403).send({ error: 'forbidden' });
+        if (allowedZonesOf(req.user) !== null) {
+          if (what.action === 'lights_off') return reply.code(403).send({ error: 'forbidden' });
+          const dev = casaState(deps).devices[what.entityId];
+          if (!dev || !isZoneAllowed(req.user, dev.zone)) return reply.code(403).send({ error: 'forbidden' });
+        }
       }
     }
     const o = await pressButton(deps, id, { name: req.user!.username, channel: 'alert', userId: req.user!.id });

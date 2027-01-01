@@ -152,6 +152,8 @@ export async function authRoutes(app: FastifyInstance, deps: AppDeps) {
 
   // ---- One-Time Invite Redemption (Public) ----
   app.get('/auth/invite/:token', async (req, reply) => {
+    const rateId = reserveAttempt(db, `invite_get|${req.ip}`, clock(), 30, WINDOW_MS);
+    if (rateId === null) return reply.code(429).send({ error: 'locked' });
     const { token } = req.params as { token: string };
     const tokenHash = createHash('sha256').update(token, 'utf8').digest('hex');
     const invite = db.select().from(userInvites).where(eq(userInvites.tokenHash, tokenHash)).get();

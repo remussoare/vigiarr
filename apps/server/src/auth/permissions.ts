@@ -1,4 +1,4 @@
-import type { Role, UserModule, UserPermissions } from '@vigiarr/shared';
+import type { AlertItem, AlertsSummary, Role, UserModule, UserPermissions } from '@vigiarr/shared';
 import type { CasaState } from '../casa/catalog.js';
 
 export interface PermissionSubject {
@@ -101,5 +101,55 @@ export function filterCasaStateForUser(state: CasaState, user: PermissionSubject
     floors,
     devices,
     quick,
+  };
+}
+
+const ALERT_SOURCE_MODULE: Record<AlertItem['source'], UserModule> = {
+  casa: 'casa',
+  servidor: 'servidor',
+  docker: 'docker',
+  media: 'multimedia',
+};
+
+/** Checks whether a user is allowed to see a given alert (module + camera/zone restrictions for Casa alerts). */
+export function canUserSeeAlert(
+  user: PermissionSubject | undefined,
+  alert: Pick<AlertItem, 'source' | 'entityId'>,
+  casaDevices?: Record<string, { kind: string; zone?: string | null }>,
+): boolean {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (!canAccessModule(user, ALERT_SOURCE_MODULE[alert.source])) return false;
+  if (alert.source === 'casa' && alert.entityId) {
+    const id = alert.entityId;
+    const dev = casaDevices?.[id];
+    const isCam = dev?.kind === 'camera' || id.startsWith('camera.') || id.startsWith('onvif:');
+    if (isCam) {
+      if (!isCameraAllowed(user, id)) return false;
+    } else if (dev && !isZoneAllowed(user, dev.zone)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Filters an AlertsSummary for a user (stripping admin quickActions and out-of-scope alerts for family users). */
+export function filterAlertsForUser(
+  summary: AlertsSummary,
+  user: PermissionSubject | undefined,
+  casaDevices?: Record<string, { kind: string; zone?: string | null }>,
+): AlertsSummary {
+  if (user?.role === 'admin') return summary;
+  const alerts = summary.alerts
+    .filter((a) => canUserSeeAlert(user, a, casaDevices))
+    .map(({ quickAction: _q, ...a }) => a);
+  const count = (l: string) => alerts.filter((a) => a.level === l).length;
+  return {
+    total: alerts.length,
+    criticos: count('critico'),
+    graves: count('grave'),
+    avisos: count('aviso'),
+    info: count('info'),
+    alerts,
   };
 }

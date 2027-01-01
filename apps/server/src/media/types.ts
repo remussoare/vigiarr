@@ -34,7 +34,11 @@ export interface IMediaService {
   streamMedia(id: string, req: any, reply: any): Promise<any>;
   getDiscoverSection(section: string, page?: number): Promise<SeerrDiscoverItem[]>;
   getTvSeasons(tmdbId: number, title?: string): Promise<Array<{ seasonNumber: number; name: string; episodeCount?: number }>>;
-  cancelSeerrRequest(tmdbId: number, mediaType: 'movie' | 'tv', user?: MediaUserContext): Promise<{ success: boolean }>;
+  cancelSeerrRequest(
+    tmdbId: number,
+    mediaType: 'movie' | 'tv',
+    user?: MediaUserContext,
+  ): Promise<{ success: boolean; forbidden?: boolean }>;
   listRequests?(user?: MediaUserContext): Promise<{ connected: boolean; requests: SeerrRequestItem[] }>;
   approveRequest?(requestId: number): Promise<{ success: boolean }>;
   declineRequest?(requestId: number): Promise<{ success: boolean }>;

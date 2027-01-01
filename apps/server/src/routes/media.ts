@@ -90,6 +90,9 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
     if (!canManageDownloads(req.user)) return reply.code(403).send({ error: 'forbidden' });
     const rawId = (req.params as { id: string }).id;
     const id = decodeURIComponent(rawId);
+    const validDownloadId =
+      /^(?:dl-item-[a-zA-Z0-9_-]{1,64}|(?:transmission|radarr|sonarr):\d{1,12}|qbittorrent:[a-fA-F0-9]{8,64}|sabnzbd:[a-zA-Z0-9_-]{1,128})$/.test(id);
+    if (!validDownloadId) return reply.code(400).send({ error: 'invalid_id' });
     const q = req.query as { title?: string };
     const b = req.body as { title?: string } | undefined;
     const itemTitle = (b?.title ?? q?.title)?.trim();
@@ -109,6 +112,9 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
     if (!canManageDownloads(req.user)) return reply.code(403).send({ error: 'forbidden' });
     const rawId = (req.params as { id: string }).id;
     const id = decodeURIComponent(rawId);
+    const validDownloadId =
+      /^(?:dl-item-[a-zA-Z0-9_-]{1,64}|(?:transmission|radarr|sonarr):\d{1,12}|qbittorrent:[a-fA-F0-9]{8,64}|sabnzbd:[a-zA-Z0-9_-]{1,128})$/.test(id);
+    if (!validDownloadId) return reply.code(400).send({ error: 'invalid_id' });
     const q = req.query as { title?: string };
     const b = req.body as { title?: string } | undefined;
     const itemTitle = (b?.title ?? q?.title)?.trim();
@@ -143,6 +149,9 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
     if (!canManageDownloads(req.user)) return reply.code(403).send({ error: 'forbidden' });
     const rawId = (req.params as { id: string }).id;
     const id = decodeURIComponent(rawId);
+    const validDownloadId =
+      /^(?:dl-item-[a-zA-Z0-9_-]{1,64}|(?:transmission|radarr|sonarr):\d{1,12}|qbittorrent:[a-fA-F0-9]{8,64}|sabnzbd:[a-zA-Z0-9_-]{1,128})$/.test(id);
+    if (!validDownloadId) return reply.code(400).send({ error: 'invalid_id' });
     const q = req.query as { title?: string };
     const itemTitle = q?.title?.trim();
     const label = itemTitle
@@ -252,19 +261,21 @@ export async function mediaRoutes(app: FastifyInstance, deps: AppDeps & { mediaS
     return { success: res.success };
   });
 
-  app.delete('/requests/:tmdbId', async (req) => {
+  app.delete('/requests/:tmdbId', async (req, reply) => {
     const tmdbId = parseInt((req.params as { tmdbId: string }).tmdbId, 10);
+    if (!Number.isInteger(tmdbId) || tmdbId <= 0) return reply.code(400).send({ error: 'invalid_id' });
     const q = req.query as { mediaType?: 'movie' | 'tv'; title?: string };
     const mediaType = q.mediaType === 'tv' ? 'tv' : 'movie';
     const itemTitle = q.title?.trim();
     const label = itemTitle
       ? t('media.activity.cancelRequestNamed', { title: itemTitle })
       : t('media.activity.cancelRequest');
-    const res = await tracked(req, label, 'requests', () =>
+    const res = await tracked<{ success: boolean; forbidden?: boolean }>(req, label, 'requests', () =>
       mediaService.cancelSeerrRequest(tmdbId, mediaType, userCtx(req)),
     );
+    if (res.forbidden) return reply.code(403).send({ error: 'forbidden' });
     void deps.mediaWatcher?.broadcastNow();
-    return res;
+    return { success: res.success };
   });
 
   app.get('/seerr/tv/:tmdbId/seasons', async (req) => {

@@ -15,7 +15,7 @@ import type { Db } from '../db/index.js';
 import { pushSubscriptions, settings, users } from '../db/schema.js';
 import { decryptSecret, encryptSecret } from '../crypto/secrets.js';
 import { isPrivateIp } from '../net/ip.js';
-import { canAccessModule } from '../auth/permissions.js';
+import { canUserSeeAlert } from '../auth/permissions.js';
 import { t as tr } from '../i18n/index.js';
 
 export interface VapidKeys {
@@ -323,20 +323,19 @@ export function listUserPushSubscriptions(db: Db, userId: number) {
 function shouldReceiveAlert(
   user: { role: 'admin' | 'family'; permissions: typeof users.$inferSelect.permissions },
   alert: AlertItem,
+  casaDevices?: Record<string, { kind: string; zone?: string | null }>,
 ): boolean {
   if (user.role === 'admin') return true;
   if (alert.source === 'servidor' || alert.source === 'docker') return false;
-  if (alert.source === 'casa') return canAccessModule(user as any, 'casa');
-  if (alert.source === 'media') return canAccessModule(user as any, 'multimedia');
-  return false;
+  return canUserSeeAlert({ role: user.role, permissions: user.permissions }, alert, casaDevices);
 }
 
-/** Sends an alert via Web Push to all eligible subscriptions (respecting user role & module permissions). */
+/** Sends an alert via Web Push to all eligible subscriptions (respecting user role, module, zone & camera permissions). */
 export async function dispatchWebPushAlert(
   db: Db,
   secretKey: Buffer,
   alert: AlertItem,
-  opts: { fetchImpl?: typeof fetch; resolution?: boolean } = {},
+  opts: { fetchImpl?: typeof fetch; resolution?: boolean; casaDevices?: Record<string, { kind: string; zone?: string | null }> } = {},
 ): Promise<number> {
   const rows = db
     .select({
@@ -352,7 +351,7 @@ export async function dispatchWebPushAlert(
 
   if (!rows.length) return 0;
 
-  const eligible = rows.filter((r) => shouldReceiveAlert({ role: r.role, permissions: r.permissions }, alert));
+  const eligible = rows.filter((r) => shouldReceiveAlert({ role: r.role, permissions: r.permissions }, alert, opts.casaDevices));
   if (!eligible.length) return 0;
 
   const vapid = getOrCreateVapidKeys(db, secretKey);

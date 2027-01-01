@@ -13,8 +13,9 @@ import type { DockerPort } from '../server/docker/port.js';
 import { getDockerService } from '../server/docker/service.js';
 import { DockerBusyError, DockerCallError, DockerConflictError, DockerUnavailableError, NotFoundError, ProtectedError, SelfProtectedError, restartStack, runAction } from '../server/docker/actions.js';
 import type { FastifyReply } from 'fastify';
-import { findContainer } from '../server/docker/actions.js';
-import { readLines } from '../server/docker/logs.js';
+import { findContainer, isInternal, nameOf } from '../server/docker/actions.js';
+import { readLines, redactLogLine } from '../server/docker/logs.js';
+import { getMeta } from '../server/docker/meta.js';
 import { containerSheet } from '../server/docker/inspect.js';
 import { getUpdates } from '../server/docker/updates.js';
 import { createMaintenance } from '../server/maintenance/scheduler.js';
@@ -89,7 +90,7 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
     if (!canAccessModule(req.user, 'docker')) return reply.code(403).send({ error: 'forbidden' });
     const r = await docker.list({ lanHost: req.hostname });
     if (!r.available) return r;
-    const all = (req.query as { all?: string }).all === '1';
+    const all = req.user?.role === 'admin' && (req.query as { all?: string }).all === '1';
     return { available: true, host: r.host ?? null, containers: all ? r.containers : r.containers.filter((c) => c.status !== 'hidden') };
   });
 
@@ -117,13 +118,23 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
     }
   });
 
+  const isHiddenForFamily = (raw: Awaited<ReturnType<typeof findContainer>>['raw']): boolean => {
+    if (isInternal(raw)) return true;
+    if (raw.Labels?.['vigiarr.hide'] === 'true') return true;
+    return getMeta(deps.db).get(nameOf(raw))?.status === 'hidden';
+  };
+
   app.get('/containers/:name/logs', async (req, reply) => {
     if (!canAccessModule(req.user, 'docker')) return reply.code(403).send({ error: 'forbidden' });
     const { name } = req.params as { name: string };
     const tail = Math.min(Math.max(Number((req.query as { tail?: string }).tail ?? 200) || 200, 1), 2000);
     try {
       const { raw } = await findContainer(deps.docker, name);
-      return { lines: await readLines(await deps.docker.logs(raw.Id, { tail, follow: false })) };
+      if (req.user?.role !== 'admin' && isHiddenForFamily(raw)) {
+        return reply.code(403).send({ error: 'forbidden' });
+      }
+      const lines = await readLines(await deps.docker.logs(raw.Id, { tail, follow: false }));
+      return { lines: req.user?.role === 'admin' ? lines : lines.map(redactLogLine) };
     } catch (e) {
       return dockerError(e, reply);
     }
@@ -134,6 +145,9 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
     const { name } = req.params as { name: string };
     try {
       const { raw } = await findContainer(deps.docker, name);
+      if (req.user?.role !== 'admin' && isHiddenForFamily(raw)) {
+        return reply.code(403).send({ error: 'forbidden' });
+      }
       return containerSheet(await deps.docker.inspectContainer(raw.Id));
     } catch (e) {
       return dockerError(e, reply);
@@ -151,8 +165,13 @@ export async function serverRoutes(app: FastifyInstance, deps: AppDeps & { monit
     const filter = q.filter === 'passed' || q.filter === 'failed' || q.filter === 'scheduled' ? q.filter : undefined;
     const before = Number(q.before);
     const limit = q.limit === undefined ? 20 : Math.min(Math.max(Number(q.limit) || 20, 1), 50);
-    // The role decides which categories it sees and whether it receives technical details: family never does.
-    return activityFeed(deps, req.user!.role, { historyLimit: limit, filter, ...(Number.isFinite(before) && before > 0 ? { before, beforeId: q.beforeId } : {}) });
+    // The role and module permissions decide which categories it sees and whether it receives technical details: family never does.
+    return activityFeed(deps, req.user!.role, {
+      historyLimit: limit,
+      filter,
+      user: req.user,
+      ...(Number.isFinite(before) && before > 0 ? { before, beforeId: q.beforeId } : {}),
+    });
   });
 
   app.get('/maintenance', async (req, reply) => {

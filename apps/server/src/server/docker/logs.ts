@@ -68,6 +68,20 @@ export function createLogParser(onLine: (l: LogLine) => void) {
   };
 }
 
+/** Redacts common secret patterns (passwords, tokens, API keys, Bearer/Basic headers, URL credentials) from log text. */
+export function redactLogText(text: string): string {
+  return text
+    .replace(/(Authorization\s*:\s*(?:Bearer|Basic|Token)\s+)\S+/gi, '$1***')
+    .replace(/(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi, '$1***')
+    .replace(/(https?:\/\/)([^:@\s/]+:[^@\s/]+)@/gi, '$1***@')
+    .replace(/([?&](?:api_?key|token|secret|password|passwd|auth)=)([^&\s]+)/gi, '$1***')
+    .replace(/([A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|AUTH)[A-Z0-9_]*\s*[=:]\s*)(\S+)/gi, '$1***');
+}
+
+export function redactLogLine(line: LogLine): LogLine {
+  return { ...line, text: redactLogText(line.text) };
+}
+
 export async function readLines(stream: Readable): Promise<LogLine[]> {
   const out: LogLine[] = [];
   const p = createLogParser((l) => out.push(l));

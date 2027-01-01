@@ -209,6 +209,7 @@ export async function deleteRadarrQueueItem(
   fetchImpl: typeof fetch = fetch,
 ): Promise<boolean> {
   const rawId = String(id).replace(/^radarr:/, '');
+  if (!/^\d+$/.test(rawId)) return false;
   const base = cleanUrl(conn.url);
   const url = `${base}/api/v3/queue/${rawId}?removeFromClient=true&blocklist=false`;
   const headers = { 'X-Api-Key': conn.apiKey ?? '' };
@@ -283,6 +284,7 @@ export async function deleteRadarrMovie(
 ): Promise<boolean> {
   const base = cleanUrl(conn.url);
   const cleanId = String(movieId).replace(/^radarr-movie-/, '').replace(/^radarr:/, '');
+  if (!/^\d+$/.test(cleanId)) return false;
   const url = `${base}/api/v3/movie/${cleanId}?deleteFiles=${deleteFiles ? 'true' : 'false'}&addImportExclusion=false`;
   const headers = { 'X-Api-Key': conn.apiKey ?? '' };
   const res = await safeFetch(url, { method: 'DELETE', headers }, fetchImpl);
