@@ -142,6 +142,25 @@ export class MediaService implements IMediaService {
 
   private detectedContainerConns = new Map<ServiceId, ConnectionConfig>();
   private lastContainerScanAt = 0;
+  private overviewCache: { key: string; at: number; data: MediaOverviewResponse } | null = null;
+  private overviewInFlight: { key: string; promise: Promise<MediaOverviewResponse> } | null = null;
+
+  private invalidateOverviewCache(): void {
+    this.overviewCache = null;
+  }
+
+  private applyUserWatched(base: MediaOverviewResponse, userId?: number): MediaOverviewResponse {
+    const userWatched = this.getUserWatchedMap(userId);
+    if (userWatched.size === 0 && (userId != null || this.localWatchedIds.size === 0)) return base;
+    return {
+      ...base,
+      recentlyAdded: base.recentlyAdded.map((item) => {
+        if (userWatched.has(item.id)) return { ...item, isWatched: userWatched.get(item.id) };
+        if (userId == null && this.localWatchedIds.has(item.id)) return { ...item, isWatched: this.localWatchedIds.get(item.id) };
+        return item;
+      }),
+    };
+  }
 
   constructor(
     private deps: AppDeps,
@@ -372,8 +391,8 @@ export class MediaService implements IMediaService {
   async getOverview(user?: MediaUserContext | number): Promise<MediaOverviewResponse> {
     await this.syncContainerConns();
     const userId = typeof user === 'number' ? user : user?.userId;
-    const userWatched = this.getUserWatchedMap(userId);
     if (!this.hasConfiguredServices()) {
+      const userWatched = this.getUserWatchedMap(userId);
       const allMock = this.mockRecentlyAdded.map((m) =>
         userWatched.has(m.id) ? { ...m, isWatched: userWatched.get(m.id) } : { ...m },
       );
@@ -399,6 +418,56 @@ export class MediaService implements IMediaService {
       };
     }
 
+    const userSettings = getSettings(this.deps.db);
+    const cacheKey = [
+      this.getConn('radarr')?.url ?? '',
+      this.getConn('sonarr')?.url ?? '',
+      this.getConn('seerr')?.url ?? '',
+      this.getConn('jellyfin')?.url ?? '',
+      this.getConn('plex')?.url ?? '',
+      this.getConn('cleanuparr')?.url ?? '',
+      this.getConn('transmission')?.url ?? '',
+      this.getConn('qbittorrent')?.url ?? '',
+      this.getConn('sabnzbd')?.url ?? '',
+      this.getConn('prowlarr')?.url ?? '',
+      String(Boolean(userSettings.calendarShowPastDays)),
+      String(userSettings.calendarPastDays ?? 7),
+      String(userSettings.discoverExcludedKeywords ?? ''),
+      String(this.deletedLibraryIds.size),
+      String(this.requestedTmdbIds.size),
+      String(this.cancelledRequestTmdbIds.size),
+    ].join('|');
+
+    const useCache = !process.env.VITEST;
+    const nowMs = Date.now();
+    const fetchFresh = (): Promise<MediaOverviewResponse> => {
+      if (this.overviewInFlight && this.overviewInFlight.key === cacheKey) return this.overviewInFlight.promise;
+      const promise = this.computeOverview(userSettings)
+        .then((data) => {
+          if (useCache) this.overviewCache = { key: cacheKey, at: Date.now(), data };
+          return data;
+        })
+        .finally(() => {
+          if (this.overviewInFlight?.promise === promise) this.overviewInFlight = null;
+        });
+      this.overviewInFlight = { key: cacheKey, promise };
+      return promise;
+    };
+
+    if (useCache && this.overviewCache && this.overviewCache.key === cacheKey) {
+      const age = nowMs - this.overviewCache.at;
+      if (age < 20_000) return this.applyUserWatched(this.overviewCache.data, userId);
+      if (age < 120_000) {
+        void fetchFresh().catch(() => undefined);
+        return this.applyUserWatched(this.overviewCache.data, userId);
+      }
+    }
+
+    const base = await fetchFresh();
+    return this.applyUserWatched(base, userId);
+  }
+
+  private async computeOverview(userSettings: ReturnType<typeof getSettings>): Promise<MediaOverviewResponse> {
     const radarrConn = this.getConn('radarr');
     const sonarrConn = this.getConn('sonarr');
     const seerrConn = this.getConn('seerr');
@@ -412,7 +481,6 @@ export class MediaService implements IMediaService {
 
     // Calendar date window: from pastDaysCount to 35 days ahead
     const now = new Date();
-    const userSettings = getSettings(this.deps.db);
     const showPastDays = Boolean(userSettings.calendarShowPastDays);
     const pastDaysCount = showPastDays
       ? (typeof userSettings.calendarPastDays === 'number' && userSettings.calendarPastDays > 0
@@ -563,16 +631,8 @@ export class MediaService implements IMediaService {
       };
     };
 
-    // Apply per-user persisted watched state (or fallback local watched status) and enrich URLs
-    recentlyAdded = recentlyAdded.map((item) => {
-      let current = item;
-      if (userWatched.has(item.id)) {
-        current = { ...current, isWatched: userWatched.get(item.id) };
-      } else if (userId == null && this.localWatchedIds.has(item.id)) {
-        current = { ...current, isWatched: this.localWatchedIds.get(item.id) };
-      }
-      return enrichUrls(current);
-    });
+    // Enrich URLs on the shared base overview (per-user watched overlay is applied in applyUserWatched)
+    recentlyAdded = recentlyAdded.map((item) => enrichUrls(item));
 
     // Build library lookup index for discover correlation (only items actually downloaded with files on disk)
     const allKnownLibrary: MediaItem[] = [
@@ -873,6 +933,7 @@ export class MediaService implements IMediaService {
   }
 
   async pauseDownload(id: string): Promise<DownloadItem> {
+    this.invalidateOverviewCache();
     if (!this.hasConfiguredServices() || id.startsWith('dl-item-')) {
       const item = this.mockDownloads.find((d) => d.id === id);
       if (!item) throw new Error(`Download with id ${id} not found`);
@@ -903,6 +964,7 @@ export class MediaService implements IMediaService {
   }
 
   async resumeDownload(id: string): Promise<DownloadItem> {
+    this.invalidateOverviewCache();
     if (!this.hasConfiguredServices() || id.startsWith('dl-item-')) {
       const item = this.mockDownloads.find((d) => d.id === id);
       if (!item) throw new Error(`Download with id ${id} not found`);
@@ -934,6 +996,7 @@ export class MediaService implements IMediaService {
   }
 
   async setPriority(id: string, priority: DownloadPriority): Promise<DownloadItem> {
+    this.invalidateOverviewCache();
     if (!this.hasConfiguredServices() || id.startsWith('dl-item-')) {
       const item = this.mockDownloads.find((d) => d.id === id);
       if (!item) throw new Error(`Download with id ${id} not found`);
@@ -957,6 +1020,7 @@ export class MediaService implements IMediaService {
   }
 
   async cancelDownload(id: string): Promise<boolean> {
+    this.invalidateOverviewCache();
     if (!this.hasConfiguredServices() || id.startsWith('dl-item-')) {
       const idx = this.mockDownloads.findIndex((d) => d.id === id);
       if (idx === -1) return false;
@@ -1008,6 +1072,7 @@ export class MediaService implements IMediaService {
   }
 
   async toggleAllDownloads(pause: boolean, opts?: { mount?: string; knownMounts?: string[] }): Promise<DownloadItem[]> {
+    this.invalidateOverviewCache();
     const prevPaused = this.allPaused;
     if (!opts?.mount) this.allPaused = pause;
     if (!this.hasConfiguredServices()) {
@@ -1072,6 +1137,7 @@ export class MediaService implements IMediaService {
     user?: MediaUserContext,
   ): Promise<{ success: boolean }> {
     await this.syncContainerConns();
+    this.invalidateOverviewCache();
     this.cancelledRequestTmdbIds.delete(tmdbId);
     this.requestedTmdbIds.add(tmdbId);
     let ok = false;
@@ -1137,6 +1203,7 @@ export class MediaService implements IMediaService {
 
   async approveRequest(requestId: number): Promise<{ success: boolean }> {
     await this.syncContainerConns();
+    this.invalidateOverviewCache();
     const seerrConn = this.getConn('seerr');
     if (!seerrConn) return { success: false };
     const ok = await approveSeerrRequest(seerrConn, requestId, this.fetchImpl);
@@ -1145,6 +1212,7 @@ export class MediaService implements IMediaService {
 
   async declineRequest(requestId: number): Promise<{ success: boolean }> {
     await this.syncContainerConns();
+    this.invalidateOverviewCache();
     const seerrConn = this.getConn('seerr');
     if (!seerrConn) return { success: false };
     const ok = await declineSeerrRequest(seerrConn, requestId, this.fetchImpl);
@@ -1156,6 +1224,7 @@ export class MediaService implements IMediaService {
     user?: MediaUserContext,
   ): Promise<{ success: boolean; forbidden?: boolean }> {
     await this.syncContainerConns();
+    this.invalidateOverviewCache();
     const seerrConn = this.getConn('seerr');
     if (!seerrConn) return { success: false };
     if (user && user.role !== 'admin') {
@@ -1218,6 +1287,7 @@ export class MediaService implements IMediaService {
     options?: { deleteFiles?: boolean; deleteSeries?: boolean; title?: string },
   ): Promise<boolean> {
     await this.syncContainerConns();
+    this.invalidateOverviewCache();
     const deleteFiles = options?.deleteFiles !== false;
     const deleteSeries = options?.deleteSeries !== false;
 
@@ -1675,6 +1745,7 @@ export class MediaService implements IMediaService {
     user?: MediaUserContext,
   ): Promise<{ success: boolean; forbidden?: boolean }> {
     await this.syncContainerConns();
+    this.invalidateOverviewCache();
     const seerrConn = this.getConn('seerr');
     if (user && user.role !== 'admin') {
       if (!seerrConn) return { success: false, forbidden: true };

@@ -7,6 +7,7 @@ import { api, ApiError } from '../../api';
 import { Button, Card, useConfirm } from '../../ui/kit';
 import { fmtBytes } from '../../ui/format';
 import { useUiDefaults } from '../../ui/uiDefaults';
+import { prefetchRoute, prefetchRouteData } from '../../routes-preload';
 import { useContainers } from './useServer';
 import { ContainerAlerts } from './ContainerAlerts';
 import type { ContainerView } from './types';
@@ -64,9 +65,15 @@ function useItem(c: ContainerView, _isAdmin: boolean) {
 
 function NameLink({ c }: { c: ContainerView }) {
   const { t } = useTranslation('containers');
+  const qc = useQueryClient();
+  const href = detailHref(c);
+  const warm = () => {
+    prefetchRoute(href);
+    prefetchRouteData(qc, href, false);
+  };
   return (
     <>
-      <Link to={detailHref(c)} className="name-link c-name truncate">
+      <Link to={href} onMouseEnter={warm} onFocus={warm} className="name-link c-name truncate">
         {c.name}
       </Link>
       {c.status === 'hidden' && <span role="img" aria-label={t('list.hidden')} title={t('list.hiddenTitle')} className="ms text-[16px] text-muted ml-1.5 shrink-0">visibility_off</span>}
@@ -468,6 +475,22 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
     onError: (e: ApiError) => setUpdateMsg(errorMsg(e.code)),
   });
 
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deleteVolumes, setDeleteVolumes] = useState(true);
+  const [deleteDataFolder, setDeleteDataFolder] = useState(true);
+  const [deletePending, setDeletePending] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!deleteTarget) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !deletePending) setDeleteTarget(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [deleteTarget, deletePending]);
+
   if (!q.data && q.isError) return <Card><div className="font-semibold">{t('list.loadError.title')}</div><p className="text-sm text-muted">{t('list.loadError.note')}</p></Card>;
   if (q.data && !q.data.available) return <Card><div className="font-semibold">{t('list.dockerUnavailable')}</div><p className="text-sm text-muted">{q.data.reason}</p></Card>;
   const fresh = all.filter((c) => c.status === 'new');
@@ -498,13 +521,6 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
     }
     qc.invalidateQueries({ queryKey: ['server', 'containers'] });
   }
-
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
-  const [deleteConfirm, setDeleteConfirm] = useState('');
-  const [deleteVolumes, setDeleteVolumes] = useState(true);
-  const [deleteDataFolder, setDeleteDataFolder] = useState(true);
-  const [deletePending, setDeletePending] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   function openDeleteStack(stack: string) {
     setDeleteTarget(stack);
@@ -538,15 +554,6 @@ export function Containers({ isAdmin, userKey = 'yo' }: { isAdmin: boolean; user
       setDeletePending(false);
     }
   }
-
-  useEffect(() => {
-    if (!deleteTarget) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !deletePending) setDeleteTarget(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [deleteTarget, deletePending]);
 
   const running = all.filter(isRunning).length;
   return (

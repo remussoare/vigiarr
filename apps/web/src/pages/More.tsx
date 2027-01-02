@@ -1,6 +1,7 @@
 import { Link, useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { PublicUser } from '@vigiarr/shared';
 import { api } from '../api';
 import { Card } from '../ui/kit';
@@ -9,6 +10,7 @@ import { useActivityRunning } from '../activity/useActivity';
 import type { ShellContext } from '../layout/Shell';
 import { useFeatures } from '../ui/features';
 import { NavIcon } from '../ui/DockerIcon';
+import { prefetchRoute, prefetchRouteData } from '../routes-preload';
 
 function Item({
   to,
@@ -16,15 +18,22 @@ function Item({
   label,
   note,
   badge,
+  isAdmin = false,
 }: {
   to: string;
   icon: string;
   label: string;
   note: string;
   badge?: ReactNode;
+  isAdmin?: boolean;
 }) {
+  const qc = useQueryClient();
+  const warm = () => {
+    prefetchRoute(to);
+    prefetchRouteData(qc, to, isAdmin);
+  };
   return (
-    <Link to={to} className="flex items-center gap-3 py-3">
+    <Link to={to} onMouseEnter={warm} onFocus={warm} onTouchStart={warm} className="flex items-center gap-3 py-3">
       <NavIcon icon={icon} className="w-10 h-10 rounded-xl bg-surface-2 text-muted text-[20px]" />
       <span className="flex-1 min-w-0">
         <span className="flex items-center gap-2 font-semibold">
@@ -105,8 +114,8 @@ export function More({ user, onLoggedOut }: { user: PublicUser; onLoggedOut: () 
     <section className="max-w-xl flex flex-col gap-4">
       <h1 className="page-title font-title text-2xl font-bold tracking-tight">{t('title')}</h1>
       <Card className="py-1 divide-y divide-[var(--border)]">
-        {show('servidor') && <Item to="/servidor" icon="dns" label={t('server.label')} note={t('server.note')} />}
-        {show('docker') && <Item to="/docker/contenedores" icon="docker" label={t('docker.label')} note={t('docker.note')} />}
+        {show('servidor') && <Item to="/servidor" icon="dns" label={t('server.label')} note={t('server.note')} isAdmin={user.role === 'admin'} />}
+        {show('docker') && <Item to="/docker/contenedores" icon="docker" label={t('docker.label')} note={t('docker.note')} isAdmin={user.role === 'admin'} />}
         <Item
           to="/avisos"
           icon="notifications"

@@ -187,7 +187,7 @@ function HistoryPanel({ hasGpu }: { hasGpu: boolean }) {
   const [metric, setMetric] = useState<MetricId>('cpu');
   const [range, setRange] = useState<RangeId>('24h');
   const m = METRICS.find((x) => x.id === metric)!;
-  const hist = useQuery({ queryKey: ['server', 'history', metric, range], queryFn: () => api<History>(`/server/history?metric=${metric}&range=${range}`) });
+  const hist = useQuery({ queryKey: ['server', 'history', metric, range], queryFn: () => api<History>(`/server/history?metric=${metric}&range=${range}`), staleTime: 60_000 });
   const format = (v: number) => (metric === 'net' || metric === 'diskio' ? fmtBps(v) : `${Math.round(v)} %`);
   return (
     <section aria-label={t('summary.history.title')} className="bg-surface border border-border rounded-card p-3 sm:p-4">
@@ -267,8 +267,8 @@ export function Summary({ isAdmin }: { isAdmin: boolean }) {
   const nf = useFormat();
   const nowQ = useServerNowQuery();
   const now = nowQ.data as ServerNow | undefined;
-  const growth = useQuery({ queryKey: ['server', 'growth'], queryFn: () => api<Record<string, { bytesPerMonth: number | null; daysToFull: number | null }>>('/server/growth'), refetchInterval: 600_000 });
-  const maint = useQuery({ queryKey: ['server', 'maintenance'], queryFn: () => api<{ schedule: Schedule | null }>('/server/maintenance') });
+  const growth = useQuery({ queryKey: ['server', 'growth'], queryFn: () => api<Record<string, { bytesPerMonth: number | null; daysToFull: number | null }>>('/server/growth'), staleTime: 5 * 60_000, refetchInterval: 600_000 });
+  const maint = useQuery({ queryKey: ['server', 'maintenance'], queryFn: () => api<{ schedule: Schedule | null }>('/server/maintenance'), staleTime: 30_000 });
   const narrow = useNarrow();
   const runs = useMemo(() => (maint.data?.schedule ? nextRuns(maint.data.schedule) : null), [maint.data]);
 

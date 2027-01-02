@@ -534,6 +534,7 @@ export function DockerSpace({ section }: { section: 'espacio' | 'redes' }) {
         imageList: { id: string; tags: string[]; sizeBytes: number; inUse: boolean }[];
         networks: { id: string; name: string; builtin: boolean; inUse?: boolean }[];
       }>('/admin/docker/usage'),
+    staleTime: 30_000,
   });
   const { ask, dlg } = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -546,6 +547,7 @@ export function DockerSpace({ section }: { section: 'espacio' | 'redes' }) {
   const leftovers = useQuery({
     queryKey: ['admin', 'docker', 'leftovers'],
     queryFn: () => api<{ items: LeftoverItem[] }>('/admin/docker/leftovers'),
+    staleTime: 20_000,
     enabled: !redes,
   });
   const leftoverItems = leftovers.data?.items ?? [];

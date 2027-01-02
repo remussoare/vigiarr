@@ -49,6 +49,7 @@ export function ProjectsList() {
   const query = useQuery({
     queryKey: ['admin', 'projects'],
     queryFn: () => api<{ missing: boolean; projects: ProjectListItem[] }>('/admin/projects'),
+    staleTime: 20_000,
     refetchInterval: 60_000,
   });
 

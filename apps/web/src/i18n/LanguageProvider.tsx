@@ -1,8 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import type { PublicUser } from '@vigiarr/shared';
 import { api } from '../api';
-import i18n, { isLanguage, type Language } from './index';
+import i18n, { isLanguage, readStoredLanguage, writeStoredLanguage, type Language } from './index';
 
 export interface SetupStatus {
   needsSetup: boolean;
@@ -15,19 +16,27 @@ export function useSetupStatus() {
 }
 
 /**
- * Sets the panel language (the one from /setup/status) before painting anything, so neither the login screen nor the app
- * flickers in the wrong language. If /setup/status fails it stays in English.
- * Changing the language from Settings: `i18n.changeLanguage(lang)` + update the `['setup']` cache (see Appearance).
+ * Sets the panel language (the one from /setup/status) before painting anything on a brand-new browser.
+ * On repeat visits, renders immediately with the remembered language from localStorage and reconciles
+ * silently with /setup/status so there is no blank-screen round-trip.
  */
 export function LanguageProvider({ children }: { children: ReactNode }) {
+  const qc = useQueryClient();
   const { data, isLoading } = useSetupStatus();
   useTranslation(); // re-renders this node when the language changes
   const target = isLanguage(data?.language) ? data.language : undefined;
   useEffect(() => {
-    if (target && i18n.language !== target) void i18n.changeLanguage(target);
+    // Kick off /api/me in parallel with /api/setup/status so Gate doesn't wait a second round-trip.
+    void qc.prefetchQuery({ queryKey: ['me'], queryFn: () => api<PublicUser>('/me'), staleTime: 10_000 });
+  }, [qc]);
+  useEffect(() => {
+    if (target) {
+      writeStoredLanguage(target);
+      if (i18n.language !== target) void i18n.changeLanguage(target);
+    }
   }, [target]);
-  // Nothing is shown until the language matches the installation's (only the first time).
-  const ready = useRef(false);
+  // If we already know the installation's language from a previous visit, paint immediately.
+  const ready = useRef(readStoredLanguage() !== null);
   if (!isLoading && (!target || i18n.language === target)) ready.current = true;
   return ready.current ? <>{children}</> : null;
 }

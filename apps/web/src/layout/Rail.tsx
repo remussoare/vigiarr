@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import type { PublicUser } from '@vigiarr/shared';
 import { visibleItems } from './nav';
 import { useFeatures } from '../ui/features';
@@ -8,7 +9,7 @@ import { useUiDefaults } from '../ui/uiDefaults';
 import { useActivityRunning } from '../activity/useActivity';
 import { useAvisosCount } from '../pages/avisos/useAvisos';
 import { DockerIcon, NavIcon } from '../ui/DockerIcon';
-import { prefetchRoute } from '../routes-preload';
+import { prefetchRoute, prefetchRouteData } from '../routes-preload';
 
 const KEY = 'vigiarr.menu.desplegado';
 /** What this person chose in this browser (null if they never touched it). */
@@ -26,7 +27,12 @@ const readOpen = (): boolean | null => {
  */
 export function Rail({ user, onOpenActivity }: { user: PublicUser; onOpenActivity?: () => void }) {
   const { t } = useTranslation('nav');
+  const qc = useQueryClient();
   const isAdmin = user.role === 'admin';
+  const warmNav = (path: string) => {
+    prefetchRoute(path);
+    prefetchRouteData(qc, path, isAdmin);
+  };
   const items = visibleItems(isAdmin, 'rail', useFeatures(), user.permissions);
   const { pathname } = useLocation();
   const defaults = useUiDefaults();
@@ -104,8 +110,8 @@ export function Rail({ user, onOpenActivity }: { user: PublicUser; onOpenActivit
               key={i.id}
               to={i.to ?? i.path}
               end={i.path === '/'}
-              onMouseEnter={() => prefetchRoute(i.to ?? i.path)}
-              onFocus={() => prefetchRoute(i.to ?? i.path)}
+              onMouseEnter={() => warmNav(i.to ?? i.path)}
+              onFocus={() => warmNav(i.to ?? i.path)}
               aria-label={t(i.labelKey)}
               title={t(i.labelKey)}
               aria-current={isSection(i.path) ? 'page' : undefined}
@@ -212,7 +218,7 @@ export function Rail({ user, onOpenActivity }: { user: PublicUser; onOpenActivit
         </div>
         <div className="rail-menu-h text-xs text-muted px-2.5 mt-1 mb-1">{t('menu')}</div>
         {items.filter((i) => !i.group && i.id !== 'inicio' && i.id !== 'ajustes' && i.id !== 'avisos').map((i) => (
-          <NavLink key={i.id} to={i.to ?? i.path} end={i.path === '/'} onMouseEnter={() => prefetchRoute(i.to ?? i.path)} onFocus={() => prefetchRoute(i.to ?? i.path)} aria-label={t(i.labelKey)} aria-current={isSection(i.path) ? 'page' : undefined} className={() => rowCls({ isActive: isSection(i.path) })}>
+          <NavLink key={i.id} to={i.to ?? i.path} end={i.path === '/'} onMouseEnter={() => warmNav(i.to ?? i.path)} onFocus={() => warmNav(i.to ?? i.path)} aria-label={t(i.labelKey)} aria-current={isSection(i.path) ? 'page' : undefined} className={() => rowCls({ isActive: isSection(i.path) })}>
             <NavIcon icon={i.icon} className="text-[20px]" />
             <span className="flex-1">{t(i.labelKey)}</span>
           </NavLink>
@@ -239,7 +245,7 @@ export function Rail({ user, onOpenActivity }: { user: PublicUser; onOpenActivit
             <div className="rail-submenu-title text-xs text-muted px-2.5 mt-4 mb-1">{t(current.labelKey)}</div>
             <div className="rail-submenu rounded-2xl p-1 bg-[var(--c-btn-bg)] flex flex-col gap-0.5">
               {current.children.filter((c) => !c.adminOnly || isAdmin).map((c) => (
-                <NavLink key={c.path} to={c.path} end={c.end} className={({ isActive }: { isActive: boolean }) => `c-mi rail-sub-item !text-[13.5px] flex items-center gap-2.5 h-9 px-2.5 rounded-[11px] transition-colors ${isActive ? 'nav-active font-semibold !text-[var(--selected-bg)] bg-[color-mix(in_srgb,var(--selected-bg)_12%,transparent)]' : ''}`}>
+                <NavLink key={c.path} to={c.path} end={c.end} onMouseEnter={() => warmNav(c.path)} onFocus={() => warmNav(c.path)} className={({ isActive }: { isActive: boolean }) => `c-mi rail-sub-item !text-[13.5px] flex items-center gap-2.5 h-9 px-2.5 rounded-[11px] transition-colors ${isActive ? 'nav-active font-semibold !text-[var(--selected-bg)] bg-[color-mix(in_srgb,var(--selected-bg)_12%,transparent)]' : ''}`}>
                   <NavIcon icon={c.icon} className="text-[18px]" />
                   {t(c.labelKey)}
                 </NavLink>

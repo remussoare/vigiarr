@@ -1,16 +1,23 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink, useLocation } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import type { PublicUser } from '@vigiarr/shared';
 import { visibleItems } from './nav';
 import { useFeatures } from '../ui/features';
 import { DockerIcon, NavIcon } from '../ui/DockerIcon';
-import { prefetchRoute } from '../routes-preload';
+import { prefetchRoute, prefetchRouteData } from '../routes-preload';
 import { useAvisosCount } from '../pages/avisos/useAvisos';
 import { useActivityRunning } from '../activity/useActivity';
 
 export function MobileNav({ user, hidden = false }: { user: PublicUser; hidden?: boolean }) {
   const { t } = useTranslation('nav');
-  const items = visibleItems(user.role === 'admin', 'mobile', useFeatures(), user.permissions);
+  const qc = useQueryClient();
+  const isAdmin = user.role === 'admin';
+  const items = visibleItems(isAdmin, 'mobile', useFeatures(), user.permissions);
+  const warmNav = (path: string) => {
+    prefetchRoute(path);
+    prefetchRouteData(qc, path, isAdmin);
+  };
   const { pathname } = useLocation();
   const { data: avisosCount } = useAvisosCount();
   const running = useActivityRunning();
@@ -51,8 +58,8 @@ export function MobileNav({ user, hidden = false }: { user: PublicUser; hidden?:
             to={i.to ?? i.path}
             end={i.path === '/'}
             tabIndex={hidden ? -1 : undefined}
-            onTouchStart={() => prefetchRoute(i.to ?? i.path)}
-            onMouseEnter={() => prefetchRoute(i.to ?? i.path)}
+            onTouchStart={() => warmNav(i.to ?? i.path)}
+            onMouseEnter={() => warmNav(i.to ?? i.path)}
             aria-label={t(i.labelKey)}
             aria-current={active ? 'page' : undefined}
           >

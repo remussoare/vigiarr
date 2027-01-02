@@ -1,5 +1,5 @@
 /* Vigiarr Service Worker — PWA shell caching & native Web Push */
-const CACHE_NAME = 'vigiarr-shell-v1';
+const CACHE_NAME = 'vigiarr-shell-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -25,8 +25,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws')) return;
 
-  // Cache-first for hashed static assets (/assets/*)
-  if (url.pathname.startsWith('/assets/')) {
+  // Cache-first for hashed static assets (/assets/*) and local self-hosted fonts (/fonts/*)
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/')) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(req);

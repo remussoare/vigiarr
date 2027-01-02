@@ -145,6 +145,13 @@ addInterval(safe('Copias de seguridad programadas', async () => tickScheduledBac
 await app.listen({ host: '0.0.0.0', port: config.port });
 console.log(`Vigiarr ${version} escuchando en :${config.port}`);
 
+// Pre-warm hot in-memory caches in the background right after startup so the very first page load is fast.
+if (process.env.VIGIARR_FAKE_DOCKER !== '1') {
+  addTimeout(() => void deps.monitor?.tick().catch(() => undefined), 300);
+  addTimeout(() => void dockerService.list({ lanHost: '', awaitStats: true }).catch(() => undefined), 1_000);
+  addTimeout(() => void deps.mediaService?.getOverview().catch(() => undefined), 2_000);
+}
+
 let shuttingDown = false;
 const shutdown = (sig: string) => {
   if (shuttingDown) return;

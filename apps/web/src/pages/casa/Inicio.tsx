@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { PublicUser, MediaItem } from '@vigiarr/shared';
@@ -9,7 +9,6 @@ import { EnergyPill } from './EnergyPill';
 import { Presence } from './Presence';
 import { QuickActions } from './QuickActions';
 import { RoomTile } from './RoomTile';
-import { RoomDialog } from './RoomDialog';
 import { CameraGrid } from './CameraGrid';
 import { ServerContainersBar, ServerContainersSummary } from './ServerContainersSummary';
 import { RecentMediaVertical } from './RecentMediaVertical';
@@ -22,10 +21,14 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api';
 import { useFeatures } from '../../ui/features';
 import { useMediaOverview, useMediaQueueLive, useMediaMutations } from '../../media/useMedia';
-import { DownloadsPill, DownloadsDialog } from '../../media/components/DownloadsPill';
+import { DownloadsPill } from '../../media/components/DownloadsPill';
 import { MediaCard } from '../../media/components/MediaCard';
-import { MediaDetailModal } from '../../media/components/MediaDetailModal';
-import { DeleteMediaConfirmModal } from '../../media/components/DeleteMediaConfirmModal';
+
+// Modals are only mounted on user interaction: keep them out of Home's critical path.
+const RoomDialog = lazy(() => import('./RoomDialog').then((m) => ({ default: m.RoomDialog })));
+const DownloadsDialog = lazy(() => import('../../media/components/DownloadsPill').then((m) => ({ default: m.DownloadsDialog })));
+const MediaDetailModal = lazy(() => import('../../media/components/MediaDetailModal').then((m) => ({ default: m.MediaDetailModal })));
+const DeleteMediaConfirmModal = lazy(() => import('../../media/components/DeleteMediaConfirmModal').then((m) => ({ default: m.DeleteMediaConfirmModal })));
 
 function Weather({ w, className = '', compact = false, onClick }: { w: NonNullable<CasaState['weather']>; className?: string; compact?: boolean; onClick?: () => void }) {
   const { t } = useTranslation('home');
@@ -319,8 +322,26 @@ export function Inicio({ user }: { user: PublicUser }) {
   const { t } = useTranslation('home');
   const { state, loading } = useCasa();
   const connected = state && state.status !== 'unset';
-  const energy = useEnergyNow(!!connected);
-  const day = useEnergyDay(!!connected);
+  const CASA_CONNECTED_KEY = 'vigiarr.home.casaConnected';
+  const likelyConnected = (() => {
+    if (state) return Boolean(connected);
+    try {
+      return localStorage.getItem(CASA_CONNECTED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  })();
+  useEffect(() => {
+    if (!state) return;
+    try {
+      if (connected) localStorage.setItem(CASA_CONNECTED_KEY, '1');
+      else localStorage.removeItem(CASA_CONNECTED_KEY);
+    } catch {
+      /* ignore */
+    }
+  }, [state, connected]);
+  const energy = useEnergyNow(likelyConnected);
+  const day = useEnergyDay(likelyConnected);
   const { lightsOff } = useCasaActions();
   const [open, setOpen] = useState<string | null>(null);
   const DISMISS_EMPTY_KEY = 'vigiarr.home.dismissEmptyCasa';
@@ -652,7 +673,11 @@ export function Inicio({ user }: { user: PublicUser }) {
             />
           )}
 
-          {openZone && <RoomDialog state={state} zone={openZone.z} floorName={openZone.f.name} onClose={() => setOpen(null)} />}
+          {openZone && (
+            <Suspense fallback={null}>
+              <RoomDialog state={state} zone={openZone.z} floorName={openZone.f.name} onClose={() => setOpen(null)} />
+            </Suspense>
+          )}
         </>
       )}
 
@@ -664,45 +689,51 @@ export function Inicio({ user }: { user: PublicUser }) {
       )}
 
       {isDownloadsOpen && (
-        <DownloadsDialog
-          downloads={downloads}
-          cleanuparr={overview?.cleanuparr}
-          onClose={() => setIsDownloadsOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <DownloadsDialog
+            downloads={downloads}
+            cleanuparr={overview?.cleanuparr}
+            onClose={() => setIsDownloadsOpen(false)}
+          />
+        </Suspense>
       )}
 
       {selectedMedia && (
-        <MediaDetailModal
-          item={selectedMedia}
-          onPlay={handlePlay}
-          onToggleWatched={handleToggleWatched}
-          onDelete={() => setDeleteTargetItem(selectedMedia)}
-          onClose={() => setSelectedMedia(null)}
-        />
+        <Suspense fallback={null}>
+          <MediaDetailModal
+            item={selectedMedia}
+            onPlay={handlePlay}
+            onToggleWatched={handleToggleWatched}
+            onDelete={() => setDeleteTargetItem(selectedMedia)}
+            onClose={() => setSelectedMedia(null)}
+          />
+        </Suspense>
       )}
 
       {deleteTargetItem && (
-        <DeleteMediaConfirmModal
-          item={deleteTargetItem}
-          isDeleting={mutations.deleteLibraryMutation.isPending}
-          onCancel={() => setDeleteTargetItem(null)}
-          onConfirm={(options) => {
-            mutations.deleteLibraryMutation.mutate(
-              {
-                id: deleteTargetItem.id,
-                deleteFiles: options.deleteFiles,
-                deleteSeries: options.deleteSeries,
-                title: deleteTargetItem.title,
-              },
-              {
-                onSuccess: () => {
-                  if (selectedMedia?.id === deleteTargetItem.id) setSelectedMedia(null);
-                  setDeleteTargetItem(null);
+        <Suspense fallback={null}>
+          <DeleteMediaConfirmModal
+            item={deleteTargetItem}
+            isDeleting={mutations.deleteLibraryMutation.isPending}
+            onCancel={() => setDeleteTargetItem(null)}
+            onConfirm={(options) => {
+              mutations.deleteLibraryMutation.mutate(
+                {
+                  id: deleteTargetItem.id,
+                  deleteFiles: options.deleteFiles,
+                  deleteSeries: options.deleteSeries,
+                  title: deleteTargetItem.title,
                 },
-              },
-            );
-          }}
-        />
+                {
+                  onSuccess: () => {
+                    if (selectedMedia?.id === deleteTargetItem.id) setSelectedMedia(null);
+                    setDeleteTargetItem(null);
+                  },
+                },
+              );
+            }}
+          />
+        </Suspense>
       )}
     </CasaScope>
   );

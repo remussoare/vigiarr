@@ -21,7 +21,7 @@ export interface MaintenanceSchedule {
 }
 
 export function useMaintenance() {
-  return useQuery({ queryKey: ['server', 'maintenance'], queryFn: () => api<{ schedule: MaintenanceSchedule; runs: MaintenanceRun[]; toolsAvailable: boolean }>('/server/maintenance') });
+  return useQuery({ queryKey: ['server', 'maintenance'], queryFn: () => api<{ schedule: MaintenanceSchedule; runs: MaintenanceRun[]; toolsAvailable: boolean }>('/server/maintenance'), staleTime: 30_000 });
 }
 
 /** Buttons to launch a test or a check (admin only). */

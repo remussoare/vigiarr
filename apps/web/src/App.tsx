@@ -12,14 +12,22 @@ import {
   loadAccount,
   loadAvisosPage,
   loadDockerRoutes,
+  loadInicio,
   loadMediaPage,
   loadMore,
   loadServerRoutes,
   loadSettingsRoutes,
   prefetchAllRoutes,
+  prefetchRoute,
 } from './routes-preload';
 
-const Inicio = lazy(() => import('./pages/casa/Inicio').then((m) => ({ default: m.Inicio })));
+// Start loading the initial route's JS chunk(s) immediately in parallel with /setup/status and /me
+// so reloading on /, /docker/*, /servidor/*, etc. has zero extra chunk waterfall after auth resolves.
+if (typeof window !== 'undefined') {
+  prefetchRoute(window.location.pathname);
+}
+
+const Inicio = lazy(() => loadInicio().then((m) => ({ default: m.Inicio })));
 const MediaPage = lazy(() => loadMediaPage().then((m) => ({ default: m.MediaPage })));
 const CasaLayout = lazy(() => import('./pages/casa/CasaLayout').then((m) => ({ default: m.CasaLayout })));
 const Account = lazy(() => loadAccount().then((m) => ({ default: m.Account })));

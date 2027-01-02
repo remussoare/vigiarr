@@ -26,7 +26,7 @@ export function Gate({ children }: { children: (user: PublicUser) => ReactNode }
   const qc = useQueryClient();
   const [step, setStep] = useState<Step>('auto');
   const setup = useSetupStatus();
-  const me = useQuery({ queryKey: ['me'], queryFn: () => api<PublicUser>('/me'), enabled: setup.data?.needsSetup === false, retry: false });
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api<PublicUser>('/me'), enabled: setup.data?.needsSetup === false, retry: false, staleTime: 10_000 });
   useTheme(me.data?.theme ?? 'auto');
 
   const done = useCallback(() => {

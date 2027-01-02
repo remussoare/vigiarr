@@ -131,9 +131,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     reply.header('X-Frame-Options', 'DENY');
     // Routes that serve third-party content (photos) set their own, stricter CSP.
     if (!reply.hasHeader('Content-Security-Policy')) {
+      const wsSources = new Set<string>();
+      const rawHost = typeof req.headers.host === 'string' ? req.headers.host.trim() : '';
+      if (/^(?:\[[0-9a-fA-F:]+\](?::\d{1,5})?|[a-zA-Z0-9.-]+(?::\d{1,5})?)$/.test(rawHost)) {
+        wsSources.add(`ws://${rawHost}`);
+        wsSources.add(`wss://${rawHost}`);
+      }
+      if (deps.config.publicUrl) {
+        try {
+          const pu = new URL(deps.config.publicUrl);
+          wsSources.add(`${pu.protocol === 'https:' ? 'wss:' : 'ws:'}//${pu.host}`);
+        } catch {
+          /* ignore */
+        }
+      }
+      const connectSrc = wsSources.size ? `'self' ${[...wsSources].join(' ')}` : "'self'";
       reply.header(
         'Content-Security-Policy',
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src ${connectSrc}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`,
       );
     }
     reply.header('Permissions-Policy', 'geolocation=(), payment=(), usb=(), microphone=(self), camera=()');
@@ -255,14 +270,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await app.register(fastifyStatic, {
       root: deps.webRoot,
       wildcard: true,
+      preCompressed: true,
       index: false,
       cacheControl: false,
       setHeaders: (reply, filePath) => {
-        if (filePath.includes('/assets/') || filePath.includes('\\assets\\')) {
+        const clean = filePath.replace(/\.(br|gz)$/i, '');
+        if (clean.includes('/assets/') || clean.includes('\\assets\\') || clean.includes('/fonts/') || clean.includes('\\fonts\\')) {
           reply.header('Cache-Control', 'public, max-age=31536000, immutable');
-        } else if (filePath.endsWith('sw.js')) {
+        } else if (clean.endsWith('sw.js')) {
           reply.header('Cache-Control', 'no-cache');
-        } else if (!filePath.endsWith('.html')) {
+        } else if (!clean.endsWith('.html')) {
           reply.header('Cache-Control', 'public, max-age=3600');
         }
       },

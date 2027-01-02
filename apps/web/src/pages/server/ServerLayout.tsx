@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { NavLink, Route, Routes, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PublicUser } from '@vigiarr/shared';
 import { api } from '../../api';
 import { fmtBytes } from '../../ui/format';
@@ -12,8 +12,9 @@ import { Placeholder } from '../Placeholder';
 import { useServerNowQuery } from './useServer';
 import type { ServerNow } from './types';
 import { NavIcon } from '../../ui/DockerIcon';
+import { loadBackupsCard, prefetchRoute, prefetchRouteData } from '../../routes-preload';
 
-const BackupsCard = lazy(() => import('./BackupsCard').then((m) => ({ default: m.BackupsCard })));
+const BackupsCard = lazy(() => loadBackupsCard().then((m) => ({ default: m.BackupsCard })));
 
 const TABS: { to: string; labelKey: string; icon: string; end?: boolean; admin?: boolean }[] = [
   { to: '', labelKey: 'tabs.summary', icon: 'monitoring', end: true },
@@ -23,7 +24,13 @@ const TABS: { to: string; labelKey: string; icon: string; end?: boolean; admin?:
 
 export function ServerRoutes({ user }: { user: PublicUser }) {
   const { t } = useTranslation('server');
+  const qc = useQueryClient();
   const isAdmin = user.role === 'admin';
+  const warmTab = (to: string) => {
+    const full = to ? `/servidor/${to}` : '/servidor';
+    prefetchRoute(full);
+    prefetchRouteData(qc, full, isAdmin);
+  };
   const nowQ = useServerNowQuery();
   const now = nowQ.data as ServerNow | undefined;
   const monQ = useQuery({
@@ -59,7 +66,15 @@ export function ServerRoutes({ user }: { user: PublicUser }) {
       </div>
       <nav aria-label={t('tabs.aria')} className="page-tabs">
         {TABS.filter((tab) => !tab.admin || isAdmin).map((tab) => (
-          <NavLink key={tab.labelKey} to={tab.to} end={tab.end} className="page-tab">
+          <NavLink
+            key={tab.labelKey}
+            to={tab.to}
+            end={tab.end}
+            onMouseEnter={() => warmTab(tab.to)}
+            onFocus={() => warmTab(tab.to)}
+            onTouchStart={() => warmTab(tab.to)}
+            className="page-tab"
+          >
             <NavIcon icon={tab.icon} className="text-[18px]" />
             {t(tab.labelKey)}
             {tab.to === 'monitores' && (monHasDown || monHasSslWarn) && (

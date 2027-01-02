@@ -39,6 +39,7 @@ export function DockerDeploys() {
   const q = useQuery({
     queryKey: ['admin', 'projects-deploys'],
     queryFn: () => api<DeploysOverview>('/admin/projects/deploys'),
+    staleTime: 10_000,
     refetchInterval: (query) =>
       query.state.data?.deploys?.some((d) => d.lastStatus === 'running') ||
       (query.state.data?.queued?.length ?? 0) > 0 ||

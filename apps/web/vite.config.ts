@@ -1,8 +1,43 @@
-import { defineConfig } from 'vite';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+const PRECOMPRESS_EXT = /\.(js|css|svg|json|webmanifest|html)$/i;
+
+/** Generates .br and .gz siblings in dist/ at build time so @fastify/static serves compressed assets with 0 runtime CPU. */
+function precompressAssets(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'vigiarr-precompress',
+    apply: 'build',
+    configResolved(cfg) {
+      outDir = cfg.build.outDir;
+    },
+    closeBundle() {
+      const walk = (dir: string) => {
+        for (const entry of readdirSync(dir)) {
+          const full = join(dir, entry);
+          const st = statSync(full);
+          if (st.isDirectory()) {
+            walk(full);
+          } else if (st.size >= 1024 && PRECOMPRESS_EXT.test(entry)) {
+            const raw = readFileSync(full);
+            const br = brotliCompressSync(raw, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 11 } });
+            if (br.byteLength < raw.byteLength) writeFileSync(`${full}.br`, br);
+            const gz = gzipSync(raw, { level: 9 });
+            if (gz.byteLength < raw.byteLength) writeFileSync(`${full}.gz`, gz);
+          }
+        }
+      };
+      walk(outDir);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), precompressAssets()],
   build: {
     rollupOptions: {
       output: {

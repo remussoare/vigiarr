@@ -8,7 +8,7 @@ import type { ContainersResult, ServerNow } from './types';
 const REFRESH_MS = 60_000;
 
 export function useServerNowQuery() {
-  const q = useQuery({ queryKey: ['server', 'now'], queryFn: () => api<ServerNow>('/server/now'), refetchInterval: REFRESH_MS });
+  const q = useQuery({ queryKey: ['server', 'now'], queryFn: () => api<ServerNow>('/server/now'), staleTime: 15_000, refetchInterval: REFRESH_MS });
   const live = useLive<ServerNow>('glances.now', q.data);
   return { ...q, data: live ?? q.data };
 }
@@ -16,7 +16,7 @@ export const useServerNow = () => useServerNowQuery().data;
 
 /** `all`: includes the hidden ones (only the admin uses it, for "Show hidden"). */
 export function useContainers(all = false) {
-  const q = useQuery({ queryKey: ['server', 'containers', all], queryFn: () => api<ContainersResult>(`/server/containers${all ? '?all=1' : ''}`), refetchInterval: REFRESH_MS });
+  const q = useQuery({ queryKey: ['server', 'containers', all], queryFn: () => api<ContainersResult>(`/server/containers${all ? '?all=1' : ''}`), staleTime: 15_000, refetchInterval: REFRESH_MS });
   const live = useLive<ContainersResult>('docker.containers', q.data);
   // Real time can arrive without an "Open" link or without stats: those from the last query are kept.
   const data = useMemo(() => {

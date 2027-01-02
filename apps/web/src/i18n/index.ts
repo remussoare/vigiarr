@@ -14,13 +14,36 @@ export const INTL_LOCALE: Record<Language, string> = { en: 'en-GB', es: 'es-ES' 
 
 export const isLanguage = (v: unknown): v is Language => (LANGUAGES as readonly unknown[]).includes(v);
 
+export const LANG_STORAGE_KEY = 'vigiarr.lang';
+
+export function readStoredLanguage(): Language | null {
+  if (import.meta.env.MODE === 'test' || typeof localStorage === 'undefined') return null;
+  try {
+    const saved = localStorage.getItem(LANG_STORAGE_KEY);
+    return isLanguage(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeStoredLanguage(lang: Language): void {
+  if (import.meta.env.MODE === 'test' || typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
+  } catch {
+    /* ignore */
+  }
+}
+
+const initialLanguage = readStoredLanguage() ?? DEFAULT_LANGUAGE;
+
 /**
  * Synchronous initialization: resources ship inside the bundle, so `t()` works from the first render.
- * Starts in English; `LanguageProvider` switches to the installation's language as soon as /setup/status arrives.
+ * Uses the remembered language on repeat visits (instant first paint) and reconciles with /setup/status.
  */
 void i18n.use(initReactI18next).init({
   resources,
-  lng: DEFAULT_LANGUAGE,
+  lng: initialLanguage,
   fallbackLng: DEFAULT_LANGUAGE,
   supportedLngs: [...LANGUAGES],
   ns: NAMESPACES,
@@ -31,9 +54,10 @@ void i18n.use(initReactI18next).init({
   initAsync: false,
 });
 
-// Keep <html lang> in sync with the active language (screen readers, hyphenation, browser translation prompts).
+// Keep <html lang> and localStorage in sync with the active language.
 const syncHtmlLang = (lng: string) => {
   if (typeof document !== 'undefined') document.documentElement.lang = lng;
+  if (isLanguage(lng)) writeStoredLanguage(lng);
 };
 syncHtmlLang(i18n.language);
 i18n.on('languageChanged', syncHtmlLang);
